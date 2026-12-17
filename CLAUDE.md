@@ -1,0 +1,17 @@
+# Busy client app — standing brief
+
+Read docs/project.md and docs/tables.md first.
+
+## Owner
+Shishir (J.C. Mittal & Sons, Ratlam) is not a developer. Plain language, one step at a time. Discuss every change first with options and Claude's view; build only after he agrees. Ask questions as multiple-choice pop-ups.
+
+## Hard rules
+- Every client's data is walled off by the database itself (row-level security on a client id). Never rely on the app alone to hide another client's rows. Every release runs the "Client A reads Client B" test and must fail to read.
+- Three locks per feature, checked on the server: client has the pack → owner gave it to the user → user signed in.
+- PINs are stored scrambled only. Starting PINs are made up by the app, work once, expire in 48 h.
+- Writing into Busy: only the app's own voucher series, vouchers only (never masters), full log, pause when Busy's version changes, client consent on file.
+- This product is separate from JCM HQ and from the SaaS ERP. Never change JCM HQ's repos, Supabase projects or JCM-Server for this product.
+- Database: its own Supabase project (Mumbai) in the existing paid account for now; to move to its own account before the first paying client.
+- App: React Native (Expo), Android only, mobile only. Design follows the locked rulebook on the design canvas (Saarthi Elite language: teal #0B4A43, deep orange #B85A0C for buttons with white text, bright orange #E0801F never behind text; Inter + Mukta; floating teal bar).
+- Entry screens (quotation / sales order): one fixed entry box pinned above the keyboard, stepping Item → Qty → Rate → Disc %, keyboard never closes between steps.
+- No secrets in the repo. Never commit .env files.
