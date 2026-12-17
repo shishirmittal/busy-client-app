@@ -9,7 +9,8 @@ import { c, type Lang } from "./theme";
 import { DailySignIn } from "./screens/DailySignIn";
 import { FirstSignIn } from "./screens/FirstSignIn";
 import { SetPin } from "./screens/SetPin";
-import { Home } from "./screens/Home";
+import { Main } from "./screens/Main";
+import * as Updates from "expo-updates";
 
 type Screen = { k: "loading" } | { k: "first" } | { k: "daily"; u: LastUser } | { k: "set"; token: string; name: string; mobile: string } | { k: "home"; u: LastUser };
 
@@ -19,7 +20,19 @@ export default function App() {
   const [sc, setSc] = useState<Screen>({ k: "loading" });
   const flip = () => setLang(lang === "en" ? "hi" : "en");
 
-  useEffect(() => { void lastUser.get().then((u) => setSc(u ? { k: "daily", u } : { k: "first" })); }, []);
+  useEffect(() => {
+    // Over-the-air: if a newer version is waiting, fetch it and restart once before showing anything.
+    (async () => {
+      try {
+        if (!__DEV__ && Updates.isEnabled) {
+          const u = await Promise.race([Updates.checkForUpdateAsync(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+          if (u && u.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); return; }
+        }
+      } catch { /* no network: carry on with what's installed */ }
+      const u = await lastUser.get();
+      setSc(u ? { k: "daily", u } : { k: "first" });
+    })();
+  }, []);
 
   async function signedIn(u: LastUser) { await lastUser.set(u); setSc({ k: "home", u }); }
   async function notYou() { await supabase.auth.signOut(); await lastUser.clear(); setSc({ k: "first" }); }
@@ -34,12 +47,12 @@ export default function App() {
       onDone={(role, finger) => void signedIn({ mobile: sc.mobile, name: sc.name, role, finger })} />;
   else if (sc.k === "daily") body = <DailySignIn user={sc.u} lang={lang} onLang={flip} onNotYou={notYou}
       onDone={(role, name) => void signedIn({ ...sc.u, role, name })} />;
-  else body = <Home user={sc.u} lang={lang} onShop={(shop) => void lastUser.set({ ...sc.u, shop })}
-      onSignOut={() => setSc({ k: "daily", u: sc.u })} />;
+  else body = <Main user={sc.u} lang={lang} onLang={flip} onShop={(shop) => void lastUser.set({ ...sc.u, shop })}
+      onLock={() => setSc({ k: "daily", u: sc.u })} />;
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.teal }} edges={["top", "bottom"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.teal }} edges={["top"]}>
         <StatusBar style="light" />
         {body}
       </SafeAreaView>

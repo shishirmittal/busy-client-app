@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Control panel · Busy client app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0B4A43;--tealSoft:#E7F0ED;--tealPale:#BCD3CE;--tealTint:#9DC0BA;--orange:#E0801F;--deep:#B85A0C;--onTeal:#F5B26B;--orangeSoft:#FBE9D6;--ink:#16211F;--muted:#6B7A76;--page:#F6F7F5;--border:#E4E7E3;--borderTeal:#CBD8D4;--hair:#F1F3F0;--warn:#A23A12;--warnSoft:#FBEDE3;--good:#0B6B4F}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer}input,select{font:inherit}
+.top{background:var(--teal);color:#fff;padding:18px 28px}.top .lbl{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--onTeal)}
+.top h1{margin:4px 0 0;font-size:22px;font-weight:900}.top .row{display:flex;align-items:center;gap:16px}.top .sp{flex:1}
+.stats{display:flex;gap:10px;margin-top:16px}.stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;min-width:120px}
+.stat b{display:block;font-size:22px;font-weight:900}.stat span{font-size:12px;color:var(--tealPale)}
+.wrap{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:20px 28px;max-width:1280px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr;padding:16px}}
+.card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}.card+.card{margin-top:14px}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px}.ch h2{margin:0;font-size:15px;font-weight:800}
+.lnk{background:none;border:none;color:var(--teal);font-weight:800;font-size:13px;padding:0}
+.rowi{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--hair);cursor:pointer;background:#fff;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+.rowi:hover{background:var(--page)}.rowi.sel{background:var(--tealSoft)}.rowi .t{flex:1;min-width:0}.rowi b{display:block;font-weight:700}.rowi small{color:var(--muted);font-size:12px}
+.chip{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.c-good{color:var(--teal);background:var(--tealSoft)}.c-warn{color:var(--warn);background:var(--warnSoft)}.c-org{color:#8A4708;background:var(--orangeSoft)}.c-grey{color:#4F5C58;background:var(--hair)}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:none;background:var(--deep);color:#fff;font-weight:800}
+.btn.teal{background:var(--teal)}.btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--borderTeal)}.btn:disabled{opacity:.6}
+.f{display:block;margin-top:12px}.f span{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.f input,.f select{width:100%;height:44px;border:1px solid var(--borderTeal);border-radius:12px;padding:0 12px;background:#fff;outline:none}
+.f input:focus,.f select:focus{border:1.5px solid var(--teal)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pad{padding:4px 16px 16px}.muted{color:var(--muted)}.err{margin-top:12px;background:var(--warnSoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-weight:700}
+.sw{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--hair)}.sw .t{flex:1}
+.tog{width:44px;height:26px;border-radius:999px;background:#D5DAD6;border:none;position:relative;flex:none}.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--teal)}.tog.on::after{left:21px}.tog:disabled{opacity:.5}
+.pin{font-size:44px;font-weight:900;letter-spacing:12px;color:var(--teal);text-align:center;margin:10px 0}
+.modal{position:fixed;inset:0;background:rgba(22,33,31,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%}
+.login{max-width:420px;margin:12vh auto;background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px}
+.log{font-size:12px}.log td{padding:8px 16px;border-top:1px solid var(--hair);vertical-align:top}.log table{width:100%;border-collapse:collapse}
+.empty{padding:20px 16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const day = (d) => d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const ago = (d) => { if (!d) return "never"; const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+let S = { data: null, sel: null, view: "clients", err: null };
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return showLogin();
+  await load();
+}
+function showLogin(msg) {
+  $("#app").innerHTML = `<div class="login"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">CONTROL PANEL</div>
+  <h1 style="margin:6px 0 4px;font-size:22px;font-weight:900">Sign in</h1><p class="muted" style="margin:0">We email you a sign-in link. Only control staff can get in.</p>
+  <label class="f"><span>Email</span><input id="em" type="email" autocomplete="email"></label>
+  <button class="btn teal" id="go" style="margin-top:16px;width:100%">Email me a sign-in link</button>
+  ${msg ? `<div class="err" style="background:var(--tealSoft);color:var(--teal)">${esc(msg)}</div>` : ""}</div>`;
+  $("#go").onclick = async () => {
+    const email = $("#em").value.trim(); if (!email) return;
+    $("#go").disabled = true;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin } });
+    showLogin(error ? "Could not send the email: " + error.message : "Check your inbox and open the link on this computer.");
+  };
+}
+async function load() {
+  const { data, error } = await sb.rpc("ctl_overview");
+  if (error) {
+    if (error.code === "42501") { $("#app").innerHTML = `<div class="login"><h1 style="font-size:20px">Not control staff</h1><p class="muted">This email is not on the control-staff list.</p><button class="btn ghost" id="so">Sign out</button></div>`; $("#so").onclick = async () => { await sb.auth.signOut(); showLogin(); }; return; }
+    S.err = error.message;
+  }
+  S.data = data; render();
+}
+function render() {
+  const d = S.data; if (!d) return;
+  const live = d.clients.filter((c) => ["trial", "active"].includes(c.status)).length;
+  const offline = d.clients.filter((c) => c.last_sync && Date.now() - new Date(c.last_sync) > 3 * 3600e3).length;
+  const sess = sb.auth.getSession;
+  $("#app").innerHTML = `
+  <div class="top"><div class="row"><div><div class="lbl">YOUR CONTROL PANEL</div><h1>${d.clients.length} client${d.clients.length === 1 ? "" : "s"}</h1></div><div class="sp"></div>
+    <button class="btn ghost" id="vC">Clients</button><button class="btn ghost" id="vP">Plans</button><button class="btn ghost" id="vL">Log</button><button class="btn ghost" id="so">Sign out</button></div>
+    <div class="stats"><div class="stat"><b>${live}</b><span>live or trial</span></div><div class="stat"><b>${offline}</b><span>Busy link offline 3 h+</span></div><div class="stat"><b>${d.plans.length}</b><span>plans</span></div></div></div>
+  <div class="wrap">${S.view === "plans" ? plansView() : S.view === "log" ? `<div></div><div id="logbox" class="card"><div class="ch"><h2>Log</h2></div><div class="empty">Loading…</div></div>` : clientsView()}</div>`;
+  $("#vC").onclick = () => { S.view = "clients"; render(); };
+  $("#vP").onclick = () => { S.view = "plans"; render(); };
+  $("#vL").onclick = () => { S.view = "log"; render(); loadLog(); };
+  $("#so").onclick = async () => { await sb.auth.signOut(); showLogin(); };
+  if (S.view === "clients") wireClients();
+  if (S.view === "plans") wirePlans();
+}
+function statusChip(c) {
+  if (c.status === "paused") return `<span class="chip c-warn">Paused</span>`;
+  if (c.status === "ended") return `<span class="chip c-grey">Ended</span>`;
+  if (c.status === "trial") return `<span class="chip c-grey">Trial · ${c.trial_ends ? Math.max(0, Math.ceil((new Date(c.trial_ends) - Date.now()) / 864e5)) + " days" : ""}</span>`;
+  if (!c.last_sync) return `<span class="chip c-org">Busy not linked</span>`;
+  return Date.now() - new Date(c.last_sync) > 3 * 3600e3 ? `<span class="chip c-warn">Offline ${ago(c.last_sync)}</span>` : `<span class="chip c-good">Synced ${ago(c.last_sync)}</span>`;
+}
+function clientsView() {
+  const d = S.data; const c = d.clients.find((x) => x.id === S.sel);
+  return `<div><div class="card"><div class="ch"><h2>Clients</h2><button class="lnk" id="add">+ Add client</button></div>
+    ${d.clients.length ? d.clients.map((x) => `<button class="rowi ${x.id === S.sel ? "sel" : ""}" data-id="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${esc(x.city || "")} · ${esc(x.plan || "No plan")} · ${x.users} / ${x.user_limit} users</small></span>${statusChip(x)}</button>`).join("") : `<div class="empty">No clients yet.</div>`}</div></div>
+  <div>${c ? clientDetail(c) : `<div class="card"><div class="empty">Pick a client on the left, or add one.</div></div>`}</div>`;
+}
+function clientDetail(c) {
+  const d = S.data; const plan = d.plans.find((p) => p.id === c.plan_id);
+  return `<div class="card"><div class="ch"><h2>${esc(c.name)}</h2>${statusChip(c)}</div>
+    <div class="pad"><div class="muted">Owner ${esc(c.owner?.name || "—")} · ${esc(c.owner?.mobile || "")} ${c.owner && !c.owner.has_own_pin ? "· not signed in yet" : ""}${c.gstin ? " · GSTIN " + esc(c.gstin) : ""}</div>
+    <div class="grid2"><label class="f"><span>Plan</span><select id="dPlan">${d.plans.map((p) => `<option value="${p.id}" ${p.id === c.plan_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+    <label class="f"><span>Status</span><select id="dStatus">${["trial", "active", "paused", "ended"].map((s) => `<option ${s === c.status ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+    <label class="f"><span>Renews on</span><input id="dRen" type="date" value="${c.renews_on || ""}"></label>
+    <label class="f"><span>User limit (blank = plan's ${plan ? plan.user_limit : ""})</span><input id="dLim" type="number" min="1" value="${c.user_limit !== plan?.user_limit ? c.user_limit : ""}"></label></div>
+    <button class="btn teal" id="dSave" style="margin-top:14px">Save client</button></div></div>
+  <div class="card"><div class="ch"><h2>Packs</h2><span class="muted" style="font-size:12px">only you switch these</span></div>
+    ${d.packs.map((p) => `<div class="sw"><span class="t"><b>${esc(p.name)}</b>${p.writes_busy ? ` <span class="chip c-org">writes into Busy</span>` : ""}</span><button class="tog ${c.packs.includes(p.code) ? "on" : ""}" data-pack="${p.code}" ${p.code === "base" ? "disabled" : ""} aria-label="${esc(p.name)}"></button></div>`).join("")}
+    <div class="pad"><button class="btn teal" id="pSave" style="margin-top:6px">Save packs</button></div></div>
+  <div class="card"><div class="ch"><h2>Writing into Busy</h2>${c.writing?.on ? `<span class="chip c-good">On</span>` : `<span class="chip c-grey">Off</span>`}</div>
+    <div class="pad"><div class="muted">${c.writing?.consent ? "Consent signed " + day(c.writing.consent) : "No written consent on file."}${c.writing?.paused ? " · Paused: " + esc(c.writing.paused) : ""}</div>
+    ${c.writing?.on ? `<button class="btn ghost" id="wOff" style="margin-top:12px">Switch writing off</button>` : `<div class="grid2"><label class="f"><span>Consent signed by</span><input id="wBy"></label><label class="f"><span>Signed on</span><input id="wOn" type="date"></label></div><button class="btn" id="wOnB" style="margin-top:12px">Switch writing on</button>`}</div></div>
+  <div class="card"><div class="ch"><h2>Owner sign-in</h2></div><div class="pad"><div class="muted">A starting PIN works once, for 48 hours. Making a new one cancels the old one.</div><button class="btn ghost" id="oPin" style="margin-top:12px">Make new starting PIN</button></div></div>
+  ${S.err ? `<div class="err">${esc(S.err)}</div>` : ""}`;
+}
+function pinModal(title, pin, note) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box"><div class="muted" style="font-weight:700">${esc(title)}</div><div class="pin">${esc(pin)}</div><p style="text-align:center">${esc(note)}</p><button class="btn teal" style="width:100%">Done</button></div>`;
+  m.querySelector("button").onclick = () => m.remove(); document.body.appendChild(m);
+}
+async function call(fn, args) {
+  S.err = null; const { data, error } = await sb.rpc(fn, args);
+  if (error) { S.err = error.message; render(); return null; }
+  if (data && data.ok === false) { S.err = { mobile_taken: "That mobile number is already in use.", consent_needed: "Enter who signed the consent and the date.", no_owner: "This client has no owner." }[data.why] || data.why; render(); return null; }
+  return data;
+}
+function wireClients() {
+  document.querySelectorAll(".rowi[data-id]").forEach((b) => b.onclick = () => { S.sel = b.dataset.id; S.err = null; render(); });
+  $("#add").onclick = addClientModal;
+  const c = S.data.clients.find((x) => x.id === S.sel); if (!c) return;
+  document.querySelectorAll(".tog[data-pack]").forEach((t) => t.onclick = () => t.classList.toggle("on"));
+  $("#dSave").onclick = async () => { const lim = $("#dLim").value; if (await call("ctl_update_client", { p_id: c.id, p_status: $("#dStatus").value, p_plan: $("#dPlan").value, p_renews_on: $("#dRen").value || null, p_user_limit: lim ? +lim : null })) load(); };
+  $("#pSave").onclick = async () => { const packs = [...document.querySelectorAll(".tog.on[data-pack]")].map((t) => t.dataset.pack); if (await call("ctl_set_packs", { p_id: c.id, p_packs: packs })) load(); };
+  $("#oPin").onclick = async () => { const r = await call("ctl_owner_pin", { p_client: c.id }); if (r) { pinModal(`New starting PIN for ${c.owner?.name}`, r.starting_pin, `Tell it to ${c.owner?.name} (${c.owner?.mobile}). It works once, for 48 hours.`); load(); } };
+  if ($("#wOff")) $("#wOff").onclick = async () => { if (confirm("Switch off writing into Busy for " + c.name + "?") && await call("ctl_set_writing", { p_client: c.id, p_on: false, p_consent_by: null, p_consent_on: null })) load(); };
+  if ($("#wOnB")) $("#wOnB").onclick = async () => { if (await call("ctl_set_writing", { p_client: c.id, p_on: true, p_consent_by: $("#wBy").value.trim(), p_consent_on: $("#wOn").value || null })) load(); };
+}
+function addClientModal() {
+  const d = S.data; const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">NEW CLIENT</div><h2 style="margin:4px 0 0;font-size:20px;font-weight:900">Add client</h2>
+    <label class="f"><span>Shop name</span><input id="nName"></label><div class="grid2"><label class="f"><span>City</span><input id="nCity"></label><label class="f"><span>GSTIN (optional)</span><input id="nGst"></label></div>
+    <label class="f"><span>Plan</span><select id="nPlan">${d.plans.map((p) => `<option value="${p.id}">${esc(p.name)} · ${p.user_limit} users · ${p.packs.length} packs</option>`).join("")}</select></label>
+    <div class="grid2"><label class="f"><span>Owner name</span><input id="nOwn"></label><label class="f"><span>Owner mobile</span><input id="nMob" inputmode="tel"></label></div>
+    <label class="f"><span>Free trial days (0 = start paid)</span><input id="nTrial" type="number" min="0" value="15"></label>
+    <div id="nErr"></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" id="nX">Cancel</button><button class="btn" id="nGo" style="flex:1">Add client and make owner's PIN</button></div></div>`;
+  document.body.appendChild(m); m.querySelector("#nName").focus();
+  m.querySelector("#nX").onclick = () => m.remove();
+  m.querySelector("#nGo").onclick = async () => {
+    const v = (id) => m.querySelector(id).value.trim();
+    if (!v("#nName") || !v("#nOwn") || !v("#nMob")) { m.querySelector("#nErr").innerHTML = `<div class="err">Shop name, owner name and mobile are needed.</div>`; return; }
+    const { data, error } = await sb.rpc("ctl_add_client", { p_name: v("#nName"), p_city: v("#nCity"), p_gstin: v("#nGst"), p_plan: v("#nPlan"), p_owner_name: v("#nOwn"), p_owner_mobile: v("#nMob"), p_trial_days: +v("#nTrial") || 0 });
+    if (error || !data.ok) { m.querySelector("#nErr").innerHTML = `<div class="err">${esc(error ? (error.message === "bad mobile" ? "Enter a 10-digit mobile number." : error.message) : data.why === "mobile_taken" ? "That mobile number is already in use." : data.why)}</div>`; return; }
+    m.remove(); S.sel = data.client_id; await load();
+    pinModal(`Starting PIN for ${v("#nOwn")}`, data.starting_pin, `Give it to the owner with the app. It works once, for 48 hours.`);
+  };
+}
+function plansView() {
+  const d = S.data;
+  return `<div class="card"><div class="ch"><h2>Plans</h2><button class="lnk" id="pNew">+ New plan</button></div>
+    ${d.plans.map((p) => `<button class="rowi ${p.id === S.selPlan ? "sel" : ""}" data-plan="${p.id}"><span class="t"><b>${esc(p.name)}</b><small>${p.price_month ? "₹" + Number(p.price_month).toLocaleString("en-IN") + " a month" : "price not set"} · ${p.user_limit} users · ${p.packs.length} packs</small></span></button>`).join("")}</div>
+  <div>${S.selPlan !== undefined ? planEditor(d.plans.find((p) => p.id === S.selPlan) || { id: null, name: "", price_month: "", user_limit: 3, packs: ["base"] }) : `<div class="card"><div class="empty">Pick a plan to edit it.</div></div>`}</div>`;
+}
+function planEditor(p) {
+  return `<div class="card"><div class="ch"><h2>${p.id ? esc(p.name) : "New plan"}</h2></div><div class="pad">
+    <div class="grid2"><label class="f"><span>Name</span><input id="plN" value="${esc(p.name)}"></label><label class="f"><span>Price a month (₹)</span><input id="plP" type="number" min="0" value="${p.price_month ?? ""}"></label></div>
+    <label class="f"><span>Users included</span><input id="plU" type="number" min="1" value="${p.user_limit}"></label></div>
+    ${S.data.packs.map((k) => `<div class="sw"><span class="t"><b>${esc(k.name)}</b></span><button class="tog ${p.packs.includes(k.code) ? "on" : ""}" data-ppack="${k.code}" ${k.code === "base" ? "disabled" : ""} aria-label="${esc(k.name)}"></button></div>`).join("")}
+    <div class="pad"><button class="btn teal" id="plSave" style="margin-top:6px">Save plan</button><div class="muted" style="margin-top:8px;font-size:12px">Changing a plan does not change packs of clients already on it. Set those on each client.</div></div></div>
+    ${S.err ? `<div class="err">${esc(S.err)}</div>` : ""}`;
+}
+function wirePlans() {
+  document.querySelectorAll(".rowi[data-plan]").forEach((b) => b.onclick = () => { S.selPlan = b.dataset.plan; render(); });
+  $("#pNew").onclick = () => { S.selPlan = null; render(); };
+  document.querySelectorAll(".tog[data-ppack]").forEach((t) => t.onclick = () => t.classList.toggle("on"));
+  if ($("#plSave")) $("#plSave").onclick = async () => {
+    const packs = [...document.querySelectorAll(".tog.on[data-ppack]")].map((t) => t.dataset.ppack);
+    const r = await call("ctl_save_plan", { p_id: S.selPlan || null, p_name: $("#plN").value, p_price: $("#plP").value ? +$("#plP").value : null, p_user_limit: +$("#plU").value || 3, p_packs: packs });
+    if (r) { S.selPlan = r.id; load(); }
+  };
+}
+async function loadLog() {
+  const { data } = await sb.rpc("ctl_log_list", { p_limit: 100 });
+  $("#logbox").innerHTML = `<div class="ch"><h2>Log</h2></div><div class="log"><table>${(data || []).map((l) => `<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString("en-IN")}</td><td>${esc(l.by_name || "")}</td><td>${esc(l.client || "")}</td><td><b>${esc(l.action)}</b></td></tr>`).join("") || `<tr><td class="empty">Nothing yet.</td></tr>`}</table></div>`;
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !S.data) load(); });
+start();
+</script>
+</body>
+</html>

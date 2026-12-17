@@ -1,0 +1,43 @@
+# Sends a new version of the app's screens to phones over the air (no new APK).
+# Runs by itself when anything in app/src changes on main, or by hand from Actions → "App update".
+# Phones pick it up the next time the app is opened. Needs EXPO_TOKEN (same as the APK build).
+# A change to app.json, package.json or eas.json needs a new APK instead (App APK workflow).
+name: App update
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/src/**"
+      - "app/index.ts"
+  workflow_dispatch:
+
+concurrency:
+  group: app-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npx tsc --noEmit
+        working-directory: app
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish the update to the preview channel
+        working-directory: app
+        run: |
+          MSG="$(git log -1 --pretty=%s)"
+          eas update --channel preview --platform android --message "$MSG" --non-interactive
+          { echo "## App update sent"; echo ""; echo "$MSG"; echo ""; echo "Phones get it the next time the app is opened."; } >> "$GITHUB_STEP_SUMMARY"

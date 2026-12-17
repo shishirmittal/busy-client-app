@@ -10,13 +10,33 @@
     "android": {
       "package": "com.jcmretails.busyclientapp",
       "softwareKeyboardLayoutMode": "resize",
-      "adaptiveIcon": { "backgroundColor": "#0B4A43" }
+      "adaptiveIcon": {
+        "backgroundColor": "#0B4A43"
+      }
     },
-    "platforms": ["android"],
-    "plugins": ["expo-secure-store", "expo-font", "expo-local-authentication"],
+    "platforms": [
+      "android"
+    ],
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      "expo-local-authentication",
+      "expo-updates"
+    ],
     "extra": {
       "supabaseUrl": "https://tpqpjkmooffmtwktvopn.supabase.co",
-      "supabaseKey": "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx"
+      "supabaseKey": "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx",
+      "eas": {
+        "projectId": "64ee9e3c-d305-4c5d-a09f-e61ff4356680"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/64ee9e3c-d305-4c5d-a09f-e61ff4356680",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
