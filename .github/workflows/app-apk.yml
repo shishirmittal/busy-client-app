@@ -6,6 +6,9 @@ name: App APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,3 +45,13 @@ jobs:
           echo "APK: $APK_URL"
           { echo "## Busy client app APK"; echo ""; echo "Download: $APK_URL"; } >> "$GITHUB_STEP_SUMMARY"
           test -n "$APK_URL"
+      - name: Put the APK on the "apk-latest" release (fixed download link)
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_URL="$(node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const x=Array.isArray(b)?b[0]:b;console.log(x.artifacts.applicationArchiveUrl||x.artifacts.buildUrl)' "$RUNNER_TEMP/build.json")"
+          curl -sL -o "$RUNNER_TEMP/busy-client-app.apk" "$APK_URL"
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --prerelease --title "Latest test APK" --notes "Latest test build of the Busy client app."
+          gh release upload apk-latest "$RUNNER_TEMP/busy-client-app.apk" --clobber
+          echo "Fixed link: https://github.com/${GITHUB_REPOSITORY}/releases/download/apk-latest/busy-client-app.apk" >> "$GITHUB_STEP_SUMMARY"
