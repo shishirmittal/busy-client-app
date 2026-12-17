@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B4A43">
 <meta name="robots" content="noindex, nofollow">
 <title>Control panel · Busy client app</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -179,6 +180,70 @@ input.inp{display:block}
 .login h1{margin:0;font-size:24px;font-weight:800}
 .lnk{background:none;border:none;color:var(--teal);font-weight:700;font-size:13px;padding:0;text-align:left}
 @media (min-width:1100px) and (max-height:860px){.bar1{height:56px}.bar2{min-height:48px;padding:6px 0}.tchip{height:30px}.body{padding:14px 28px 16px;gap:16px}main.cock{gap:12px}.chead h1{font-size:22px}.chead .sub{margin-top:2px}.tiles{gap:12px}.tile{padding:14px 16px;gap:8px}.kv{padding:4px 0}.big{font-size:22px}.pchips{gap:6px}.pchips .chip{padding:4px 10px;font-size:12px}.arow{padding:6px 0}.btn{height:36px}.av{width:32px!important;height:32px!important}}
+/* ---------- phones ---------- */
+.mback{display:none}
+@media (max-width:820px){
+  body{font-size:15px}
+  header.top{padding:0 16px;padding-top:env(safe-area-inset-top)}
+  .bar1{height:58px;gap:8px}
+  .brand{font-size:16px}
+  .me{padding-left:6px;border-left:none;gap:4px}.me>span:not(.av){display:none}
+  .hbtn .dim{display:none}.hbtn{height:38px;min-width:38px;padding:0 10px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:6px;box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+  .tabs button{flex:1;height:44px;color:var(--muted);font-size:14px}
+  .tabs button:hover{background:none;color:var(--ink)}
+  .tabs button.on{background:var(--tealSoft);color:var(--teal)}
+  .bar2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0 10px;margin:0 -16px;padding-left:16px;padding-right:16px}
+  .bar2::-webkit-scrollbar{display:none}
+  .tchip{flex:none}
+  .body{flex-direction:column;padding:14px 14px calc(84px + env(safe-area-inset-bottom));gap:14px}
+  .body.m-detail aside.list{display:none}
+  .body.m-list main.cock{display:none}
+  aside.list{width:auto;position:static;max-height:none;padding:14px}
+  .clist{overflow:visible}
+  .mback{display:inline-flex;align-self:flex-start;height:36px;padding:0 12px 0 6px;border-radius:10px;border:none;background:none;color:var(--teal);font-weight:700;font-size:15px;align-items:center;gap:4px;margin:-4px 0 -6px -6px}
+  .chead{gap:10px;padding:0}
+  .chead>.grow{flex-basis:100%}
+  .chead h1{font-size:24px}
+  .chead .mn{margin-left:auto}
+  .tile{padding:16px}
+  .tiles{gap:12px}
+  .g2,.g3{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{padding:14px}.stat b{font-size:20px}
+  .mgrid{grid-template-columns:1fr!important}
+  .pane{padding:16px;overflow:visible}
+  .scroll{overflow:visible}
+  .wide{flex:none}
+  .table.stack thead{display:none}
+  .table.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--hair)}
+  .table.stack td{display:inline;border:none;padding:0}
+  .table.stack td:first-child{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}
+  .table.stack td+td:not(:first-child)::before{content:" · ";color:var(--muted2)}
+  .table.stack td.act{display:block;margin-top:6px}.table.stack td.act::before{content:none}
+  .table.lg td{display:block!important}.table.lg td::before{content:none!important}
+  .table.lg td:first-child{display:flex!important;justify-content:space-between}
+  .table.lg td.lc{font-weight:700;margin-bottom:2px}
+  .table.lg td.lb{font-size:13px;color:var(--muted);margin-top:2px}
+  .th{flex-wrap:wrap}
+  .duerow{flex-wrap:wrap}.duerow>.grow{flex-basis:100%}.duerow .btn{margin-left:auto}
+  .body>*{min-width:0;max-width:100%}
+  .lgsel{width:100%!important}
+  /* pop-ups slide up from the bottom */
+  .ov{align-items:flex-end;padding:0}
+  .dlg{max-width:none!important;border-radius:20px 20px 0 0;max-height:92vh;transform:translateY(40px)}
+  .dlg-h{padding:18px 18px 12px}.dlg-h h2{font-size:19px}
+  .dlg-b,.dlg-b.vis{padding:16px 18px;overflow-y:auto}
+  .dlg-f{padding:12px 18px calc(12px + env(safe-area-inset-bottom));flex-wrap:wrap}
+  .dlg-f .btn{flex:1}
+  .dlg .pop{position:static;display:none;opacity:1;transform:none;pointer-events:auto;box-shadow:none;margin-top:6px}
+  .dlg .open>.pop{display:block}
+  .dlg .cal{width:auto}
+  .ov.side .dlg{width:100%}
+  .person .prow{flex-wrap:wrap}.phone{padding-left:0}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .login{margin:8vh 16px}
+  .seg button{font-size:13px;height:40px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -189,8 +254,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
 
 // ---------- version + what's new (add a line here with every change) ----------
-const VERSION = "1.3";
+const VERSION = "1.4";
 const NOTES = [
+  { v: "1.4", d: "18 Dec 2026", t: ["Works on a phone browser: tabs at the bottom, client list first and the client opens full screen with a back button, pop-ups slide up from the bottom, tables become simple lists."] },
   { v: "1.3", d: "18 Dec 2026", t: ["New look: client list on the left, one client as six tiles on the right, nothing on the page scrolls.", "Today strip: trials ending, owner PIN requests, shops offline, renewals due, money this month.", "Edit client and owner details. Changing the owner's mobile makes a new starting PIN.", "Record payments: the trial ends, the plan starts, and the renewal date moves on by itself.", "People and phones for each client: new starting PIN, sign out a phone, turn a person off.", "Busy link and Writing into Busy tiles, Money and Log pages, version number, What's new and Refresh.", "A trial now ends by itself on its end date: the shop's phones stop showing data."] },
   { v: "1.2", d: "18 Dec 2026", t: ["Sign in with email and password in place of the email link."] },
   { v: "1.1", d: "17 Dec 2026", t: ["Plans editor and log."] },
@@ -229,7 +295,9 @@ const WHY = { mobile_taken: "That mobile number is already in use by another per
   reason_needed: "Write why this payment is being struck out.", plan_in_use: "Clients are still on this plan. Move them to another plan first.", owner_stays: "The owner can't be turned off. Change the owner's details instead.",
   not_found: "That was not found. Press Refresh.", user_limit: "This client has reached its user limit.", bad_status: "Pick a status." };
 
-let S = { data: null, sel: null, view: "clients", q: "", filter: "all", loadedAt: null, me: null, selPlan: undefined, money: null, log: null, logClient: "" };
+const isPhone = () => matchMedia("(max-width:820px)").matches;
+let lastPhone = isPhone(); addEventListener("resize", () => { if (isPhone() !== lastPhone) { lastPhone = isPhone(); if (S.data && !$(".ov")) render(); } });
+let S = { mDetail: false, data: null, sel: null, view: "clients", q: "", filter: "all", loadedAt: null, me: null, selPlan: undefined, money: null, log: null, logClient: "" };
 
 // ---------- toast ----------
 let toastT;
@@ -434,13 +502,14 @@ function todayChips() {
 function tchip(k, id) {
   if (k === "trial") { S.view = "clients"; S.filter = "trial"; render(); return; }
   if (k === "money") { S.view = "money"; render(); loadMoney(); return; }
-  S.view = "clients"; S.filter = "all"; S.sel = id; render(); if (k === "pin") peopleModal(cur());
+  S.view = "clients"; S.filter = "all"; S.sel = id; S.mDetail = true; render(); if (k === "pin") peopleModal(cur());
 }
 const cur = () => S.data.clients.find((c) => c.id === S.sel);
 
 // ---------- clients ----------
 function drawClients() {
   const d = S.data; const cnt = (f) => d.clients.filter((c) => f === "all" || status(c).f === f).length;
+  $("#body").className = "body " + (S.mDetail ? "m-detail" : "m-list");
   $("#body").innerHTML = `<aside class="panel list">
     <div style="display:flex;gap:8px"><label class="search">${ic("search", 17)}<input id="q" placeholder="Search shop, owner, mobile" value="${esc(S.q)}" aria-label="Search clients"></label>
     <button class="btn bp" id="add" aria-label="Add client" title="Add client" style="width:42px;height:42px;padding:0">${ic("plus", 20)}</button></div>
@@ -460,7 +529,7 @@ function drawList() {
     return `<button class="crow ${c.id === S.sel ? "on" : ""}" data-id="${c.id}"><span class="grow" style="min-width:0"><b>${esc(c.name)}</b><small>${esc([c.city, c.plan].filter(Boolean).join(" · ") || "—")}</small></span>
     ${c.owner?.pin_asked ? `<span class="dot" style="background:var(--orange)" title="Owner asked for a new PIN"></span>` : ""}<span class="chip ${offline(c) ? "k-red" : s.k}">${offline(c) ? "Offline " + ago(c.last_sync).replace(" ago", "") : esc(s.l)}</span></button>`; }).join("")
     : `<div class="note" style="padding:20px 8px;text-align:center">${S.data.clients.length ? "No client matches." : "No clients yet."}</div>`;
-  $$(".crow").forEach((b) => b.onclick = () => { S.sel = b.dataset.id; $$(".crow").forEach((x) => x.classList.toggle("on", x === b)); drawCock(); });
+  $$(".crow").forEach((b) => b.onclick = () => { S.sel = b.dataset.id; $$(".crow").forEach((x) => x.classList.toggle("on", x === b)); S.mDetail = true; $("#body").className = "body m-detail"; drawCock(); if (isPhone()) scrollTo(0, 0); });
 }
 const ACT = { client_added: "Client added", client_saved: "Details saved", client_updated: "Details saved", packs_set: "Packs changed", owner_starting_pin: "Starting PIN made", starting_pin: "Starting PIN made",
   writing_on: "Writing into Busy on", writing_off: "Writing into Busy off", payment: "Payment recorded", payment_cancelled: "Payment struck out", plan_saved: "Plan saved", plan_retired: "Plan retired",
@@ -485,7 +554,7 @@ function drawCock() {
   const comp = c.companies[0]; const tool = c.tools[0];
   const link = !c.last_sync ? { t: "Not linked yet", dot: "#B3B3B3" } : offline(c) ? { t: `Offline · ${ago(c.last_sync)}`, dot: "#E24B4A" } : c.last_sync_ok === false ? { t: "Last sync failed", dot: "#E24B4A" } : { t: `Synced ${ago(c.last_sync)}`, dot: "#1D9E75" };
   const series = Object.values(w.series || {}).filter(Boolean).join(", ");
-  $("#cock").innerHTML = `<div class="chead"><div class="grow" style="min-width:0"><h1>${esc(c.name)}</h1>
+  $("#cock").innerHTML = `<button class="mback" id="mback">${ic("left", 20)}All clients</button><div class="chead"><div class="grow" style="min-width:0"><h1>${esc(c.name)}</h1>
     <div class="sub">${esc([c.city, c.gstin ? "GSTIN " + c.gstin : null, "Client since " + day(c.created_at)].filter(Boolean).join(" · "))}</div></div>
     <span class="chip ${s.k}" style="font-size:13px;padding:6px 12px">${esc(s.l)}</span>
     <button class="btn bo" id="edit">${ic("pen", 16)}Edit details</button>
@@ -517,6 +586,7 @@ function drawCock() {
   <section class="tile panel"><div class="th"><span class="tt">Recent activity</span><button class="tl" id="tLog">Full log</button></div>
     <div>${c.activity.length ? c.activity.slice(0, 5).map((a) => `<div class="arow"><span class="t">${when(a.at)}</span><span class="grow"><b style="font-weight:700">${esc(ACT[a.action] || a.action)}</b>${actDetail(a) ? ` <span style="color:var(--muted)">· ${esc(actDetail(a))}</span>` : ""}</span></div>`).join("") : `<div class="note">Nothing yet.</div>`}</div></section>
   </div>`;
+  $("#mback").onclick = () => { S.mDetail = false; $("#body").className = "body m-list"; };
   $("#edit").onclick = () => editClient(c); $("#tPlan").onclick = () => editClient(c, "plan");
   $("#tPay").onclick = () => payModal(c); $("#tPays").onclick = () => paymentsModal(c);
   $("#tPacks").onclick = () => packsModal(c); $("#tPeople").onclick = () => peopleModal(c);
@@ -542,7 +612,7 @@ function addClient() {
     if (!v("#nName") || !v("#nOwn") || !v("#nMob")) return m.msg("Shop name, owner name and owner mobile are needed.");
     const r = await rpc("ctl_add_client", { p_name: v("#nName"), p_city: v("#nCity"), p_gstin: v("#nGst"), p_plan: val(m.q("#nPlan")), p_owner_name: v("#nOwn"), p_owner_mobile: v("#nMob"), p_trial_days: Number(val(m.q("#nTrial"))) || 0 });
     if (r.err) return m.msg(r.err);
-    m.close(); S.sel = r.data.client_id; S.filter = "all"; S.q = ""; await load();
+    m.close(); S.sel = r.data.client_id; S.filter = "all"; S.q = ""; S.mDetail = true; await load();
     pinModal(`Starting PIN for ${v("#nOwn")}`, r.data.starting_pin, v("#nOwn"), v("#nMob").replace(/\D/g, "").slice(-10));
   });
 }
@@ -609,9 +679,9 @@ async function paymentsModal(c) {
   const draw = async () => {
     const r = await rpc("ctl_payments", { p_client: c.id }); if (r.err) return m.msg(r.err);
     const rows = r.data; const b = $(".dlg-b", m.ov);
-    b.innerHTML = rows.length ? `<table class="table"><thead><tr><th>Received</th><th>Amount</th><th>Covers</th><th>How</th><th>Renews to</th><th></th></tr></thead><tbody>
+    b.innerHTML = rows.length ? `<table class="table stack"><thead><tr><th>Received</th><th>Amount</th><th>Covers</th><th>How</th><th>Renews to</th><th></th></tr></thead><tbody>
       ${rows.map((y) => `<tr class="${y.cancelled_at ? "x" : ""}"><td>${day(y.paid_on)}${y.reference ? `<div class="note">${esc(y.reference)}</div>` : ""}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td><td>${day(y.renews_after)}</td>
-      <td style="text-align:right">${y.cancelled_at ? `<span class="note" style="text-decoration:none">Struck out: ${esc(y.cancel_reason)}</span>` : `<button class="tl" style="color:var(--red)" data-cx="${y.id}">Strike out</button>`}</td></tr>`).join("")}</tbody></table><div class="mmsg"></div>`
+      <td class="act" style="text-align:right">${y.cancelled_at ? `<span class="note" style="text-decoration:none">Struck out: ${esc(y.cancel_reason)}</span>` : `<button class="tl" style="color:var(--red)" data-cx="${y.id}">Strike out</button>`}</td></tr>`).join("")}</tbody></table><div class="mmsg"></div>`
       : `<div class="note">No payments yet.</div><div class="mmsg"></div>`;
     $$("[data-cx]", b).forEach((x) => x.onclick = () => {
       const k = modal({ title: "Strike out this payment?", sub: "It stays in the list, crossed out. If it was the latest, the renewal date goes back.", w: 480,
@@ -687,12 +757,13 @@ async function clientLog(c) {
   const r = await rpc("ctl_log_list", { p_limit: 200, p_client: c.id }); if (r.err) return m.msg(r.err);
   $(".dlg-b", m.ov).innerHTML = r.data.length ? logRows(r.data, false) : `<div class="note">Nothing yet.</div>`;
 }
-const logRows = (rows, withClient) => `<table class="table"><thead><tr><th style="width:130px">When</th>${withClient ? "<th>Client</th>" : ""}<th>What</th><th>By</th></tr></thead><tbody>${rows.map((l) =>
-  `<tr><td style="white-space:nowrap">${when(l.at)}</td>${withClient ? `<td>${esc(l.client || "—")}</td>` : ""}<td><b style="font-weight:700">${esc(ACT[l.action] || l.action)}</b>${actDetail(l) ? ` <span style="color:var(--muted)">· ${esc(actDetail(l))}</span>` : ""}</td><td>${esc(l.by_name || "—")}</td></tr>`).join("")}</tbody></table>`;
+const who = (b) => { b = String(b || ""); if (!b) return "—"; const n = b.split("@")[0].split(/[._-]/)[0]; return n.replace(/^./, (x) => x.toUpperCase()); };
+const logRows = (rows, withClient) => `<table class="table stack lg"><thead><tr><th style="width:130px">When</th>${withClient ? "<th>Client</th>" : ""}<th>What</th><th>By</th></tr></thead><tbody>${rows.map((l) =>
+  `<tr><td style="white-space:nowrap">${when(l.at)}</td>${withClient ? `<td class="lc">${esc(l.client || "—")}</td>` : ""}<td><b style="font-weight:700">${esc(ACT[l.action] || l.action)}</b>${actDetail(l) ? ` <span style="color:var(--muted)">· ${esc(actDetail(l))}</span>` : ""}</td><td class="lb">${esc(who(l.by_name))}</td></tr>`).join("")}</tbody></table>`;
 async function loadLog() { const r = await rpc("ctl_log_list", { p_limit: 300, p_client: S.logClient || null }); S.log = r.err ? [] : r.data; if (S.view === "log") drawLog(); }
 function drawLog() {
   const opts = [{ v: "", l: "All clients" }, ...S.data.clients.map((c) => ({ v: c.id, l: c.name }))];
-  $("#body").innerHTML = `<div class="panel pane wide"><div class="th"><h2 style="margin:0;font-size:20px">Log</h2><div style="width:280px">${csel("lgC", opts, S.logClient)}</div></div>
+  $("#body").innerHTML = `<div class="panel pane wide"><div class="th"><h2 style="margin:0;font-size:20px">Log</h2><div class="lgsel" style="width:280px">${csel("lgC", opts, S.logClient)}</div></div>
     <div class="scroll" style="flex:1">${S.log == null ? `<div class="note">Loading…</div>` : S.log.length ? logRows(S.log, true) : `<div class="note">Nothing yet.</div>`}</div></div>`;
   $("#lgC").addEventListener("pick", (e) => { S.logClient = e.detail; S.log = null; drawLog(); loadLog(); });
 }
@@ -733,11 +804,11 @@ function drawMoney() {
   $("#body").innerHTML = `<div style="display:flex;flex-direction:column;gap:16px;flex:1;min-width:0;min-height:0">
   <div class="stats">${[["Collected in " + MON[now.getMonth()], sum((y) => ym(y.paid_on) === thisM)], ["Collected last month", sum((y) => ym(y.paid_on) === lastM)], ["This financial year", sum((y) => y.paid_on >= fyStart)], ["Monthly value of active clients", mrr]]
     .map(([l, v]) => `<div class="panel stat"><span>${l}</span><b>${rs(v)}</b></div>`).join("")}</div>
-  <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px">
+  <div class="mgrid" style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px">
     <div class="panel pane"><div class="th"><span class="tt">Due in 30 days, and trials</span></div><div class="scroll">
-      ${[...due, ...trials].length ? [...due, ...trials].map((c) => { const s = status(c); return `<div class="arow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(c.name)}</b><div class="note">${esc(c.plan || "—")} · ${c.status === "trial" ? "trial ends " + day(c.trial_ends) : "renews " + day(c.renews_on)}</div></span><span class="chip ${s.k}">${esc(s.l)}</span><button class="btn bo" data-pay="${c.id}" style="height:36px">Record payment</button></div>`; }).join("") : `<div class="note">Nothing due in the next 30 days.</div>`}</div></div>
+      ${[...due, ...trials].length ? [...due, ...trials].map((c) => { const s = status(c); return `<div class="arow duerow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(c.name)}</b><div class="note">${esc(c.plan || "—")} · ${c.status === "trial" ? "trial ends " + day(c.trial_ends) : "renews " + day(c.renews_on)}</div></span><span class="chip ${s.k}">${esc(s.l)}</span><button class="btn bo" data-pay="${c.id}" style="height:36px">Record payment</button></div>`; }).join("") : `<div class="note">Nothing due in the next 30 days.</div>`}</div></div>
     <div class="panel pane"><div class="th"><span class="tt">Payments</span></div><div class="scroll">
-      ${S.money == null ? `<div class="note">Loading…</div>` : S.money.length ? `<table class="table"><thead><tr><th>Received</th><th>Client</th><th>Amount</th><th>Covers</th><th>How</th></tr></thead><tbody>${S.money.map((y) => `<tr class="${y.cancelled_at ? "x" : ""}"><td>${day(y.paid_on)}</td><td>${esc(y.client)}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td></tr>`).join("")}</tbody></table>` : `<div class="note">No payments recorded yet.</div>`}</div></div>
+      ${S.money == null ? `<div class="note">Loading…</div>` : S.money.length ? `<table class="table stack"><thead><tr><th>Received</th><th>Client</th><th>Amount</th><th>Covers</th><th>How</th></tr></thead><tbody>${S.money.map((y) => `<tr class="${y.cancelled_at ? "x" : ""}"><td>${day(y.paid_on)}</td><td>${esc(y.client)}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td></tr>`).join("")}</tbody></table>` : `<div class="note">No payments recorded yet.</div>`}</div></div>
   </div></div>`;
   $$("[data-pay]").forEach((b) => b.onclick = () => payModal(d.clients.find((c) => c.id === b.dataset.pay)));
 }
