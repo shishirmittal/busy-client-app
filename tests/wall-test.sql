@@ -23,6 +23,13 @@ begin
   select count(*) into n from documents where client_id = b; r := r || jsonb_build_object('A sees B documents', n);
   select count(*) into n from users where client_id = b; r := r || jsonb_build_object('A sees B users', n);
   select count(*) into n from clients where id = b; r := r || jsonb_build_object('A sees B client row', n);
+  select count(*) into n from client_busy_companies where client_id = b; r := r || jsonb_build_object('A sees B Busy company', n);
+  select count(*) into n from client_busy_companies where client_id = a; r := r || jsonb_build_object('A sees own Busy company (should be 1)', n);
+  select count(*) into n from busy_dues where client_id = b; r := r || jsonb_build_object('A sees B dues', n);
+  select jsonb_array_length(coalesce(public.party_ledger(cb, 1)->'rows', '[]')) into n; r := r || jsonb_build_object('A reads B ledger rows', n);
+  begin perform public.save_document(jsonb_build_object('company_id', cb, 'party_name', 'sneak via save'), '[{"item_name":"x","qty":1,"rate":1}]'::jsonb);
+    select count(*) into n from documents where party_name = 'sneak via save' and client_id = b; r := r || jsonb_build_object('save_document lands in B', n);
+  exception when others then r := r || jsonb_build_object('save_document lands in B', 'refused'); end;
   begin select count(*) into n from user_pins; r := r || jsonb_build_object('A reads PIN rows', n);
   exception when insufficient_privilege then r := r || jsonb_build_object('A reads PIN rows','refused'); end;
   begin select count(*) into n from client_payments; r := r || jsonb_build_object('A reads payments', n);

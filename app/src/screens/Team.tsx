@@ -16,7 +16,7 @@ const PACK_HI: Record<string, string> = { base: "बेस", collections: "व�
 const packName = (p: { code: string; name: string }, lang: Lang) => (lang === "hi" ? PACK_HI[p.code] ?? p.name : p.name);
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—");
 
-function BackHeader({ label, title, sub, onBack, lang }: { label: string; title: string; sub?: string; onBack: () => void; lang: Lang }) {
+export function BackHeader({ label, title, sub, onBack, lang }: { label: string; title: string; sub?: string; onBack: () => void; lang: Lang }) {
   return (
     <View style={{ backgroundColor: c.teal, padding: 16, paddingBottom: 18 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
