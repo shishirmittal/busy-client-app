@@ -1,6 +1,6 @@
 -- "Client A reads Client B" test. Run in the Supabase SQL Editor of the busy-client-app project.
 -- It makes test rows, tries to cross the wall, then throws them all away (the final error undoes everything).
--- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 18 Dec 2026: PASS.
+-- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 18 Dec 2026 (v1.3 control panel, payments, trial-over): PASS.
 do $$
 declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int;
 begin
@@ -15,16 +15,28 @@ begin
   insert into busy_accounts(client_id,company_id,code,name) values (a,ca,1,'A party'),(b,cb,1,'B party');
   insert into documents(client_id,kind,party_name) values (a,'quotation','A doc'),(b,'quotation','B doc');
   insert into user_pins(user_id,client_id,pin_hash) values (ua,a,'x'),(ub,b,'y');
+  insert into client_payments(client_id,amount,months,paid_on,mode) values (b,100,1,current_date,'upi');
   perform set_config('request.jwt.claims', json_build_object('role','authenticated','app_metadata',json_build_object('client_id',a,'user_id',ua))::text, true);
   execute 'set local role authenticated';
+  select count(*) into n from busy_accounts where client_id = a; r := r || jsonb_build_object('A sees own accounts (should be 1)', n);
   select count(*) into n from busy_accounts where client_id = b; r := r || jsonb_build_object('A sees B accounts', n);
   select count(*) into n from documents where client_id = b; r := r || jsonb_build_object('A sees B documents', n);
   select count(*) into n from users where client_id = b; r := r || jsonb_build_object('A sees B users', n);
   select count(*) into n from clients where id = b; r := r || jsonb_build_object('A sees B client row', n);
   begin select count(*) into n from user_pins; r := r || jsonb_build_object('A reads PIN rows', n);
   exception when insufficient_privilege then r := r || jsonb_build_object('A reads PIN rows','refused'); end;
+  begin select count(*) into n from client_payments; r := r || jsonb_build_object('A reads payments', n);
+  exception when insufficient_privilege then r := r || jsonb_build_object('A reads payments','refused'); end;
+  begin perform public.ctl_overview(); r := r || jsonb_build_object('A opens control panel','ALLOWED');
+  exception when others then r := r || jsonb_build_object('A opens control panel','refused'); end;
+  begin perform public.ctl_people(b); r := r || jsonb_build_object('A lists B people','ALLOWED');
+  exception when others then r := r || jsonb_build_object('A lists B people','refused'); end;
   begin insert into documents(client_id,kind,party_name) values (b,'quotation','sneak'); r := r || jsonb_build_object('A writes into B','ALLOWED');
   exception when others then r := r || jsonb_build_object('A writes into B','refused'); end;
+  execute 'reset role';
+  update clients set status = 'trial', trial_ends = current_date - 1 where id = a;
+  execute 'set local role authenticated';
+  select count(*) into n from busy_accounts where client_id = a; r := r || jsonb_build_object('A trial over sees own accounts (should be 0)', n);
   execute 'reset role';
   perform set_config('request.jwt.claims', json_build_object('role','authenticated','app_metadata',json_build_object('client_id',a,'user_id',ub))::text, true);
   execute 'set local role authenticated';

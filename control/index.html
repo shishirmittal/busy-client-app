@@ -6,40 +6,180 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Control panel · Busy client app</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--teal:#0B4A43;--tealSoft:#E7F0ED;--tealPale:#BCD3CE;--tealTint:#9DC0BA;--orange:#E0801F;--deep:#B85A0C;--onTeal:#F5B26B;--orangeSoft:#FBE9D6;--ink:#16211F;--muted:#6B7A76;--page:#F6F7F5;--border:#E4E7E3;--borderTeal:#CBD8D4;--hair:#F1F3F0;--warn:#A23A12;--warnSoft:#FBEDE3;--good:#0B6B4F}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:14px}
-button{font:inherit;cursor:pointer}input,select{font:inherit}
-.top{background:var(--teal);color:#fff;padding:18px 28px}.top .lbl{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--onTeal)}
-.top h1{margin:4px 0 0;font-size:22px;font-weight:900}.top .row{display:flex;align-items:center;gap:16px}.top .sp{flex:1}
-.stats{display:flex;gap:10px;margin-top:16px}.stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;min-width:120px}
-.stat b{display:block;font-size:22px;font-weight:900}.stat span{font-size:12px;color:var(--tealPale)}
-.wrap{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:20px 28px;max-width:1280px}
-@media(max-width:900px){.wrap{grid-template-columns:1fr;padding:16px}}
-.card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}.card+.card{margin-top:14px}
-.ch{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px}.ch h2{margin:0;font-size:15px;font-weight:800}
-.lnk{background:none;border:none;color:var(--teal);font-weight:800;font-size:13px;padding:0}
-.rowi{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--hair);cursor:pointer;background:#fff;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
-.rowi:hover{background:var(--page)}.rowi.sel{background:var(--tealSoft)}.rowi .t{flex:1;min-width:0}.rowi b{display:block;font-weight:700}.rowi small{color:var(--muted);font-size:12px}
-.chip{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;white-space:nowrap}
-.c-good{color:var(--teal);background:var(--tealSoft)}.c-warn{color:var(--warn);background:var(--warnSoft)}.c-org{color:#8A4708;background:var(--orangeSoft)}.c-grey{color:#4F5C58;background:var(--hair)}
-.btn{height:44px;padding:0 18px;border-radius:12px;border:none;background:var(--deep);color:#fff;font-weight:800}
-.btn.teal{background:var(--teal)}.btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--borderTeal)}.btn:disabled{opacity:.6}
-.f{display:block;margin-top:12px}.f span{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
-.f input,.f select{width:100%;height:44px;border:1px solid var(--borderTeal);border-radius:12px;padding:0 12px;background:#fff;outline:none}
-.f input:focus,.f select:focus{border:1.5px solid var(--teal)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pad{padding:4px 16px 16px}.muted{color:var(--muted)}.err{margin-top:12px;background:var(--warnSoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-weight:700}
-.sw{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--hair)}.sw .t{flex:1}
-.tog{width:44px;height:26px;border-radius:999px;background:#D5DAD6;border:none;position:relative;flex:none}.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
-.tog.on{background:var(--teal)}.tog.on::after{left:21px}.tog:disabled{opacity:.5}
-.pin{font-size:44px;font-weight:900;letter-spacing:12px;color:var(--teal);text-align:center;margin:10px 0}
-.modal{position:fixed;inset:0;background:rgba(22,33,31,.45);display:flex;align-items:center;justify-content:center;padding:16px}
-.modal .box{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%}
-.login{max-width:420px;margin:12vh auto;background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px}
-.log{font-size:12px}.log td{padding:8px 16px;border-top:1px solid var(--hair);vertical-align:top}.log table{width:100%;border-collapse:collapse}
-.empty{padding:20px 16px;color:var(--muted)}
+:root{--teal:#0B4A43;--tealD:#083A35;--tealSoft:#E7F0ED;--tealPale:#BCD3CE;--deep:#B85A0C;--deepD:#9A4A09;--orange:#E0801F;--onTeal:#F5B26B;--orangeSoft:#FBE9D6;--orangeInk:#8A4A0E;
+--ink:#16211F;--muted:#6B7A76;--muted2:#9AA5A0;--page:#F6F7F5;--border:#E4E7E3;--borderTeal:#CBD8D4;--hair:#F1F3F0;--locked:#EDEFEC;--red:#A32D2D;--redSoft:#FCEBEB;
+--r:12px;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,Mukta,system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.shell{min-height:100vh;display:flex;flex-direction:column}
+@media (min-width:1100px){aside.list{position:sticky;top:20px;max-height:calc(100vh - 40px)}}
+/* header */
+header.top{background:var(--teal);color:#fff;padding:0 28px;flex:none}
+.bar1{height:64px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800}
+.brand i{width:32px;height:32px;border-radius:9px;background:#fff;color:var(--teal);font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}
+.tabs{display:flex;gap:4px}
+.tabs button{height:36px;padding:0 16px;border-radius:10px;border:none;background:none;color:var(--tealPale);font-size:14px;font-weight:700;transition:background .15s,color .15s}
+.tabs button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.tabs button.on{background:#fff;color:var(--teal)}
+.sp{flex:1}
+.hbtn{height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+.hbtn:hover{background:rgba(255,255,255,.16)}
+.hbtn .dim{color:var(--tealPale);font-weight:600}
+.hbtn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.me{display:flex;align-items:center;gap:10px;padding-left:12px;border-left:1px solid rgba(255,255,255,.16)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--tealSoft);color:var(--teal);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.ibtn{width:36px;height:36px;border-radius:10px;border:none;background:none;display:flex;align-items:center;justify-content:center}
+.top .ibtn{color:var(--tealPale)}.top .ibtn:hover{color:#fff;background:rgba(255,255,255,.08)}
+.bar2{min-height:56px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.10);padding:8px 0}
+.bar2 .lab{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--tealPale);margin-right:4px}
+.tchip{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;transition:background .15s}
+.tchip:hover{background:rgba(255,255,255,.16)}
+.tchip i{width:8px;height:8px;border-radius:50%;display:block}
+.tchip.quiet{cursor:default}.tchip.quiet:hover{background:rgba(255,255,255,.08)}
+/* body */
+.body{flex:1;min-height:0;display:flex;gap:20px;padding:20px 28px 24px}
+@media (max-width:1099px){.body{flex-direction:column;padding:16px}}
+.panel{background:#fff;border:1px solid var(--border);border-radius:16px}
+aside.list{width:340px;flex:none;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0}
+@media (max-width:1099px){aside.list{width:auto}}
+.search{flex:1;height:42px;border:1px solid var(--borderTeal);border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--muted2);background:#fff}
+.search:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px var(--tealSoft)}
+.search input{border:none;outline:none;flex:1;min-width:0;font-size:14px;background:none;color:var(--ink)}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:#fff;border:1px solid var(--border)}
+.fchip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.clist{display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px}
+.crow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:none;background:none;text-align:left;width:100%;transition:background .12s}
+.crow:hover{background:var(--page)}.crow.on{background:var(--tealSoft)}
+.crow b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:700;line-height:1.3}
+.crow small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.k-good{background:var(--tealSoft);color:var(--teal)}.k-org{background:var(--orangeSoft);color:var(--orangeInk)}.k-red{background:var(--redSoft);color:var(--red)}.k-grey{background:var(--locked);color:#5E6A66}
+main.cock{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;min-height:0}
+.chead{display:flex;align-items:center;gap:14px;padding:4px 4px 0;flex-wrap:wrap}
+.chead h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em}
+.chead .sub{font-size:14px;color:var(--muted);margin-top:4px}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr));gap:16px}
+@media (max-width:1099px){.tiles{grid-template-columns:1fr;grid-template-rows:none}}
+.tile{padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;animation:rise .25s var(--ease) both}
+.tile:nth-child(2){animation-delay:.03s}.tile:nth-child(3){animation-delay:.06s}.tile:nth-child(4){animation-delay:.09s}.tile:nth-child(5){animation-delay:.12s}.tile:nth-child(6){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.th{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tt{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.tl{font-size:13px;font-weight:700;color:var(--teal);background:none;border:none;padding:6px 0}
+.tl:hover{color:var(--tealD);text-decoration:underline}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;padding:6px 0;border-top:1px solid var(--hair)}
+.kv span:first-child{color:var(--muted)}.kv b{font-weight:700;text-align:right}
+.big{font-size:28px;font-weight:800}
+.note{font-size:13px;color:var(--muted);line-height:1.45}
+.grow{flex:1}
+.btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:700;border:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .1s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.bp{background:var(--deep);color:#fff}.bp:hover{background:var(--deepD)}
+.bt{background:var(--teal);color:#fff}.bt:hover{background:var(--tealD)}
+.bo{background:#fff;color:var(--teal);border:1px solid var(--borderTeal)}.bo:hover{background:var(--page)}
+.bd{background:#fff;color:var(--red);border:1px solid #F0C9C9}.bd:hover{background:var(--redSoft)}
+.btn[disabled]{opacity:.55;cursor:default}
+.self{align-self:flex-start}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchips .chip{font-size:13px;padding:6px 12px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.arow{display:flex;gap:12px;font-size:14px;padding:8px 0;border-top:1px solid var(--hair)}
+.arow .t{color:var(--muted);width:56px;flex:none;font-variant-numeric:tabular-nums;font-size:13px;padding-top:1px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--muted);padding:40px}
+.empty h2{margin:0;color:var(--ink);font-size:20px}
+/* two-pane views */
+.pane{padding:20px 22px;display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.wide{flex:1;min-width:0}
+.table{width:100%;border-collapse:collapse;font-size:14px}
+.table th{text-align:left;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border)}
+.table td{padding:10px;border-bottom:1px solid var(--hair);vertical-align:top}
+.table tr.x td{color:var(--muted2);text-decoration:line-through}
+.scroll{overflow-y:auto;min-height:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:1099px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{padding:16px 18px}.stat b{display:block;font-size:24px;font-weight:800;margin-top:4px}.stat span{font-size:13px;color:var(--muted)}
+/* fields */
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;position:relative;min-width:0}
+.fld .hint{font-size:12px;color:var(--muted);font-weight:500}
+.inp{height:44px;width:100%;border:1px solid var(--borderTeal);border-radius:12px;padding:0 14px;font-size:15px;font-weight:500;background:#fff;outline:none;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.inp:focus,.inp:focus-visible,.open>.inp{border-color:var(--teal);box-shadow:0 0 0 3px var(--tealSoft);outline:none}
+.inp.ph{color:var(--muted2)}
+input.inp{display:block}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.seg{display:flex;gap:4px;background:var(--hair);border-radius:12px;padding:3px}
+.seg button{flex:1;height:38px;border-radius:10px;border:none;background:none;font-size:14px;font-weight:700;color:var(--muted);transition:background .15s,color .15s,box-shadow .15s}
+.seg button.on{background:#fff;color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:#fff;border:1px solid var(--borderTeal)}
+.pills button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* custom select + calendar */
+.pop{position:absolute;left:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;z-index:20;min-width:100%;
+  opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .14s,transform .14s var(--ease)}
+.open>.pop{opacity:1;transform:none;pointer-events:auto}
+.cs-opt{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;border:none;background:none;text-align:left}
+.cs-opt:hover,.cs-opt:focus-visible{background:var(--page);outline:none}
+.cs-opt.on{background:var(--tealSoft)}
+.cs-opt b{display:block;font-size:15px;font-weight:700}.cs-opt small{display:block;font-size:12px;color:var(--muted)}
+.cs-pop{max-height:280px;overflow-y:auto}
+.cal{width:300px;padding:14px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:15px;font-weight:700}
+.cal-h button{width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cal-g .w{font-size:12px;font-weight:700;color:var(--muted2);text-align:center;padding:4px 0}
+.cal-g button{height:34px;border-radius:10px;border:none;background:none;font-size:14px}
+.cal-g button:hover{background:var(--page)}
+.cal-g button.td{box-shadow:inset 0 0 0 1px var(--borderTeal)}
+.cal-g button.on{background:var(--teal);color:#fff;font-weight:700}
+.cal-f{display:flex;justify-content:space-between;margin-top:10px}
+/* switch */
+.sw{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--hair)}
+.sw .t{flex:1;min-width:0}.sw .t b{display:block;font-size:15px;font-weight:700}.sw .t small{font-size:12px;color:var(--muted)}
+.tog{width:44px;height:26px;border-radius:999px;background:#D5DAD6;border:none;position:relative;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .18s var(--ease)}
+.tog.on{background:var(--teal)}.tog.on::after{left:21px}
+.tog.lock{background:#9DC0BA;cursor:not-allowed}
+.busy-tag{font-size:11px;font-weight:700;color:var(--orangeInk);background:var(--orangeSoft);padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+/* modal + drawer */
+.ov{position:fixed;inset:0;background:rgba(22,33,31,0);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;transition:background .18s}
+.ov.show{background:rgba(22,33,31,.45)}
+.dlg{background:#fff;border-radius:20px;box-shadow:0 24px 64px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:calc(100vh - 40px);width:100%;
+  opacity:0;transform:translateY(12px) scale(.98);transition:opacity .18s,transform .18s var(--ease)}
+.ov.show .dlg{opacity:1;transform:none}
+.dlg-h{padding:22px 24px 16px;display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--hair)}
+.dlg-h h2{margin:0;font-size:20px;font-weight:800}.dlg-h .sub{font-size:14px;color:var(--muted);margin-top:4px}
+.dlg-h .ibtn{background:var(--hair)}.dlg-h .ibtn:hover{background:var(--border)}
+.dlg-b{padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.dlg-b.vis{overflow:visible}
+.dlg-f{padding:16px 24px;border-top:1px solid var(--hair);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.ov.side{justify-content:flex-end;padding:0}
+.ov.side .dlg{height:100%;max-height:none;border-radius:0;width:440px;max-width:100%;transform:translateX(40px);opacity:0}
+.ov.show.side .dlg{transform:none;opacity:1}
+.merr{background:var(--redSoft);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px}
+.minfo{background:var(--tealSoft);color:var(--teal);border-radius:12px;padding:12px 14px;font-weight:600;font-size:14px}
+.pinbig{font-size:48px;font-weight:800;letter-spacing:14px;color:var(--teal);text-align:center;padding:8px 0 4px;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s var(--ease);z-index:200;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.menu{position:absolute;right:0;top:calc(100% + 6px);left:auto;min-width:220px}
+.person{padding:14px 0;border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:8px}
+.person:first-child{border-top:none;padding-top:0}
+.prow{display:flex;align-items:center;gap:12px}
+.phone{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);padding-left:52px}
+/* login */
+.login{max-width:420px;margin:12vh auto;padding:28px;display:flex;flex-direction:column;gap:14px}
+.login .lbl{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--deep)}
+.login h1{margin:0;font-size:24px;font-weight:800}
+.lnk{background:none;border:none;color:var(--teal);font-weight:700;font-size:13px;padding:0;text-align:left}
+@media (min-width:1100px) and (max-height:860px){.bar1{height:56px}.bar2{min-height:48px;padding:6px 0}.tchip{height:30px}.body{padding:14px 28px 16px;gap:16px}main.cock{gap:12px}.chead h1{font-size:22px}.chead .sub{margin-top:2px}.tiles{gap:12px}.tile{padding:14px 16px;gap:8px}.kv{padding:4px 0}.big{font-size:22px}.pchips{gap:6px}.pchips .chip{padding:4px 10px;font-size:12px}.arow{padding:6px 0}.btn{height:36px}.av{width:32px!important;height:32px!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -47,185 +187,572 @@ button{font:inherit;cursor:pointer}input,select{font:inherit}
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
-const $ = (s) => document.querySelector(s);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-const day = (d) => d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
-const ago = (d) => { if (!d) return "never"; const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
-let S = { data: null, sel: null, view: "clients", err: null };
 
+// ---------- version + what's new (add a line here with every change) ----------
+const VERSION = "1.3";
+const NOTES = [
+  { v: "1.3", d: "18 Dec 2026", t: ["New look: client list on the left, one client as six tiles on the right, nothing on the page scrolls.", "Today strip: trials ending, owner PIN requests, shops offline, renewals due, money this month.", "Edit client and owner details. Changing the owner's mobile makes a new starting PIN.", "Record payments: the trial ends, the plan starts, and the renewal date moves on by itself.", "People and phones for each client: new starting PIN, sign out a phone, turn a person off.", "Busy link and Writing into Busy tiles, Money and Log pages, version number, What's new and Refresh.", "A trial now ends by itself on its end date: the shop's phones stop showing data."] },
+  { v: "1.2", d: "18 Dec 2026", t: ["Sign in with email and password in place of the email link."] },
+  { v: "1.1", d: "17 Dec 2026", t: ["Plans editor and log."] },
+  { v: "1.0", d: "17 Dec 2026", t: ["First control panel: clients, packs, owner starting PIN, writing into Busy."] },
+];
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const pd = (s) => { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
+const day = (s) => { const d = s && String(s).length > 10 ? new Date(s) : pd(s); return d ? `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}` : "—"; };
+const dayS = (s) => { const d = pd(s); return d ? `${d.getDate()} ${MON[d.getMonth()]}` : "—"; };
+const when = (t) => { if (!t) return "—"; const d = new Date(t); const today = new Date(); const hm = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toDateString() === today.toDateString() ? hm : `${d.getDate()} ${MON[d.getMonth()]}, ${hm}`; };
+const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const todayISO = () => iso(new Date());
+const daysTo = (s) => { const d = pd(s); if (!d) return null; const t = pd(todayISO()); return Math.round((d - t) / 864e5); };
+const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const mob = (m) => m ? String(m).replace(/^(\d{5})(\d{5})$/, "$1 $2") : "—";
+const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const addMonths = (s, n) => { const d = pd(s); const day0 = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day0, last)); return iso(d); };
+const IC = {
+  refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="m5 12 5 5 9-10"/>', cal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+};
+const ic = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const WHY = { mobile_taken: "That mobile number is already in use by another person.", consent_needed: "Enter who signed the consent and the date.", no_owner: "This client has no owner.",
+  name_needed: "Enter the shop name.", amount_needed: "Enter the amount received.", months_needed: "Pick how many months it covers.", date_needed: "Pick the date it was received.",
+  reason_needed: "Write why this payment is being struck out.", plan_in_use: "Clients are still on this plan. Move them to another plan first.", owner_stays: "The owner can't be turned off. Change the owner's details instead.",
+  not_found: "That was not found. Press Refresh.", user_limit: "This client has reached its user limit.", bad_status: "Pick a status." };
+
+let S = { data: null, sel: null, view: "clients", q: "", filter: "all", loadedAt: null, me: null, selPlan: undefined, money: null, log: null, logClient: "" };
+
+// ---------- toast ----------
+let toastT;
+function toast(msg) { let t = $(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = msg; requestAnimationFrame(() => t.classList.add("show")); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+
+// ---------- server calls ----------
+async function rpc(fn, args = {}) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) {
+    if (error.code === "42501") return { err: "Only control staff can do this." };
+    return { err: /bad mobile/i.test(error.message) ? "Enter a 10-digit mobile number." : error.message };
+  }
+  if (data && data.ok === false) return { err: WHY[data.why] || data.why };
+  return { data };
+}
+
+// ---------- custom select / date / segmented (one set of handlers for the whole page) ----------
+function csel(id, opts, value, ph = "Pick one") {
+  const cur = opts.find((o) => String(o.v) === String(value));
+  return `<div class="cs" id="${id}" data-value="${esc(value ?? "")}"><button type="button" class="inp cs-btn ${cur ? "" : "ph"}" aria-haspopup="listbox"><span>${esc(cur ? cur.l : ph)}</span>${ic("down")}</button>
+  <div class="pop cs-pop" role="listbox">${opts.map((o) => `<button type="button" class="cs-opt ${String(o.v) === String(value) ? "on" : ""}" role="option" data-v="${esc(o.v)}" data-l="${esc(o.l)}"><span class="grow"><b>${esc(o.l)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ""}</span>${String(o.v) === String(value) ? `<span style="color:var(--teal)">${ic("check")}</span>` : ""}</button>`).join("")}</div></div>`;
+}
+function cdate(id, value, ph = "Pick a date", clear = true) {
+  return `<div class="cd" id="${id}" data-value="${esc(value || "")}" data-clear="${clear ? 1 : 0}"><button type="button" class="inp cd-btn ${value ? "" : "ph"}"><span>${value ? day(value) : esc(ph)}</span><span style="color:var(--muted)">${ic("cal")}</span></button><div class="pop cal"></div></div>`;
+}
+function seg(id, opts, value) { return `<div class="seg" id="${id}" data-value="${esc(value)}">${opts.map((o) => `<button type="button" data-v="${esc(o.v)}" class="${String(o.v) === String(value) ? "on" : ""}">${esc(o.l)}</button>`).join("")}</div>`; }
+function pills(id, opts, value) { return `<div class="pills" id="${id}" data-value="${esc(value)}">${opts.map((o) => `<button type="button" data-v="${esc(o.v)}" class="${String(o.v) === String(value) ? "on" : ""}">${esc(o.l)}</button>`).join("")}</div>`; }
+const val = (el) => el ? el.dataset.value : "";
+function closePops(except) { $$(".cs.open,.cd.open,.mn.open").forEach((x) => { if (x !== except) x.classList.remove("open"); }); }
+function drawCal(cd, month) {
+  const v = val(cd); const sel = pd(v); const base = month || sel || pd(todayISO()); const y = base.getFullYear(), m = base.getMonth();
+  cd._month = new Date(y, m, 1);
+  const first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(); const t = todayISO();
+  let cells = ""; for (let i = 0; i < first; i++) cells += "<span></span>";
+  for (let d = 1; d <= n; d++) { const s = iso(new Date(y, m, d)); cells += `<button type="button" data-d="${s}" class="${s === v ? "on" : ""} ${s === t ? "td" : ""}">${d}</button>`; }
+  $(".pop", cd).innerHTML = `<div class="cal-h"><button type="button" data-nav="-1" aria-label="Previous month">${ic("left", 16)}</button>${["January","February","March","April","May","June","July","August","September","October","November","December"][m]} ${y}<button type="button" data-nav="1" aria-label="Next month">${ic("right", 16)}</button></div>
+  <div class="cal-g">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((w) => `<span class="w">${w}</span>`).join("")}${cells}</div>
+  <div class="cal-f"><button type="button" class="tl" data-d="${t}">Today</button>${cd.dataset.clear === "1" ? `<button type="button" class="tl" style="color:var(--muted)" data-d="">Clear</button>` : ""}</div>`;
+}
+function setVal(el, v, label) {
+  el.dataset.value = v;
+  if (el.classList.contains("cs")) { const b = $(".cs-btn", el); b.classList.toggle("ph", !v); $("span", b).textContent = label;
+    $$(".cs-opt", el).forEach((o) => { const on = o.dataset.v === v; o.classList.toggle("on", on); const last = o.lastElementChild; if (on && !last.matches("span[style]")) o.insertAdjacentHTML("beforeend", `<span style="color:var(--teal)">${ic("check")}</span>`); if (!on && last.matches("span[style]")) last.remove(); }); }
+  if (el.classList.contains("cd")) { const b = $(".cd-btn", el); b.classList.toggle("ph", !v); $("span", b).textContent = v ? day(v) : "Pick a date"; }
+  if (el.classList.contains("seg") || el.classList.contains("pills")) $$("button", el).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  el.dispatchEvent(new CustomEvent("pick", { bubbles: true, detail: v }));
+}
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const csb = t.closest(".cs-btn"); if (csb) { const cs = csb.parentElement; const o = !cs.classList.contains("open"); closePops(); cs.classList.toggle("open", o); if (o) $(".cs-opt.on, .cs-opt", cs)?.focus(); return; }
+  const opt = t.closest(".cs .cs-opt"); if (opt) { const cs = opt.closest(".cs"); setVal(cs, opt.dataset.v, opt.dataset.l); cs.classList.remove("open"); $(".cs-btn", cs).focus(); return; }
+  const cdb = t.closest(".cd-btn"); if (cdb) { const cd = cdb.parentElement; const o = !cd.classList.contains("open"); closePops(); if (o) { drawCal(cd); cd.classList.add("open"); } else cd.classList.remove("open"); return; }
+  const nav = t.closest("[data-nav]"); if (nav) { const cd = nav.closest(".cd"); const m = cd._month; drawCal(cd, new Date(m.getFullYear(), m.getMonth() + Number(nav.dataset.nav), 1)); return; }
+  const dd = t.closest(".cd [data-d]"); if (dd) { const cd = dd.closest(".cd"); setVal(cd, dd.dataset.d); cd.classList.remove("open"); $(".cd-btn", cd).focus(); return; }
+  const sb2 = t.closest(".seg button, .pills button"); if (sb2) { setVal(sb2.parentElement, sb2.dataset.v); return; }
+  const mn = t.closest(".mn-btn"); if (mn) { const m = mn.parentElement; const o = !m.classList.contains("open"); closePops(); m.classList.toggle("open", o); return; }
+  if (!t.closest(".pop")) closePops();
+});
+document.addEventListener("keydown", (e) => {
+  const open = $(".cs.open,.cd.open,.mn.open");
+  if (e.key === "Escape") { if (open) { open.classList.remove("open"); $("button", open)?.focus(); e.stopPropagation(); return; }
+    const ovs = $$(".ov"); if (ovs.length) ovs[ovs.length - 1]._close?.(); return; }
+  if (open && open.classList.contains("cs") && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    const os = $$(".cs-opt", open); const i = os.indexOf(document.activeElement); os[Math.max(0, Math.min(os.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))]?.focus(); e.preventDefault(); }
+});
+
+// ---------- modal / drawer ----------
+function modal({ title, sub = "", body = "", foot = "", w = 640, side = false, vis = false }) {
+  const ov = document.createElement("div"); ov.className = "ov" + (side ? " side" : "");
+  ov.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="${side ? "" : `max-width:${w}px`}">
+    <div class="dlg-h"><div class="grow"><h2>${esc(title)}</h2>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div><button class="ibtn" data-x aria-label="Close">${ic("x")}</button></div>
+    <div class="dlg-b ${vis ? "vis" : ""}">${body}<div class="mmsg"></div></div>${foot ? `<div class="dlg-f">${foot}</div>` : ""}</div>`;
+  const last = document.activeElement;
+  const close = () => { ov.classList.remove("show"); setTimeout(() => { ov.remove(); last?.focus?.(); }, 190); };
+  ov._close = close;
+  ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
+  $("[data-x]", ov).onclick = close; $$("[data-cancel]", ov).forEach((b) => b.onclick = close);
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("show"));
+  setTimeout(() => $("input, .dlg-b button", ov)?.focus(), 60);
+  const msg = (m, ok) => { $(".mmsg", ov).innerHTML = m ? `<div class="${ok ? "minfo" : "merr"}">${esc(m)}</div>` : ""; };
+  const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } finally { if (btn.isConnected) btn.disabled = false; } };
+  return { ov, close, msg, busy, q: (s) => $(s, ov) };
+}
+function pinModal(title, pin, who, mobile) {
+  const txt = `Your starting PIN for the Busy client app is ${pin}. It works once, for 48 hours. Open the app, enter your mobile number and this PIN, then set your own PIN.`;
+  const m = modal({ title, sub: `${who} · ${mob(mobile)}`, w: 460,
+    body: `<div class="pinbig">${esc(pin)}</div><p class="note" style="text-align:center;margin:0">Works once, for 48 hours. Making a new one cancels this one.</p>`,
+    foot: `<button class="btn bo" id="pc">${ic("copy", 16)}Copy message</button>${mobile ? `<a class="btn bo" target="_blank" rel="noopener" href="https://wa.me/91${esc(mobile)}?text=${encodeURIComponent(txt)}">Send on WhatsApp</a>` : ""}<button class="btn bt" data-cancel>Done</button>` });
+  m.q("#pc").onclick = async () => { try { await navigator.clipboard.writeText(txt); toast("Message copied"); } catch { toast("Copy didn't work on this browser"); } };
+}
+
+// ---------- sign-in ----------
 async function start() {
   const { data } = await sb.auth.getSession();
   if (recovering) return data.session ? showSetPassword() : undefined;
   if (!data.session) return showLogin();
-  await load();
+  S.me = data.session.user; await load(); setInterval(() => { if (!document.hidden && !$(".ov")) load(true); }, 120000);
 }
 function showLogin(msg, ok) {
-  $("#app").innerHTML = `<div class="login"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">CONTROL PANEL</div>
-  <h1 style="margin:6px 0 4px;font-size:22px;font-weight:900">Sign in</h1><p class="muted" style="margin:0">Only control staff can get in.</p>
-  <label class="f"><span>Email</span><input id="em" type="email" autocomplete="username"></label>
-  <label class="f"><span>Password</span><input id="pw" type="password" autocomplete="current-password"></label>
-  <button class="btn teal" id="go" style="margin-top:16px;width:100%">Sign in</button>
-  <button class="lnk" id="set" style="margin-top:14px">First time, or forgot password? Email me a link to set it</button>
-  ${msg ? `<div class="err" ${ok ? 'style="background:var(--tealSoft);color:var(--teal)"' : ""}>${esc(msg)}</div>` : ""}</div>`;
+  $("#app").innerHTML = `<div class="login panel"><div class="lbl">CONTROL PANEL · v${VERSION}</div><h1>Sign in</h1><p class="note" style="margin:0">Only control staff can get in.</p>
+  <label class="fld">Email<input class="inp" id="em" type="email" autocomplete="username"></label>
+  <label class="fld">Password<input class="inp" id="pw" type="password" autocomplete="current-password"></label>
+  <button class="btn bt" id="go" style="height:44px">Sign in</button>
+  <button class="lnk" id="set">First time, or forgot password? Email me a link to set it</button>
+  ${msg ? `<div class="${ok ? "minfo" : "merr"}">${esc(msg)}</div>` : ""}</div>`;
   const go = async () => {
     const email = $("#em").value.trim(), password = $("#pw").value; if (!email || !password) return;
     $("#go").disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return showLogin(error.message === "Invalid login credentials" ? "Email or password is wrong. If you have never set a password, use the link below." : error.message);
-    load();
+    S.me = data.user; load();
   };
   $("#go").onclick = go; $("#pw").onkeydown = (e) => { if (e.key === "Enter") go(); };
   $("#set").onclick = async () => {
     const email = $("#em").value.trim(); if (!email) return showLogin("Type your email first, then press the link.");
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
-    showLogin(error ? (/rate limit/i.test(error.message) ? "Too many emails in the last hour. Please try again a little later." : "Could not send the email: " + error.message)
-                    : "Email sent. Open the link in this browser, then set your password.", !error);
+    showLogin(error ? (/rate limit/i.test(error.message) ? "Too many emails in the last hour. Try again a little later." : "Couldn't send the email: " + error.message) : "Email sent. Open the link in this browser, then set your password.", !error);
   };
 }
 function showSetPassword(msg) {
-  $("#app").innerHTML = `<div class="login"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">CONTROL PANEL</div>
-  <h1 style="margin:6px 0 4px;font-size:22px;font-weight:900">Set your password</h1><p class="muted" style="margin:0">At least 10 characters. You'll use it with your email from now on.</p>
-  <label class="f"><span>New password</span><input id="p1" type="password" autocomplete="new-password"></label>
-  <label class="f"><span>Type it again</span><input id="p2" type="password" autocomplete="new-password"></label>
-  <button class="btn teal" id="sv" style="margin-top:16px;width:100%">Save password and open</button>${msg ? `<div class="err">${esc(msg)}</div>` : ""}</div>`;
+  $("#app").innerHTML = `<div class="login panel"><div class="lbl">CONTROL PANEL</div><h1>Set your password</h1><p class="note" style="margin:0">At least 10 characters. You'll use it with your email from now on.</p>
+  <label class="fld">New password<input class="inp" id="p1" type="password" autocomplete="new-password"></label>
+  <label class="fld">Type it again<input class="inp" id="p2" type="password" autocomplete="new-password"></label>
+  <button class="btn bt" id="sv" style="height:44px">Save password and open</button>${msg ? `<div class="merr">${esc(msg)}</div>` : ""}</div>`;
   $("#sv").onclick = async () => {
     const a = $("#p1").value, b = $("#p2").value;
     if (a.length < 10) return showSetPassword("Use at least 10 characters.");
     if (a !== b) return showSetPassword("The two passwords don't match.");
     const { error } = await sb.auth.updateUser({ password: a });
     if (error) return showSetPassword(error.message);
-    load();
+    recovering = false; history.replaceState(null, "", location.pathname); start();
   };
 }
-async function load() {
+
+// ---------- load ----------
+async function load(quiet) {
+  const btn = $("#rf"); btn?.classList.add("spin");
   const { data, error } = await sb.rpc("ctl_overview");
+  btn?.classList.remove("spin");
   if (error) {
-    if (error.code === "42501") { $("#app").innerHTML = `<div class="login"><h1 style="font-size:20px">Not control staff</h1><p class="muted">This email is not on the control-staff list.</p><button class="btn ghost" id="so">Sign out</button></div>`; $("#so").onclick = async () => { await sb.auth.signOut(); showLogin(); }; return; }
-    S.err = error.message;
+    if (error.code === "42501") { $("#app").innerHTML = `<div class="login panel"><h1>Not control staff</h1><p class="note">This email is not on the control-staff list.</p><button class="btn bo" id="so">Sign out</button></div>`; $("#so").onclick = signOut; return; }
+    if (!quiet) toast("Couldn't load: " + error.message); return;
   }
-  S.data = data; render();
+  S.data = data; S.loadedAt = new Date();
+  if (S.sel && !data.clients.some((c) => c.id === S.sel)) S.sel = null;
+  if (!S.sel && data.clients.length) S.sel = data.clients[0].id;
+  if (quiet && $(".ov")) return; // don't redraw under an open pop-up
+  render();
+  if (S.view === "money") loadMoney(); if (S.view === "log") loadLog();
 }
+async function signOut() { await sb.auth.signOut(); S = { ...S, data: null }; showLogin(); }
+
+// ---------- status of a client ----------
+function status(c) {
+  if (c.status === "paused") return { l: "Paused", k: "k-grey", f: "paused" };
+  if (c.status === "ended") return { l: "Ended", k: "k-grey", f: "paused" };
+  if (c.status === "trial") { if (c.trial_over) return { l: "Trial over", k: "k-red", f: "trial" };
+    const n = daysTo(c.trial_ends); return { l: n == null ? "Trial" : `Trial · ${n} day${n === 1 ? "" : "s"} left`, k: "k-org", f: "trial" }; }
+  const n = daysTo(c.renews_on);
+  if (n != null && n < 0) return { l: "Renewal overdue", k: "k-red", f: "active" };
+  if (n != null && n <= 7) return { l: `Renews in ${n} d`, k: "k-org", f: "active" };
+  return { l: "Active", k: "k-good", f: "active" };
+}
+const offline = (c) => c.last_sync && Date.now() - new Date(c.last_sync) > 3 * 3600e3 && ["trial", "active"].includes(c.status);
+
+// ---------- shell ----------
 function render() {
   const d = S.data; if (!d) return;
-  const live = d.clients.filter((c) => ["trial", "active"].includes(c.status)).length;
-  const offline = d.clients.filter((c) => c.last_sync && Date.now() - new Date(c.last_sync) > 3 * 3600e3).length;
-  const sess = sb.auth.getSession;
-  $("#app").innerHTML = `
-  <div class="top"><div class="row"><div><div class="lbl">YOUR CONTROL PANEL</div><h1>${d.clients.length} client${d.clients.length === 1 ? "" : "s"}</h1></div><div class="sp"></div>
-    <button class="btn ghost" id="vC">Clients</button><button class="btn ghost" id="vP">Plans</button><button class="btn ghost" id="vL">Log</button><button class="btn ghost" id="so">Sign out</button></div>
-    <div class="stats"><div class="stat"><b>${live}</b><span>live or trial</span></div><div class="stat"><b>${offline}</b><span>Busy link offline 3 h+</span></div><div class="stat"><b>${d.plans.length}</b><span>plans</span></div></div></div>
-  <div class="wrap">${S.view === "plans" ? plansView() : S.view === "log" ? `<div></div><div id="logbox" class="card"><div class="ch"><h2>Log</h2></div><div class="empty">Loading…</div></div>` : clientsView()}</div>`;
-  $("#vC").onclick = () => { S.view = "clients"; render(); };
-  $("#vP").onclick = () => { S.view = "plans"; render(); };
-  $("#vL").onclick = () => { S.view = "log"; render(); loadLog(); };
-  $("#so").onclick = async () => { await sb.auth.signOut(); showLogin(); };
-  if (S.view === "clients") wireClients();
-  if (S.view === "plans") wirePlans();
+  const name = S.me?.email ? S.me.email.split("@")[0].split(/[._-]/)[0].replace(/^./, (x) => x.toUpperCase()) : "You";
+  $("#app").innerHTML = `<div class="shell">
+  <header class="top"><div class="bar1">
+    <div class="brand"><i>B</i>Control panel</div>
+    <nav class="tabs" aria-label="Sections">${[["clients", "Clients"], ["plans", "Plans"], ["money", "Money"], ["log", "Log"]].map(([k, l]) => `<button data-view="${k}" class="${S.view === k ? "on" : ""}">${l}</button>`).join("")}</nav>
+    <div class="sp"></div>
+    <button class="hbtn" id="rf" aria-label="Refresh" title="Refresh · updated ${when(S.loadedAt)}">${ic("refresh")}</button>
+    <button class="hbtn" id="news">v${VERSION} <span class="dim">· What's new</span></button>
+    <div class="me"><span class="av">${esc(initials(name))}</span><span style="font-size:14px;font-weight:700">${esc(name)}</span><button class="ibtn" id="so" aria-label="Sign out" title="Sign out">${ic("out")}</button></div>
+  </div><div class="bar2"><span class="lab">TODAY</span>${todayChips()}</div></header>
+  <div class="body" id="body"></div></div>`;
+  $$(".tabs button").forEach((b) => b.onclick = () => { S.view = b.dataset.view; render(); if (S.view === "money") loadMoney(); if (S.view === "log") loadLog(); });
+  $("#rf").onclick = async () => { await load(); toast("Updated " + when(S.loadedAt)); };
+  $("#news").onclick = whatsNew; $("#so").onclick = signOut;
+  $$("[data-tchip]").forEach((b) => b.onclick = () => tchip(b.dataset.tchip, b.dataset.id));
+  const v = S.view;
+  if (v === "clients") drawClients(); else if (v === "plans") drawPlans(); else if (v === "money") drawMoney(); else drawLog();
 }
-function statusChip(c) {
-  if (c.status === "paused") return `<span class="chip c-warn">Paused</span>`;
-  if (c.status === "ended") return `<span class="chip c-grey">Ended</span>`;
-  if (c.status === "trial") return `<span class="chip c-grey">Trial · ${c.trial_ends ? Math.max(0, Math.ceil((new Date(c.trial_ends) - Date.now()) / 864e5)) + " days" : ""}</span>`;
-  if (!c.last_sync) return `<span class="chip c-org">Busy not linked</span>`;
-  return Date.now() - new Date(c.last_sync) > 3 * 3600e3 ? `<span class="chip c-warn">Offline ${ago(c.last_sync)}</span>` : `<span class="chip c-good">Synced ${ago(c.last_sync)}</span>`;
+function todayChips() {
+  const cs = S.data.clients; const out = [];
+  const trials = cs.filter((c) => c.status === "trial" && (c.trial_over || (daysTo(c.trial_ends) ?? 99) <= 7));
+  const pins = cs.filter((c) => c.owner?.pin_asked);
+  const off = cs.filter(offline);
+  const ren = cs.filter((c) => c.status === "active" && (daysTo(c.renews_on) ?? 99) <= 7);
+  if (trials.length) out.push(`<button class="tchip" data-tchip="trial"><i style="background:var(--onTeal)"></i>${trials.length} trial${trials.length > 1 ? "s" : ""} ending this week</button>`);
+  if (pins.length) out.push(`<button class="tchip" data-tchip="pin" data-id="${pins[0].id}"><i style="background:var(--onTeal)"></i>${pins.length} owner PIN request${pins.length > 1 ? "s" : ""}</button>`);
+  if (off.length) out.push(`<button class="tchip" data-tchip="client" data-id="${off[0].id}"><i style="background:#F09595"></i>${off.length} shop${off.length > 1 ? "s" : ""} offline 3 h+</button>`);
+  if (ren.length) out.push(`<button class="tchip" data-tchip="money"><i style="background:var(--tealPale)"></i>${ren.length} renewal${ren.length > 1 ? "s" : ""} in 7 days</button>`);
+  if (!out.length) out.push(`<span class="tchip quiet"><i style="background:#5DCAA5"></i>All clear today</span>`);
+  out.push(`<button class="tchip" data-tchip="money"><i style="background:var(--tealPale)"></i>${rs(S.data.collected_month)} collected in ${MON[new Date().getMonth()]}</button>`);
+  return out.join("");
 }
-function clientsView() {
-  const d = S.data; const c = d.clients.find((x) => x.id === S.sel);
-  return `<div><div class="card"><div class="ch"><h2>Clients</h2><button class="lnk" id="add">+ Add client</button></div>
-    ${d.clients.length ? d.clients.map((x) => `<button class="rowi ${x.id === S.sel ? "sel" : ""}" data-id="${x.id}"><span class="t"><b>${esc(x.name)}</b><small>${esc(x.city || "")} · ${esc(x.plan || "No plan")} · ${x.users} / ${x.user_limit} users</small></span>${statusChip(x)}</button>`).join("") : `<div class="empty">No clients yet.</div>`}</div></div>
-  <div>${c ? clientDetail(c) : `<div class="card"><div class="empty">Pick a client on the left, or add one.</div></div>`}</div>`;
+function tchip(k, id) {
+  if (k === "trial") { S.view = "clients"; S.filter = "trial"; render(); return; }
+  if (k === "money") { S.view = "money"; render(); loadMoney(); return; }
+  S.view = "clients"; S.filter = "all"; S.sel = id; render(); if (k === "pin") peopleModal(cur());
 }
-function clientDetail(c) {
-  const d = S.data; const plan = d.plans.find((p) => p.id === c.plan_id);
-  return `<div class="card"><div class="ch"><h2>${esc(c.name)}</h2>${statusChip(c)}</div>
-    <div class="pad"><div class="muted">Owner ${esc(c.owner?.name || "—")} · ${esc(c.owner?.mobile || "")} ${c.owner && !c.owner.has_own_pin ? "· not signed in yet" : ""}${c.gstin ? " · GSTIN " + esc(c.gstin) : ""}</div>
-    <div class="grid2"><label class="f"><span>Plan</span><select id="dPlan">${d.plans.map((p) => `<option value="${p.id}" ${p.id === c.plan_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
-    <label class="f"><span>Status</span><select id="dStatus">${["trial", "active", "paused", "ended"].map((s) => `<option ${s === c.status ? "selected" : ""}>${s}</option>`).join("")}</select></label>
-    <label class="f"><span>Renews on</span><input id="dRen" type="date" value="${c.renews_on || ""}"></label>
-    <label class="f"><span>User limit (blank = plan's ${plan ? plan.user_limit : ""})</span><input id="dLim" type="number" min="1" value="${c.user_limit !== plan?.user_limit ? c.user_limit : ""}"></label></div>
-    <button class="btn teal" id="dSave" style="margin-top:14px">Save client</button></div></div>
-  <div class="card"><div class="ch"><h2>Packs</h2><span class="muted" style="font-size:12px">only you switch these</span></div>
-    ${d.packs.map((p) => `<div class="sw"><span class="t"><b>${esc(p.name)}</b>${p.writes_busy ? ` <span class="chip c-org">writes into Busy</span>` : ""}</span><button class="tog ${c.packs.includes(p.code) ? "on" : ""}" data-pack="${p.code}" ${p.code === "base" ? "disabled" : ""} aria-label="${esc(p.name)}"></button></div>`).join("")}
-    <div class="pad"><button class="btn teal" id="pSave" style="margin-top:6px">Save packs</button></div></div>
-  <div class="card"><div class="ch"><h2>Writing into Busy</h2>${c.writing?.on ? `<span class="chip c-good">On</span>` : `<span class="chip c-grey">Off</span>`}</div>
-    <div class="pad"><div class="muted">${c.writing?.consent ? "Consent signed " + day(c.writing.consent) : "No written consent on file."}${c.writing?.paused ? " · Paused: " + esc(c.writing.paused) : ""}</div>
-    ${c.writing?.on ? `<button class="btn ghost" id="wOff" style="margin-top:12px">Switch writing off</button>` : `<div class="grid2"><label class="f"><span>Consent signed by</span><input id="wBy"></label><label class="f"><span>Signed on</span><input id="wOn" type="date"></label></div><button class="btn" id="wOnB" style="margin-top:12px">Switch writing on</button>`}</div></div>
-  <div class="card"><div class="ch"><h2>Owner sign-in</h2></div><div class="pad"><div class="muted">A starting PIN works once, for 48 hours. Making a new one cancels the old one.</div><button class="btn ghost" id="oPin" style="margin-top:12px">Make new starting PIN</button></div></div>
-  ${S.err ? `<div class="err">${esc(S.err)}</div>` : ""}`;
+const cur = () => S.data.clients.find((c) => c.id === S.sel);
+
+// ---------- clients ----------
+function drawClients() {
+  const d = S.data; const cnt = (f) => d.clients.filter((c) => f === "all" || status(c).f === f).length;
+  $("#body").innerHTML = `<aside class="panel list">
+    <div style="display:flex;gap:8px"><label class="search">${ic("search", 17)}<input id="q" placeholder="Search shop, owner, mobile" value="${esc(S.q)}" aria-label="Search clients"></label>
+    <button class="btn bp" id="add" aria-label="Add client" title="Add client" style="width:42px;height:42px;padding:0">${ic("plus", 20)}</button></div>
+    <div class="fchips">${[["all", "All"], ["trial", "Trial"], ["active", "Active"], ["paused", "Paused"]].map(([k, l]) => `<button class="fchip ${S.filter === k ? "on" : ""}" data-f="${k}">${l} ${cnt(k)}</button>`).join("")}</div>
+    <div class="clist" id="clist"></div></aside><main class="cock" id="cock"></main>`;
+  drawList();
+  $("#q").oninput = (e) => { S.q = e.target.value; drawList(); };
+  $$(".fchip").forEach((b) => b.onclick = () => { S.filter = b.dataset.f; $$(".fchip").forEach((x) => x.classList.toggle("on", x === b)); drawList(); });
+  $("#add").onclick = addClient;
+  drawCock();
 }
-function pinModal(title, pin, note) {
-  const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<div class="box"><div class="muted" style="font-weight:700">${esc(title)}</div><div class="pin">${esc(pin)}</div><p style="text-align:center">${esc(note)}</p><button class="btn teal" style="width:100%">Done</button></div>`;
-  m.querySelector("button").onclick = () => m.remove(); document.body.appendChild(m);
+function drawList() {
+  const q = S.q.trim().toLowerCase(); const qd = q.replace(/\D/g, "");
+  const rows = S.data.clients.filter((c) => (S.filter === "all" || status(c).f === S.filter) &&
+    (!q || [c.name, c.city, c.owner?.name, c.gstin].some((x) => String(x || "").toLowerCase().includes(q)) || (qd.length >= 3 && String(c.owner?.mobile || "").includes(qd))));
+  $("#clist").innerHTML = rows.length ? rows.map((c) => { const s = status(c);
+    return `<button class="crow ${c.id === S.sel ? "on" : ""}" data-id="${c.id}"><span class="grow" style="min-width:0"><b>${esc(c.name)}</b><small>${esc([c.city, c.plan].filter(Boolean).join(" · ") || "—")}</small></span>
+    ${c.owner?.pin_asked ? `<span class="dot" style="background:var(--orange)" title="Owner asked for a new PIN"></span>` : ""}<span class="chip ${offline(c) ? "k-red" : s.k}">${offline(c) ? "Offline " + ago(c.last_sync).replace(" ago", "") : esc(s.l)}</span></button>`; }).join("")
+    : `<div class="note" style="padding:20px 8px;text-align:center">${S.data.clients.length ? "No client matches." : "No clients yet."}</div>`;
+  $$(".crow").forEach((b) => b.onclick = () => { S.sel = b.dataset.id; $$(".crow").forEach((x) => x.classList.toggle("on", x === b)); drawCock(); });
 }
-async function call(fn, args) {
-  S.err = null; const { data, error } = await sb.rpc(fn, args);
-  if (error) { S.err = error.message; render(); return null; }
-  if (data && data.ok === false) { S.err = { mobile_taken: "That mobile number is already in use.", consent_needed: "Enter who signed the consent and the date.", no_owner: "This client has no owner." }[data.why] || data.why; render(); return null; }
-  return data;
+const ACT = { client_added: "Client added", client_saved: "Details saved", client_updated: "Details saved", packs_set: "Packs changed", owner_starting_pin: "Starting PIN made", starting_pin: "Starting PIN made",
+  writing_on: "Writing into Busy on", writing_off: "Writing into Busy off", payment: "Payment recorded", payment_cancelled: "Payment struck out", plan_saved: "Plan saved", plan_retired: "Plan retired",
+  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out" };
+function actDetail(a) { const x = a.details || {};
+  if (a.action === "payment") return `${rs(x.amount)} · ${x.months} month${x.months > 1 ? "s" : ""}`;
+  if (a.action === "payment_cancelled") return rs(x.amount);
+  if (a.action === "packs_set") return `${(x.packs || []).length + 1} packs`;
+  if (a.action === "starting_pin") return x.user || "";
+  if (a.action === "owner_starting_pin") return "for owner";
+  if (a.action === "client_added") return x.owner ? `owner ${x.owner}` : "";
+  if (a.action === "client_saved") return x.mobile_changed ? "owner mobile changed" : (x.status || "");
+  if (a.action === "phone_signed_out" || a.action === "user_on" || a.action === "user_off") return x.user || "";
+  if (a.action === "plan_saved") return x.name || "";
+  return ""; }
+function drawCock() {
+  const c = cur(); const d = S.data;
+  if (!c) { $("#cock").innerHTML = `<div class="panel empty"><h2>Add your first client</h2><p style="margin:0">A client is one shop using the app. You'll get the owner's starting PIN straight away.</p><button class="btn bp" id="add2">${ic("plus", 18)}Add client</button></div>`; $("#add2").onclick = addClient; return; }
+  const s = status(c); const plan = d.plans.find((p) => p.id === c.plan_id);
+  const packs = d.packs.filter((p) => c.packs.includes(p.code)); const busyPacks = packs.filter((p) => p.writes_busy).length;
+  const o = c.owner; const w = c.writing || {};
+  const comp = c.companies[0]; const tool = c.tools[0];
+  const link = !c.last_sync ? { t: "Not linked yet", dot: "#B3B3B3" } : offline(c) ? { t: `Offline · ${ago(c.last_sync)}`, dot: "#E24B4A" } : c.last_sync_ok === false ? { t: "Last sync failed", dot: "#E24B4A" } : { t: `Synced ${ago(c.last_sync)}`, dot: "#1D9E75" };
+  const series = Object.values(w.series || {}).filter(Boolean).join(", ");
+  $("#cock").innerHTML = `<div class="chead"><div class="grow" style="min-width:0"><h1>${esc(c.name)}</h1>
+    <div class="sub">${esc([c.city, c.gstin ? "GSTIN " + c.gstin : null, "Client since " + day(c.created_at)].filter(Boolean).join(" · "))}</div></div>
+    <span class="chip ${s.k}" style="font-size:13px;padding:6px 12px">${esc(s.l)}</span>
+    <button class="btn bo" id="edit">${ic("pen", 16)}Edit details</button>
+    <div class="mn" style="position:relative"><button class="btn bo mn-btn" aria-label="More actions" style="width:40px;padding:0">${ic("more")}</button>
+      <div class="pop menu">${[["pay", "Record payment"], ["pays", "Payments"], ["people", "People and phones"], ["packs", "Change packs"], ["log", "Full log"], ["copy", "Copy client details"]].map(([k, l]) => `<button class="cs-opt" data-m="${k}"><b style="font-size:14px">${l}</b></button>`).join("")}</div></div></div>
+  <div class="tiles">
+  <section class="tile panel"><div class="th"><span class="tt">Plan and money</span><button class="tl" id="tPlan">Change plan</button></div>
+    <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="big">${esc(c.plan || "No plan")}</span><span style="font-size:15px;color:var(--muted)">${c.price_month ? rs(c.price_month) + " a month" : "price not set"}</span></div>
+    <div>${c.status === "trial" ? kv("Trial ends", c.trial_ends ? day(c.trial_ends) : "—") : ""}${kv("Renews on", day(c.renews_on))}
+    ${kv("Last payment", c.last_payment ? `${rs(c.last_payment.amount)} · ${dayS(c.last_payment.paid_on)}` : "None yet")}${kv("Users", `${c.users} of ${c.user_limit}`)}</div>
+    <div class="grow"></div><div style="display:flex;gap:10px;align-items:center"><button class="btn bp" id="tPay">Record payment</button><button class="tl" id="tPays">All payments</button></div></section>
+  <section class="tile panel"><div class="th"><span class="tt">Packs · ${packs.length} of ${d.packs.length}</span><button class="tl" id="tPacks">Change packs</button></div>
+    <div class="pchips">${packs.map((p) => `<span class="chip k-good">${esc(p.name)}</span>`).join("")}</div><div class="grow"></div>
+    <div class="note" style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:var(--orange);width:8px;height:8px"></span>${busyPacks ? `${busyPacks} of these write into Busy · writing is ${w.on ? "on" : "off"}` : "None of these write into Busy"}</div></section>
+  <section class="tile panel"><div class="th"><span class="tt">People and phones</span><button class="tl" id="tPeople">Manage</button></div>
+    ${o ? `<div class="prow"><span class="av" style="width:44px;height:44px">${esc(initials(o.name))}</span><span class="grow" style="min-width:0"><b style="display:block;font-size:16px">${esc(o.name)} <span style="font-size:12px;color:var(--muted);font-weight:600">· owner</span></b>
+      <span style="display:block;font-size:14px;color:var(--muted)">${mob(o.mobile)} · ${o.has_own_pin ? (o.last_active ? "active " + ago(o.last_active) : "PIN set") : "not signed in yet"}</span></span></div>
+      ${o.pin_asked ? `<div class="chip k-org" style="align-self:flex-start">Asked for a new PIN ${ago(o.pin_asked)}</div>` : ""}` : `<div class="note">No owner on this client.</div>`}
+    <div>${kv("Staff", c.staff ? `${c.staff} active` : "None added")}${kv("Phones signed in", c.phones)}</div><div class="grow"></div>
+    ${o ? `<button class="btn ${o.pin_asked ? "bp" : "bo"} self" id="tPin">${o.pin_asked ? "Give owner a new PIN" : "New starting PIN for owner"}</button>` : ""}</section>
+  <section class="tile panel"><div class="th"><span class="tt">Busy link</span></div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${link.dot}"></span><span style="font-size:18px;font-weight:700">${link.t}</span></div>
+    <div>${kv("Busy company", comp ? `${esc(comp.code)} · ${comp.engine === "access" ? "MS Access" : "SQL Server"}` : "—")}${kv("Windows tool", tool ? `${esc(tool.pc || "PC")} · ${ago(tool.last_seen)}` : "Not installed")}
+    ${kv("Last sync", c.last_sync ? when(c.last_sync) : "—")}${kv("Busy version", comp?.version ? esc(comp.version) : "—")}</div>
+    <div class="grow"></div><div class="note">${c.last_sync ? "Fills in from the Windows tool on their Busy computer." : "Fills in once our Windows tool is installed on their Busy computer (tool coming soon)."}</div></section>
+  <section class="tile panel"><div class="th"><span class="tt">Writing into Busy</span><button class="tl" id="tWrite">${w.on ? "Change" : "Set up"}</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="chip ${w.paused ? "k-org" : w.on ? "k-good" : "k-grey"}" style="font-size:13px">${w.paused ? "Paused" : w.on ? "On" : "Off"}</span><span style="font-size:14px;color:var(--muted)">${w.consent ? `Consent signed ${dayS(w.consent)}${w.consent_by ? " by " + esc(w.consent_by) : ""}` : "No consent on file"}</span></div>
+    <div>${kv("Voucher series", series ? esc(series) : "Not chosen")}${kv("Waiting to write", c.writes.waiting)}${kv("Failed", c.writes.failed)}${kv("Paused because", w.paused ? esc(w.paused) : "—")}</div></section>
+  <section class="tile panel"><div class="th"><span class="tt">Recent activity</span><button class="tl" id="tLog">Full log</button></div>
+    <div>${c.activity.length ? c.activity.slice(0, 5).map((a) => `<div class="arow"><span class="t">${when(a.at)}</span><span class="grow"><b style="font-weight:700">${esc(ACT[a.action] || a.action)}</b>${actDetail(a) ? ` <span style="color:var(--muted)">· ${esc(actDetail(a))}</span>` : ""}</span></div>`).join("") : `<div class="note">Nothing yet.</div>`}</div></section>
+  </div>`;
+  $("#edit").onclick = () => editClient(c); $("#tPlan").onclick = () => editClient(c, "plan");
+  $("#tPay").onclick = () => payModal(c); $("#tPays").onclick = () => paymentsModal(c);
+  $("#tPacks").onclick = () => packsModal(c); $("#tPeople").onclick = () => peopleModal(c);
+  if ($("#tPin")) $("#tPin").onclick = () => newPin(o.id, c);
+  $("#tWrite").onclick = () => writingModal(c); $("#tLog").onclick = () => clientLog(c);
+  $$("[data-m]").forEach((b) => b.onclick = () => { closePops(); ({ pay: () => payModal(c), pays: () => paymentsModal(c), people: () => peopleModal(c), packs: () => packsModal(c), log: () => clientLog(c),
+    copy: async () => { const t = [c.name, c.city, c.gstin && "GSTIN " + c.gstin, c.address, o && `Owner ${o.name} ${mob(o.mobile)}`, `Plan ${c.plan || "—"}`].filter(Boolean).join("\n");
+      try { await navigator.clipboard.writeText(t); toast("Client details copied"); } catch { toast("Copy didn't work on this browser"); } } })[b.dataset.m](); });
 }
-function wireClients() {
-  document.querySelectorAll(".rowi[data-id]").forEach((b) => b.onclick = () => { S.sel = b.dataset.id; S.err = null; render(); });
-  $("#add").onclick = addClientModal;
-  const c = S.data.clients.find((x) => x.id === S.sel); if (!c) return;
-  document.querySelectorAll(".tog[data-pack]").forEach((t) => t.onclick = () => t.classList.toggle("on"));
-  $("#dSave").onclick = async () => { const lim = $("#dLim").value; if (await call("ctl_update_client", { p_id: c.id, p_status: $("#dStatus").value, p_plan: $("#dPlan").value, p_renews_on: $("#dRen").value || null, p_user_limit: lim ? +lim : null })) load(); };
-  $("#pSave").onclick = async () => { const packs = [...document.querySelectorAll(".tog.on[data-pack]")].map((t) => t.dataset.pack); if (await call("ctl_set_packs", { p_id: c.id, p_packs: packs })) load(); };
-  $("#oPin").onclick = async () => { const r = await call("ctl_owner_pin", { p_client: c.id }); if (r) { pinModal(`New starting PIN for ${c.owner?.name}`, r.starting_pin, `Tell it to ${c.owner?.name} (${c.owner?.mobile}). It works once, for 48 hours.`); load(); } };
-  if ($("#wOff")) $("#wOff").onclick = async () => { if (confirm("Switch off writing into Busy for " + c.name + "?") && await call("ctl_set_writing", { p_client: c.id, p_on: false, p_consent_by: null, p_consent_on: null })) load(); };
-  if ($("#wOnB")) $("#wOnB").onclick = async () => { if (await call("ctl_set_writing", { p_client: c.id, p_on: true, p_consent_by: $("#wBy").value.trim(), p_consent_on: $("#wOn").value || null })) load(); };
+const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+
+// ---------- add / edit client ----------
+function planOpts() { return S.data.plans.map((p) => ({ v: p.id, l: p.name, s: `${p.user_limit} users · ${p.packs.length} packs · ${p.price_month ? rs(p.price_month) + " a month" : "price not set"}` })); }
+function addClient() {
+  const m = modal({ title: "Add client", sub: "A new shop. The owner gets a starting PIN straight away.", w: 640, vis: true,
+    body: `<div class="g2"><label class="fld">Shop name<input class="inp" id="nName"></label><label class="fld">City<input class="inp" id="nCity"></label></div>
+      <div class="g2"><label class="fld">GSTIN (if they have one)<input class="inp" id="nGst" style="text-transform:uppercase"></label><div class="fld">Plan${csel("nPlan", planOpts(), S.data.plans[0]?.id)}</div></div>
+      <div class="g2"><label class="fld">Owner name<input class="inp" id="nOwn"></label><label class="fld">Owner mobile<input class="inp" id="nMob" inputmode="numeric" maxlength="14"></label></div>
+      <div class="fld">Free trial${seg("nTrial", [{ v: 0, l: "No trial" }, { v: 7, l: "7 days" }, { v: 15, l: "15 days" }, { v: 30, l: "30 days" }], 15)}</div>`,
+    foot: `<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Add client and make owner's PIN</button>` });
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const v = (id) => m.q(id).value.trim();
+    if (!v("#nName") || !v("#nOwn") || !v("#nMob")) return m.msg("Shop name, owner name and owner mobile are needed.");
+    const r = await rpc("ctl_add_client", { p_name: v("#nName"), p_city: v("#nCity"), p_gstin: v("#nGst"), p_plan: val(m.q("#nPlan")), p_owner_name: v("#nOwn"), p_owner_mobile: v("#nMob"), p_trial_days: Number(val(m.q("#nTrial"))) || 0 });
+    if (r.err) return m.msg(r.err);
+    m.close(); S.sel = r.data.client_id; S.filter = "all"; S.q = ""; await load();
+    pinModal(`Starting PIN for ${v("#nOwn")}`, r.data.starting_pin, v("#nOwn"), v("#nMob").replace(/\D/g, "").slice(-10));
+  });
 }
-function addClientModal() {
-  const d = S.data; const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<div class="box"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">NEW CLIENT</div><h2 style="margin:4px 0 0;font-size:20px;font-weight:900">Add client</h2>
-    <label class="f"><span>Shop name</span><input id="nName"></label><div class="grid2"><label class="f"><span>City</span><input id="nCity"></label><label class="f"><span>GSTIN (optional)</span><input id="nGst"></label></div>
-    <label class="f"><span>Plan</span><select id="nPlan">${d.plans.map((p) => `<option value="${p.id}">${esc(p.name)} · ${p.user_limit} users · ${p.packs.length} packs</option>`).join("")}</select></label>
-    <div class="grid2"><label class="f"><span>Owner name</span><input id="nOwn"></label><label class="f"><span>Owner mobile</span><input id="nMob" inputmode="tel"></label></div>
-    <label class="f"><span>Free trial days (0 = start paid)</span><input id="nTrial" type="number" min="0" value="15"></label>
-    <div id="nErr"></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" id="nX">Cancel</button><button class="btn" id="nGo" style="flex:1">Add client and make owner's PIN</button></div></div>`;
-  document.body.appendChild(m); m.querySelector("#nName").focus();
-  m.querySelector("#nX").onclick = () => m.remove();
-  m.querySelector("#nGo").onclick = async () => {
-    const v = (id) => m.querySelector(id).value.trim();
-    if (!v("#nName") || !v("#nOwn") || !v("#nMob")) { m.querySelector("#nErr").innerHTML = `<div class="err">Shop name, owner name and mobile are needed.</div>`; return; }
-    const { data, error } = await sb.rpc("ctl_add_client", { p_name: v("#nName"), p_city: v("#nCity"), p_gstin: v("#nGst"), p_plan: v("#nPlan"), p_owner_name: v("#nOwn"), p_owner_mobile: v("#nMob"), p_trial_days: +v("#nTrial") || 0 });
-    if (error || !data.ok) { m.querySelector("#nErr").innerHTML = `<div class="err">${esc(error ? (error.message === "bad mobile" ? "Enter a 10-digit mobile number." : error.message) : data.why === "mobile_taken" ? "That mobile number is already in use." : data.why)}</div>`; return; }
-    m.remove(); S.sel = data.client_id; await load();
-    pinModal(`Starting PIN for ${v("#nOwn")}`, data.starting_pin, `Give it to the owner with the app. It works once, for 48 hours.`);
+function editClient(c, focus) {
+  const o = c.owner || {}; const plan = S.data.plans.find((p) => p.id === c.plan_id);
+  const m = modal({ title: "Edit client details", sub: c.name, w: 720, vis: true,
+    body: `<div class="g2"><label class="fld">Shop name<input class="inp" id="eName" value="${esc(c.name)}"></label><label class="fld">City<input class="inp" id="eCity" value="${esc(c.city)}"></label></div>
+      <div class="g2"><label class="fld">GSTIN<input class="inp" id="eGst" value="${esc(c.gstin)}" style="text-transform:uppercase"></label><label class="fld">Address<input class="inp" id="eAdr" value="${esc(c.address)}"></label></div>
+      <div class="g2"><label class="fld">Owner name<input class="inp" id="eOwn" value="${esc(o.name)}" ${o.id ? "" : "disabled"}></label><label class="fld">Owner mobile<input class="inp" id="eMob" value="${esc(o.mobile)}" inputmode="numeric" maxlength="14" ${o.id ? "" : "disabled"}><span class="hint">Changing it signs the owner out and makes a new starting PIN.</span></label></div>
+      <div class="g2"><div class="fld">Plan${csel("ePlan", planOpts(), c.plan_id)}<label class="hint" id="ePP" style="display:none;align-items:center;gap:8px;cursor:pointer"><button type="button" class="tog on" id="ePPt" aria-label="Also switch packs to this plan's packs"></button>Also switch packs to this plan's packs</label></div>
+        <div class="fld">Status${seg("eSt", [{ v: "trial", l: "Trial" }, { v: "active", l: "Active" }, { v: "paused", l: "Paused" }, { v: "ended", l: "Ended" }], c.status)}<span class="hint">Paused or Ended: the shop's phones stop showing data.</span></div></div>
+      <div class="g3"><div class="fld" id="eTrW">Trial ends${cdate("eTr", c.trial_ends)}</div><div class="fld">Renews on${cdate("eRen", c.renews_on)}</div>
+        <label class="fld">User limit<input class="inp" id="eLim" type="number" min="1" placeholder="Plan's ${plan?.user_limit ?? 3}" value="${c.own_limit ?? ""}"><span class="hint">Leave empty to use the plan's.</span></label></div>`,
+    foot: `<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Save changes</button>` });
+  const trW = m.q("#eTrW"); const showTr = () => trW.style.visibility = val(m.q("#eSt")) === "trial" ? "visible" : "hidden"; showTr();
+  m.q("#eSt").addEventListener("pick", showTr);
+  m.q("#ePlan").addEventListener("pick", (e) => { m.q("#ePP").style.display = e.detail !== c.plan_id ? "flex" : "none"; const p = S.data.plans.find((x) => x.id === e.detail); m.q("#eLim").placeholder = `Plan's ${p?.user_limit ?? 3}`; });
+  m.q("#ePPt").onclick = (e) => e.currentTarget.classList.toggle("on");
+  if (focus === "plan") setTimeout(() => $(".cs-btn", m.q("#ePlan")).click(), 220);
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const v = (id) => m.q(id).value.trim();
+    if (!v("#eName")) return m.msg("Enter the shop name.");
+    const lim = v("#eLim");
+    const r = await rpc("ctl_save_client", { p_id: c.id, p_name: v("#eName"), p_city: v("#eCity"), p_gstin: v("#eGst"), p_address: v("#eAdr"),
+      p_owner_name: v("#eOwn") || o.name || "", p_owner_mobile: v("#eMob") || o.mobile || "0000000000", p_plan: val(m.q("#ePlan")) || null, p_status: val(m.q("#eSt")),
+      p_trial_ends: val(m.q("#eTr")) || null, p_renews_on: val(m.q("#eRen")) || null, p_user_limit: lim ? Number(lim) : null,
+      p_plan_packs: m.q("#ePP").style.display !== "none" && m.q("#ePPt").classList.contains("on") });
+    if (r.err) return m.msg(r.err);
+    m.close(); await load(); toast("Details saved");
+    if (r.data.starting_pin) pinModal(`New starting PIN for ${v("#eOwn")}`, r.data.starting_pin, v("#eOwn"), v("#eMob").replace(/\D/g, "").slice(-10));
+  });
+}
+
+// ---------- payments ----------
+function payModal(c) {
+  const price = Number(c.price_month) || 0;
+  const MODES = [{ v: "upi", l: "UPI" }, { v: "bank", l: "Bank transfer" }, { v: "cheque", l: "Cheque" }, { v: "cash", l: "Cash" }];
+  const m = modal({ title: "Record payment", sub: `${c.name} · ${c.plan || "No plan"}${price ? " " + rs(price) + " a month" : ""}`, w: 640, vis: true,
+    body: `<div class="g2"><label class="fld">Amount received<input class="inp" id="pAmt" inputmode="decimal" value="${price ? price * 3 : ""}" style="font-size:18px;font-weight:700"></label>
+      <div class="fld">Covers how many months${seg("pMon", [{ v: 1, l: "1" }, { v: 3, l: "3" }, { v: 6, l: "6" }, { v: 12, l: "12" }], 3)}</div></div>
+      <div class="g2"><div class="fld">Received on${cdate("pOn", todayISO(), "Pick a date", false)}</div><label class="fld">Reference (UTR, cheque no.)<input class="inp" id="pRef"></label></div>
+      <div class="fld">How paid${pills("pMode", MODES, "upi")}</div>
+      <label class="fld">Note<input class="inp" id="pNote" placeholder="Paid in advance for the quarter"></label>
+      <div class="minfo" id="pPrev"></div>`,
+    foot: `<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Save payment</button>` });
+  let typed = false; m.q("#pAmt").oninput = () => typed = true;
+  const prev = () => { const mo = Number(val(m.q("#pMon"))); const on = val(m.q("#pOn")) || todayISO();
+    if (!typed && price) m.q("#pAmt").value = price * mo;
+    const from = c.status === "active" && c.renews_on && c.renews_on > on ? c.renews_on : on;
+    m.q("#pPrev").textContent = `${c.status === "active" ? "" : "The plan starts and the client becomes Active. "}Renews on ${day(addMonths(from, mo))}.`; };
+  prev(); m.q("#pMon").addEventListener("pick", prev); m.q("#pOn").addEventListener("pick", prev);
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const amt = Number(m.q("#pAmt").value.replace(/[₹,\s]/g, ""));
+    if (!amt || amt <= 0) return m.msg("Enter the amount received.");
+    const r = await rpc("ctl_record_payment", { p_client: c.id, p_amount: amt, p_months: Number(val(m.q("#pMon"))), p_paid_on: val(m.q("#pOn")), p_mode: val(m.q("#pMode")), p_ref: m.q("#pRef").value, p_note: m.q("#pNote").value });
+    if (r.err) return m.msg(r.err);
+    m.close(); await load(); toast(`Payment saved · renews on ${day(r.data.renews_on)}`);
+  });
+}
+const MODE_L = { upi: "UPI", bank: "Bank", cheque: "Cheque", cash: "Cash", other: "Other" };
+async function paymentsModal(c) {
+  const m = modal({ title: "Payments", sub: c.name, w: 760, body: `<div class="note">Loading…</div>`, foot: `<button class="btn bo" data-cancel>Close</button><button class="btn bp" id="np">Record payment</button>` });
+  m.q("#np").onclick = () => { m.close(); payModal(c); };
+  const draw = async () => {
+    const r = await rpc("ctl_payments", { p_client: c.id }); if (r.err) return m.msg(r.err);
+    const rows = r.data; const b = $(".dlg-b", m.ov);
+    b.innerHTML = rows.length ? `<table class="table"><thead><tr><th>Received</th><th>Amount</th><th>Covers</th><th>How</th><th>Renews to</th><th></th></tr></thead><tbody>
+      ${rows.map((y) => `<tr class="${y.cancelled_at ? "x" : ""}"><td>${day(y.paid_on)}${y.reference ? `<div class="note">${esc(y.reference)}</div>` : ""}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td><td>${day(y.renews_after)}</td>
+      <td style="text-align:right">${y.cancelled_at ? `<span class="note" style="text-decoration:none">Struck out: ${esc(y.cancel_reason)}</span>` : `<button class="tl" style="color:var(--red)" data-cx="${y.id}">Strike out</button>`}</td></tr>`).join("")}</tbody></table><div class="mmsg"></div>`
+      : `<div class="note">No payments yet.</div><div class="mmsg"></div>`;
+    $$("[data-cx]", b).forEach((x) => x.onclick = () => {
+      const k = modal({ title: "Strike out this payment?", sub: "It stays in the list, crossed out. If it was the latest, the renewal date goes back.", w: 480,
+        body: `<label class="fld">Why<input class="inp" id="why" placeholder="Entered twice by mistake"></label>`, foot: `<button class="btn bo" data-cancel>Keep it</button><button class="btn bd" id="ok">Strike out</button>` });
+      k.q("#ok").onclick = () => k.busy(k.q("#ok"), async () => { const rr = await rpc("ctl_cancel_payment", { p_id: x.dataset.cx, p_reason: k.q("#why").value });
+        if (rr.err) return k.msg(rr.err); k.close(); await draw(); load(true); toast("Payment struck out"); });
+    });
   };
+  draw();
 }
-function plansView() {
+
+// ---------- packs ----------
+function packsModal(c) {
   const d = S.data;
-  return `<div class="card"><div class="ch"><h2>Plans</h2><button class="lnk" id="pNew">+ New plan</button></div>
-    ${d.plans.map((p) => `<button class="rowi ${p.id === S.selPlan ? "sel" : ""}" data-plan="${p.id}"><span class="t"><b>${esc(p.name)}</b><small>${p.price_month ? "₹" + Number(p.price_month).toLocaleString("en-IN") + " a month" : "price not set"} · ${p.user_limit} users · ${p.packs.length} packs</small></span></button>`).join("")}</div>
-  <div>${S.selPlan !== undefined ? planEditor(d.plans.find((p) => p.id === S.selPlan) || { id: null, name: "", price_month: "", user_limit: 3, packs: ["base"] }) : `<div class="card"><div class="empty">Pick a plan to edit it.</div></div>`}</div>`;
+  const m = modal({ title: "Change packs", sub: `${c.name} · only you switch these. Turning one off also takes it from the staff who had it.`, w: 720,
+    body: `<div class="g2" style="gap:0 24px">${d.packs.map((p) => `<div class="sw"><span class="t"><b>${esc(p.name)}${p.writes_busy ? `<span class="busy-tag">writes into Busy</span>` : ""}</b>${p.code === "base" ? `<small>Always on: every shop needs it</small>` : ""}</span>
+      <button type="button" class="tog ${c.packs.includes(p.code) ? "on" : ""} ${p.code === "base" ? "lock" : ""}" data-pk="${p.code}" aria-label="${esc(p.name)}" aria-pressed="${c.packs.includes(p.code)}"></button></div>`).join("")}</div>`,
+    foot: `<span class="note grow" id="pkN"></span><button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Save packs</button>` });
+  const count = () => m.q("#pkN").textContent = `${$$(".tog.on[data-pk]", m.ov).length} of ${d.packs.length} on`; count();
+  $$(".tog[data-pk]", m.ov).forEach((t) => t.onclick = () => { if (t.dataset.pk === "base") return; t.classList.toggle("on"); t.setAttribute("aria-pressed", t.classList.contains("on")); count(); });
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const r = await rpc("ctl_set_packs", { p_id: c.id, p_packs: $$(".tog.on[data-pk]", m.ov).map((t) => t.dataset.pk) });
+    if (r.err) return m.msg(r.err); m.close(); await load(); toast("Packs saved");
+  });
 }
-function planEditor(p) {
-  return `<div class="card"><div class="ch"><h2>${p.id ? esc(p.name) : "New plan"}</h2></div><div class="pad">
-    <div class="grid2"><label class="f"><span>Name</span><input id="plN" value="${esc(p.name)}"></label><label class="f"><span>Price a month (₹)</span><input id="plP" type="number" min="0" value="${p.price_month ?? ""}"></label></div>
-    <label class="f"><span>Users included</span><input id="plU" type="number" min="1" value="${p.user_limit}"></label></div>
-    ${S.data.packs.map((k) => `<div class="sw"><span class="t"><b>${esc(k.name)}</b></span><button class="tog ${p.packs.includes(k.code) ? "on" : ""}" data-ppack="${k.code}" ${k.code === "base" ? "disabled" : ""} aria-label="${esc(k.name)}"></button></div>`).join("")}
-    <div class="pad"><button class="btn teal" id="plSave" style="margin-top:6px">Save plan</button><div class="muted" style="margin-top:8px;font-size:12px">Changing a plan does not change packs of clients already on it. Set those on each client.</div></div></div>
-    ${S.err ? `<div class="err">${esc(S.err)}</div>` : ""}`;
+
+// ---------- people and phones ----------
+async function newPin(userId, c) {
+  const r = await rpc("ctl_user_pin", { p_user: userId }); if (r.err) return toast(r.err);
+  await load(true); pinModal(`New starting PIN for ${r.data.name}`, r.data.starting_pin, r.data.name, r.data.mobile);
 }
-function wirePlans() {
-  document.querySelectorAll(".rowi[data-plan]").forEach((b) => b.onclick = () => { S.selPlan = b.dataset.plan; render(); });
-  $("#pNew").onclick = () => { S.selPlan = null; render(); };
-  document.querySelectorAll(".tog[data-ppack]").forEach((t) => t.onclick = () => t.classList.toggle("on"));
-  if ($("#plSave")) $("#plSave").onclick = async () => {
-    const packs = [...document.querySelectorAll(".tog.on[data-ppack]")].map((t) => t.dataset.ppack);
-    const r = await call("ctl_save_plan", { p_id: S.selPlan || null, p_name: $("#plN").value, p_price: $("#plP").value ? +$("#plP").value : null, p_user_limit: +$("#plU").value || 3, p_packs: packs });
-    if (r) { S.selPlan = r.id; load(); }
+const agent = (a) => { a = String(a || ""); if (/okhttp|android/i.test(a)) return "Android phone"; if (/iphone|ios/i.test(a)) return "iPhone"; if (/windows/i.test(a)) return "Windows computer"; return a ? "Phone" : "Phone"; };
+async function peopleModal(c) {
+  const m = modal({ title: "People and phones", sub: `${c.name} · ${c.users} of ${c.user_limit} users`, w: 780, body: `<div class="note">Loading…</div>`, foot: `<button class="btn bo" data-cancel>Close</button>` });
+  const draw = async () => {
+    const r = await rpc("ctl_people", { p_client: c.id }); if (r.err) return m.msg(r.err);
+    const b = $(".dlg-b", m.ov); const names = Object.fromEntries(S.data.packs.map((p) => [p.code, p.name]));
+    b.innerHTML = (r.data.length ? r.data.map((u) => {
+      const st = !u.active ? "Turned off" : u.locked ? "Locked for 15 min after wrong PINs" : u.has_own_pin ? "Own PIN set" : u.starting_pin_open ? "Starting PIN waiting to be used" : "No PIN yet";
+      return `<div class="person" style="${u.active ? "" : "opacity:.6"}"><div class="prow"><span class="av" style="width:40px;height:40px">${esc(initials(u.name))}</span>
+        <span class="grow" style="min-width:0"><b style="display:block;font-size:15px">${esc(u.name)} <span style="font-size:12px;color:var(--muted);font-weight:600">· ${u.role}</span></b><span class="note">${mob(u.mobile)} · ${st}</span></span>
+        ${u.pin_asked ? `<span class="chip k-org">Asked for PIN ${ago(u.pin_asked)}</span>` : ""}
+        ${u.active ? `<button class="btn ${u.pin_asked ? "bp" : "bo"}" data-pin="${u.id}">New starting PIN</button>` : ""}
+        ${u.role === "staff" ? `<button class="btn ${u.active ? "bd" : "bo"}" data-act="${u.id}" data-on="${!u.active}">${u.active ? "Turn off" : "Turn on"}</button>` : ""}</div>
+        ${u.role === "staff" && u.packs.length ? `<div class="pchips" style="padding-left:52px">${u.packs.map((p) => `<span class="chip k-grey">${esc(names[p] || p)}</span>`).join("")}</div>` : ""}
+        ${u.phones.map((p) => `<div class="phone"><span class="dot" style="background:#1D9E75;width:8px;height:8px"></span><span class="grow">${agent(p.agent)} · signed in ${dayS(p.since)} · last used ${ago(p.last)}</span><button class="tl" style="color:var(--red)" data-so="${u.id}" data-sid="${p.id}">Sign out</button></div>`).join("")}</div>`;
+    }).join("") : `<div class="note">No people yet.</div>`) + `<div class="note">Staff are added by the owner in the app. Signing out a phone takes up to an hour to stop it, or at once on its next sign-in.</div><div class="mmsg"></div>`;
+    $$("[data-pin]", b).forEach((x) => x.onclick = async () => { x.disabled = true; await newPin(x.dataset.pin, c); draw(); });
+    $$("[data-so]", b).forEach((x) => x.onclick = async () => { x.disabled = true; const rr = await rpc("ctl_sign_out", { p_user: x.dataset.so, p_session: x.dataset.sid }); if (rr.err) return m.msg(rr.err); toast("Phone signed out"); draw(); load(true); });
+    $$("[data-act]", b).forEach((x) => x.onclick = async () => { x.disabled = true; const rr = await rpc("ctl_user_active", { p_user: x.dataset.act, p_on: x.dataset.on === "true" }); if (rr.err) return m.msg(rr.err); toast(x.dataset.on === "true" ? "Turned on" : "Turned off, and signed out"); draw(); load(true); });
   };
+  draw();
 }
-async function loadLog() {
-  const { data } = await sb.rpc("ctl_log_list", { p_limit: 100 });
-  $("#logbox").innerHTML = `<div class="ch"><h2>Log</h2></div><div class="log"><table>${(data || []).map((l) => `<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString("en-IN")}</td><td>${esc(l.by_name || "")}</td><td>${esc(l.client || "")}</td><td><b>${esc(l.action)}</b></td></tr>`).join("") || `<tr><td class="empty">Nothing yet.</td></tr>`}</table></div>`;
+
+// ---------- writing into Busy ----------
+function writingModal(c) {
+  const w = c.writing || {};
+  const m = modal({ title: "Writing into Busy", sub: c.name, w: 600, vis: true,
+    body: w.on ? `<div class="minfo">Writing is on${w.consent ? `. Consent signed ${day(w.consent)}${w.consent_by ? " by " + esc(w.consent_by) : ""}` : ""}.</div><p class="note" style="margin:0">Switching it off stops new vouchers going into their Busy. Anything already waiting stays waiting.</p>`
+      : `<p class="note" style="margin:0">The app only writes vouchers in its own series, never masters, and logs every one. It needs the client's signed consent first.</p>
+        <div class="g2"><label class="fld">Consent signed by<input class="inp" id="wBy" value="${esc(w.consent_by)}" placeholder="${esc(c.owner?.name || "")}"></label><div class="fld">Signed on${cdate("wOn", w.consent || "")}</div></div>`,
+    foot: `<button class="btn bo" data-cancel>Cancel</button>${w.on ? `<button class="btn bd" id="go">Switch writing off</button>` : `<button class="btn bp" id="go">Switch writing on</button>`}` });
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const r = w.on ? await rpc("ctl_set_writing", { p_client: c.id, p_on: false, p_consent_by: null, p_consent_on: null })
+      : await rpc("ctl_set_writing", { p_client: c.id, p_on: true, p_consent_by: m.q("#wBy").value.trim(), p_consent_on: val(m.q("#wOn")) || null });
+    if (r.err) return m.msg(r.err); m.close(); await load(); toast(w.on ? "Writing switched off" : "Writing switched on");
+  });
 }
+
+// ---------- logs ----------
+async function clientLog(c) {
+  const m = modal({ title: "Log", sub: c.name, w: 720, body: `<div class="note">Loading…</div>`, foot: `<button class="btn bo" data-cancel>Close</button>` });
+  const r = await rpc("ctl_log_list", { p_limit: 200, p_client: c.id }); if (r.err) return m.msg(r.err);
+  $(".dlg-b", m.ov).innerHTML = r.data.length ? logRows(r.data, false) : `<div class="note">Nothing yet.</div>`;
+}
+const logRows = (rows, withClient) => `<table class="table"><thead><tr><th style="width:130px">When</th>${withClient ? "<th>Client</th>" : ""}<th>What</th><th>By</th></tr></thead><tbody>${rows.map((l) =>
+  `<tr><td style="white-space:nowrap">${when(l.at)}</td>${withClient ? `<td>${esc(l.client || "—")}</td>` : ""}<td><b style="font-weight:700">${esc(ACT[l.action] || l.action)}</b>${actDetail(l) ? ` <span style="color:var(--muted)">· ${esc(actDetail(l))}</span>` : ""}</td><td>${esc(l.by_name || "—")}</td></tr>`).join("")}</tbody></table>`;
+async function loadLog() { const r = await rpc("ctl_log_list", { p_limit: 300, p_client: S.logClient || null }); S.log = r.err ? [] : r.data; if (S.view === "log") drawLog(); }
+function drawLog() {
+  const opts = [{ v: "", l: "All clients" }, ...S.data.clients.map((c) => ({ v: c.id, l: c.name }))];
+  $("#body").innerHTML = `<div class="panel pane wide"><div class="th"><h2 style="margin:0;font-size:20px">Log</h2><div style="width:280px">${csel("lgC", opts, S.logClient)}</div></div>
+    <div class="scroll" style="flex:1">${S.log == null ? `<div class="note">Loading…</div>` : S.log.length ? logRows(S.log, true) : `<div class="note">Nothing yet.</div>`}</div></div>`;
+  $("#lgC").addEventListener("pick", (e) => { S.logClient = e.detail; S.log = null; drawLog(); loadLog(); });
+}
+
+// ---------- plans ----------
+function drawPlans() {
+  const d = S.data; if (S.selPlan === undefined) S.selPlan = d.plans[0]?.id ?? null;
+  const p = d.plans.find((x) => x.id === S.selPlan) || { id: null, name: "", price_month: "", user_limit: 3, packs: ["base"], clients: 0 };
+  $("#body").innerHTML = `<aside class="panel list"><div class="th"><span class="tt">Plans</span><button class="tl" id="pNew">+ New plan</button></div>
+    <div class="clist">${d.plans.map((x) => `<button class="crow ${x.id === S.selPlan ? "on" : ""}" data-p="${x.id}"><span class="grow"><b>${esc(x.name)}</b><small>${x.price_month ? rs(x.price_month) + " a month" : "price not set"} · ${x.user_limit} users · ${x.packs.length} packs</small></span><span class="chip k-grey">${x.clients} client${x.clients === 1 ? "" : "s"}</span></button>`).join("")}</div></aside>
+  <main class="panel pane wide"><div class="th"><h2 style="margin:0;font-size:22px">${p.id ? esc(p.name) : "New plan"}</h2>${p.id ? `<span class="note">${p.clients} client${p.clients === 1 ? "" : "s"} on this plan</span>` : ""}</div>
+    <div class="g3"><label class="fld">Name<input class="inp" id="plN" value="${esc(p.name)}"></label><label class="fld">Price a month (₹)<input class="inp" id="plP" type="number" min="0" value="${p.price_month ?? ""}"></label><label class="fld">Users included<input class="inp" id="plU" type="number" min="1" value="${p.user_limit}"></label></div>
+    <div class="tt" style="margin-top:4px">Packs in this plan</div>
+    <div class="g3 scroll" style="gap:0 24px">${d.packs.map((k) => `<div class="sw"><span class="t"><b>${esc(k.name)}${k.writes_busy ? `<span class="busy-tag">writes into Busy</span>` : ""}</b></span><button type="button" class="tog ${p.packs.includes(k.code) ? "on" : ""} ${k.code === "base" ? "lock" : ""}" data-pp="${k.code}" aria-label="${esc(k.name)}"></button></div>`).join("")}</div>
+    <div class="grow"></div>
+    <div style="display:flex;gap:10px;align-items:center;border-top:1px solid var(--hair);padding-top:14px"><span class="note grow">Changing a plan doesn't change the packs of clients already on it. Use Edit details on a client to switch them.</span>
+      ${p.id && !p.clients ? `<button class="btn bd" id="plR">Retire plan</button>` : ""}<button class="btn bp" id="plS">Save plan</button></div></main>`;
+  $$("[data-p]").forEach((b) => b.onclick = () => { S.selPlan = b.dataset.p; drawPlans(); });
+  $("#pNew").onclick = () => { S.selPlan = null; drawPlans(); $("#plN").focus(); };
+  $$(".tog[data-pp]").forEach((t) => t.onclick = () => { if (t.dataset.pp !== "base") t.classList.toggle("on"); });
+  $("#plS").onclick = async () => { if (!$("#plN").value.trim()) return toast("Enter the plan's name");
+    const r = await rpc("ctl_save_plan", { p_id: S.selPlan || null, p_name: $("#plN").value, p_price: $("#plP").value ? Number($("#plP").value) : null, p_user_limit: Number($("#plU").value) || 3, p_packs: $$(".tog.on[data-pp]").map((t) => t.dataset.pp) });
+    if (r.err) return toast(r.err); S.selPlan = r.data.id; await load(); toast("Plan saved"); };
+  if ($("#plR")) $("#plR").onclick = async () => { const r = await rpc("ctl_retire_plan", { p_id: p.id }); if (r.err) return toast(r.err); S.selPlan = undefined; await load(); toast("Plan retired"); };
+}
+
+// ---------- money ----------
+async function loadMoney() { const r = await rpc("ctl_payments", { p_client: null }); S.money = r.err ? [] : r.data; if (S.view === "money") drawMoney(); }
+function drawMoney() {
+  const d = S.data; const pays = (S.money || []).filter((y) => !y.cancelled_at);
+  const now = new Date(); const ym = (s) => String(s).slice(0, 7);
+  const thisM = iso(now).slice(0, 7); const lastM = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7);
+  const fyStart = `${now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1}-04-01`;
+  const sum = (f) => pays.filter(f).reduce((a, y) => a + Number(y.amount), 0);
+  const mrr = d.clients.filter((c) => c.status === "active").reduce((a, c) => a + Number(c.price_month || 0), 0);
+  const due = d.clients.filter((c) => c.status === "active" && c.renews_on && daysTo(c.renews_on) <= 30).sort((a, b) => a.renews_on.localeCompare(b.renews_on));
+  const trials = d.clients.filter((c) => c.status === "trial").sort((a, b) => String(a.trial_ends).localeCompare(String(b.trial_ends)));
+  $("#body").innerHTML = `<div style="display:flex;flex-direction:column;gap:16px;flex:1;min-width:0;min-height:0">
+  <div class="stats">${[["Collected in " + MON[now.getMonth()], sum((y) => ym(y.paid_on) === thisM)], ["Collected last month", sum((y) => ym(y.paid_on) === lastM)], ["This financial year", sum((y) => y.paid_on >= fyStart)], ["Monthly value of active clients", mrr]]
+    .map(([l, v]) => `<div class="panel stat"><span>${l}</span><b>${rs(v)}</b></div>`).join("")}</div>
+  <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px">
+    <div class="panel pane"><div class="th"><span class="tt">Due in 30 days, and trials</span></div><div class="scroll">
+      ${[...due, ...trials].length ? [...due, ...trials].map((c) => { const s = status(c); return `<div class="arow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(c.name)}</b><div class="note">${esc(c.plan || "—")} · ${c.status === "trial" ? "trial ends " + day(c.trial_ends) : "renews " + day(c.renews_on)}</div></span><span class="chip ${s.k}">${esc(s.l)}</span><button class="btn bo" data-pay="${c.id}" style="height:36px">Record payment</button></div>`; }).join("") : `<div class="note">Nothing due in the next 30 days.</div>`}</div></div>
+    <div class="panel pane"><div class="th"><span class="tt">Payments</span></div><div class="scroll">
+      ${S.money == null ? `<div class="note">Loading…</div>` : S.money.length ? `<table class="table"><thead><tr><th>Received</th><th>Client</th><th>Amount</th><th>Covers</th><th>How</th></tr></thead><tbody>${S.money.map((y) => `<tr class="${y.cancelled_at ? "x" : ""}"><td>${day(y.paid_on)}</td><td>${esc(y.client)}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td></tr>`).join("")}</tbody></table>` : `<div class="note">No payments recorded yet.</div>`}</div></div>
+  </div></div>`;
+  $$("[data-pay]").forEach((b) => b.onclick = () => payModal(d.clients.find((c) => c.id === b.dataset.pay)));
+}
+
+// ---------- what's new ----------
+function whatsNew() {
+  modal({ title: "What's new", sub: `Control panel v${VERSION} · updated ${when(S.loadedAt)}`, side: true,
+    body: NOTES.map((n, i) => `<div style="${i ? "border-top:1px solid var(--hair);padding-top:16px" : ""}"><div style="display:flex;align-items:center;gap:10px"><span class="chip ${i ? "k-good" : ""}" style="${i ? "" : "background:var(--teal);color:#fff"}">v${n.v}</span><span class="note">${n.d}</span>${i ? "" : `<span class="chip k-org">You're on this</span>`}</div>
+      <ul style="margin:10px 0 0;padding-left:18px;line-height:1.55;font-size:15px">${n.t.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") });
+}
+
 let recovering = /type=recovery/.test(location.hash);
-sb.auth.onAuthStateChange((ev) => {
+sb.auth.onAuthStateChange((ev, session) => {
   if (ev === "PASSWORD_RECOVERY") { recovering = true; showSetPassword(); return; }
-  if (ev === "SIGNED_IN" && !S.data && !recovering) load();
+  if (ev === "SIGNED_IN" && !S.data && !recovering) { S.me = session?.user; load(); }
 });
 start();
 </script>
