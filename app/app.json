@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Busy client app",
+    "slug": "busy-client-app",
+    "owner": "saarthielite",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#0B4A43",
+    "android": {
+      "package": "com.jcmretails.busyclientapp",
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": { "backgroundColor": "#0B4A43" }
+    },
+    "platforms": ["android"],
+    "plugins": ["expo-secure-store", "expo-font", "expo-local-authentication"],
+    "extra": {
+      "supabaseUrl": "https://tpqpjkmooffmtwktvopn.supabase.co",
+      "supabaseKey": "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx"
+    }
+  }
+}

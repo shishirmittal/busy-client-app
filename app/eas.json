@@ -1,0 +1,10 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "preview": {
+      "node": "22.13.1",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    }
+  }
+}
