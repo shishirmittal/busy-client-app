@@ -35,7 +35,7 @@ export default function App() {
   else if (sc.k === "daily") body = <DailySignIn user={sc.u} lang={lang} onLang={flip} onNotYou={notYou}
       onDone={(role, name) => void signedIn({ ...sc.u, role, name })} />;
   else body = <Home user={sc.u} lang={lang} onShop={(shop) => void lastUser.set({ ...sc.u, shop })}
-      onSignOut={async () => { await supabase.auth.signOut(); setSc({ k: "daily", u: sc.u }); }} />;
+      onSignOut={() => setSc({ k: "daily", u: sc.u })} />;
 
   return (
     <SafeAreaProvider>

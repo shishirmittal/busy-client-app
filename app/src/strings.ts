@@ -23,7 +23,8 @@ const en = {
   startAgain: "That took too long. Please sign in again.", paused: "This shop's plan is paused. Ask your owner.",
   network: "Can't reach the server. Check the internet and try again.",
   badMobile: "Enter a 10-digit mobile number.",
-  home: "Home", signedInAs: "Signed in", signOut: "Sign out", seesShop: "Your shop",
+  needPinOnce: "Enter your PIN once. Fingerprint will work after that.",
+  home: "Home", signedInAs: "Signed in", signOut: "Lock app", seesShop: "Your shop",
 };
 const hi: typeof en = {
   appName: "Busy client app",
@@ -49,7 +50,8 @@ const hi: typeof en = {
   startAgain: "बहुत देर हो गई। फिर से साइन इन करें।", paused: "इस दुकान का प्लान रुका हुआ है। मालिक से पूछें।",
   network: "सर्वर से जुड़ नहीं पाए। इंटरनेट देखें और फिर कोशिश करें।",
   badMobile: "10 अंक का मोबाइल नंबर डालें।",
-  home: "होम", signedInAs: "साइन इन", signOut: "साइन आउट", seesShop: "आपकी दुकान",
+  needPinOnce: "एक बार PIN डालें। उसके बाद फिंगरप्रिंट चलेगा।",
+  home: "होम", signedInAs: "साइन इन", signOut: "ऐप लॉक करें", seesShop: "आपकी दुकान",
 };
 export const strings = { en, hi };
 export type S = typeof en;

@@ -33,10 +33,14 @@ export function DailySignIn(p: { user: LastUser; lang: Lang; onLang: () => void;
     if (next.length === 4) void send(next);
   }
   async function finger() {
+    // Fingerprint opens the session already kept on this phone. If there is none
+    // (first use, "Not you?", or it ran out), the PIN is needed once.
+    const { data: cur } = await supabase.auth.getSession();
+    if (!cur.session) { setErr(s.needPinOnce); return; }
     const ok = await LocalAuthentication.authenticateAsync({ promptMessage: s.fingerprint });
     if (!ok.success) return;
     const { data } = await supabase.auth.refreshSession();
-    if (data.session) p.onDone(p.user.role, p.user.name); else setErr(s.startAgain);
+    if (data.session) p.onDone(p.user.role, p.user.name); else setErr(s.needPinOnce);
   }
   async function forgot() {
     await pinAuth({ action: "forgot", mobile: p.user.mobile });
