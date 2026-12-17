@@ -315,3 +315,7 @@ insert into public.packs (code, name, writes_busy) values
  ('base','Base',false),('collections','Collections',false),('whatsapp','WhatsApp',false),('portal','Customer portal',false),
  ('sales','Sales on phone',true),('warehouse','Warehouse and dispatch',false),('owner_control','Owner control',false),
  ('accounts_gst','Accounts and GST',true),('dms','DMS management',true),('nexus','Assistant',false),('leads','Leads',false),('stock_tools','Stock tools',false);
+
+-- 0002 (applied as helpers_search_path)
+alter function app.client_id() set search_path = '';
+alter function app.user_id() set search_path = '';
