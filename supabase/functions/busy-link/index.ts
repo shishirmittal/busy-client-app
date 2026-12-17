@@ -1,0 +1,121 @@
+// busy-link — the only door for the Windows tool (Busy Link).
+// Every call carries the PC's connection key. The key decides the client; the tool can never name a client itself.
+// Only whitelisted tables and columns are written; client_id and company_id are always set here.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
+
+const MASTER: Record<string, { table: string; key: string[]; cols: string[] }> = {
+  groups: { table: "busy_groups", key: ["kind", "code"], cols: ["code", "kind", "name", "parent_code"] },
+  accounts: { table: "busy_accounts", key: ["code"], cols: ["code", "name", "group_code", "group_name", "mobile", "whatsapp", "gstin", "address", "station", "route", "retired"] },
+  items: { table: "busy_items", key: ["code"], cols: ["code", "name", "print_name", "alias", "unit", "group_code", "mrp", "sale_rate", "purchase_rate", "gst_rate", "hsn", "retired"] },
+  stock: { table: "busy_stock", key: ["item_code", "godown_code"], cols: ["item_code", "godown_code", "qty"] },
+  openings: { table: "busy_openings", key: ["fy", "account_code"], cols: ["fy", "account_code", "balance"] },
+};
+const VCH_COLS = ["vch_code", "vch_type", "series", "vch_no", "vch_date", "party_code", "amount", "made_by", "billing", "cancelled"];
+const LINE_COLS = ["line_no", "item_code", "qty", "unit", "rate", "discount_pct", "amount", "tax_amount"];
+const LEDGER_COLS = ["line_no", "account_code", "vch_date", "vch_type", "vch_no", "debit", "credit"];
+const pick = (o: Record<string, unknown>, cols: string[]) => Object.fromEntries(cols.filter((c) => c in o).map((c) => [c, o[c]]));
+const chunks = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
+async function must(p: PromiseLike<{ error: { message: string } | null }>) {
+  const { error } = await p; if (error) throw new Error(error.message);
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ ok: false, why: "post_only" }, 405);
+  let b: Record<string, any>;
+  try { b = await req.json(); } catch { return json({ ok: false, why: "bad_json" }, 400); }
+  const { data: k, error: ke } = await admin.rpc("link_check_key", { p_key: String(b.key || ""), p_pc: b.pc ?? null, p_version: b.version ?? null });
+  if (ke) return json({ ok: false, why: "server", detail: ke.message }, 500);
+  if (!k.ok) return json(k, 403);
+  const client_id: string = k.client_id; const install_id: string = k.install_id;
+
+  // a company id the tool sends must belong to this key's client
+  async function company(id: string) {
+    const { data } = await admin.from("client_busy_companies").select("id, fy").eq("id", id).eq("client_id", client_id).maybeSingle();
+    if (!data) throw new Error("company_not_yours");
+    return data as { id: string; fy: string };
+  }
+
+  try {
+    switch (b.action) {
+      case "hello":
+        return json({ ok: true, client: k.client });
+
+      case "company": {
+        const engine = b.engine === "access" ? "access" : "sqlserver";
+        const row = { client_id, engine, company_code: String(b.code || "").slice(0, 40), company_name: b.name ? String(b.name).slice(0, 120) : null,
+          fy: b.fy ? String(b.fy).slice(0, 9) : null, fy_database: b.fy_database ? String(b.fy_database).slice(0, 80) : null,
+          busy_version_seen: b.busy_version ? String(b.busy_version).slice(0, 40) : null, install_id };
+        if (!row.company_code) return json({ ok: false, why: "code_needed" }, 400);
+        const { data, error } = await admin.from("client_busy_companies").upsert(row, { onConflict: "client_id,engine,company_code" }).select("id").single();
+        if (error) throw new Error(error.message);
+        return json({ ok: true, company_id: data.id });
+      }
+
+      case "start": {
+        const c = await company(b.company_id);
+        const { data, error } = await admin.from("sync_runs").insert({ client_id, install_id, company_id: c.id }).select("id").single();
+        if (error) throw new Error(error.message);
+        return json({ ok: true, run_id: data.id });
+      }
+
+      case "masters": {
+        const c = await company(b.company_id); const m = MASTER[b.table];
+        if (!m) return json({ ok: false, why: "bad_table" }, 400);
+        const rows = (Array.isArray(b.rows) ? b.rows : []).map((r: any) => ({ ...pick(r, m.cols), client_id, company_id: c.id, ...(["busy_accounts", "busy_items", "busy_stock"].includes(m.table) ? { synced_at: new Date().toISOString() } : {}) }));
+        for (const part of chunks(rows, 500)) await must(admin.from(m.table).upsert(part, { onConflict: ["client_id", "company_id", ...m.key].join(",") }));
+        // rows gone from Busy: each entry is an object with the key columns
+        for (const g of (Array.isArray(b.gone) ? b.gone : [])) {
+          let q = admin.from(m.table).delete().eq("client_id", client_id).eq("company_id", c.id);
+          for (const kc of m.key) q = q.eq(kc, g[kc]);
+          await must(q);
+        }
+        return json({ ok: true, rows: rows.length });
+      }
+
+      case "vouchers": {
+        // whole vouchers at a time: header + lines + ledger rows; lines/ledger of these vouchers are replaced
+        const c = await company(b.company_id); const fy = String(b.fy || c.fy || "");
+        if (!fy) return json({ ok: false, why: "fy_needed" }, 400);
+        const vs = Array.isArray(b.vouchers) ? b.vouchers : [];
+        const codes = vs.map((v: any) => Number(v.vch_code)).filter(Number.isFinite);
+        const gone = (Array.isArray(b.gone) ? b.gone : []).map(Number).filter(Number.isFinite);
+        const base = { client_id, company_id: c.id, fy };
+        for (const part of chunks([...codes, ...gone], 400)) {
+          await must(admin.from("busy_voucher_lines").delete().match(base).in("vch_code", part));
+          await must(admin.from("busy_ledger").delete().match(base).in("vch_code", part));
+        }
+        for (const part of chunks(gone, 400)) await must(admin.from("busy_vouchers").delete().match(base).in("vch_code", part));
+        const now = new Date().toISOString();
+        const heads = vs.map((v: any) => ({ ...pick(v, VCH_COLS), ...base, synced_at: now }));
+        const lines = vs.flatMap((v: any) => (v.lines || []).map((l: any) => ({ ...pick(l, LINE_COLS), ...base, vch_code: v.vch_code })));
+        const ledger = vs.flatMap((v: any) => (v.ledger || []).map((l: any) => ({ ...pick(l, LEDGER_COLS), ...base, vch_code: v.vch_code })));
+        for (const part of chunks(heads, 500)) await must(admin.from("busy_vouchers").upsert(part, { onConflict: "client_id,company_id,fy,vch_code" }));
+        for (const part of chunks(lines, 1000)) await must(admin.from("busy_voucher_lines").insert(part));
+        for (const part of chunks(ledger, 1000)) await must(admin.from("busy_ledger").insert(part));
+        return json({ ok: true, vouchers: heads.length, lines: lines.length, ledger: ledger.length, removed: gone.length });
+      }
+
+      case "end": {
+        const c = await company(b.company_id);
+        await must(admin.from("sync_runs").update({ finished_at: new Date().toISOString(), ok: !!b.ok, rows_in: Number(b.rows_in) || 0,
+          error: b.error ? String(b.error).slice(0, 500) : null, details: b.details ?? null }).eq("id", b.run_id).eq("client_id", client_id));
+        if (b.ok) await must(admin.from("client_busy_companies").update({ last_sync: new Date().toISOString() }).eq("id", c.id));
+        await must(admin.from("tool_installs").update({ last_error: b.ok ? null : String(b.error || "failed").slice(0, 500) }).eq("id", install_id));
+        return json({ ok: true });
+      }
+
+      case "error": {
+        await must(admin.from("tool_installs").update({ last_error: String(b.error || "").slice(0, 500) }).eq("id", install_id));
+        return json({ ok: true });
+      }
+    }
+    return json({ ok: false, why: "bad_action" }, 400);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return json({ ok: false, why: msg === "company_not_yours" ? msg : "server", detail: msg }, msg === "company_not_yours" ? 403 : 500);
+  }
+});

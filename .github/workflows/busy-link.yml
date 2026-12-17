@@ -1,0 +1,47 @@
+name: Busy Link (Windows tool)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tool/**", ".github/workflows/busy-link.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: tool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run bundle
+      - name: Make the single exe (Node SEA)
+        shell: pwsh
+        run: |
+          node --experimental-sea-config build/sea-config.json
+          Copy-Item (Get-Command node).Source dist/busy-link.exe
+          npx --yes postject dist/busy-link.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+          ./dist/busy-link.exe --help
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $env:BL_VERSION = (Get-Content package.json | ConvertFrom-Json).version
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source; if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          & $iscc build/busy-link.iss
+          Get-Item dist/BusyLinkSetup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BusyLinkSetup
+          path: tool/dist/BusyLinkSetup.exe
+      - name: Put it on the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view busy-link-latest 2>$null; if ($LASTEXITCODE -ne 0) { gh release create busy-link-latest --title "Busy Link (latest)" --notes "Windows installer for Busy Link" }
+          gh release upload busy-link-latest dist/BusyLinkSetup.exe --clobber

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Busy Link setup</title>
+<style>
+:root{--teal:#0B4A43;--tealSoft:#E7F0ED;--deep:#B85A0C;--ink:#16211F;--muted:#6B7A76;--border:#E4E7E3;--bt:#CBD8D4;--page:#F6F7F5;--red:#A32D2D;--redSoft:#FCEBEB}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Inter,system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:15px}
+header{background:var(--teal);color:#fff;padding:22px 32px}header small{color:#F5B26B;font-weight:800;letter-spacing:.12em;font-size:11px}header h1{margin:4px 0 0;font-size:24px}
+main{max-width:760px;margin:24px auto;padding:0 20px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:10px}.card h2 i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--tealSoft);color:var(--teal);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.done h2 i{background:var(--teal);color:#fff}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+input{height:44px;border:1px solid var(--bt);border-radius:12px;padding:0 14px;font-size:15px;font-family:inherit;outline:none}input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--tealSoft)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;gap:4px;background:#F1F3F0;border-radius:12px;padding:3px}.seg button{flex:1;height:40px;border:none;border-radius:10px;background:none;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}.seg button.on{background:#fff;color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:none;font:inherit;font-weight:700;cursor:pointer}.bp{background:var(--deep);color:#fff}.bo{background:#fff;color:var(--teal);border:1px solid var(--bt)}.btn:disabled{opacity:.6;cursor:default}
+.note{font-size:13px;color:var(--muted);line-height:1.5;margin:0}.ok{background:var(--tealSoft);color:var(--teal);padding:10px 14px;border-radius:12px;font-weight:600}.err{background:var(--redSoft);color:var(--red);padding:10px 14px;border-radius:12px;font-weight:600}
+.co{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer}.co:hover{background:var(--page)}.co.on{border-color:var(--teal);background:var(--tealSoft)}
+.co b{display:block}.co small{color:var(--muted)}
+pre{background:#16211F;color:#D6E4E0;border-radius:12px;padding:12px 14px;font-size:12px;max-height:260px;overflow:auto;margin:0;white-space:pre-wrap}
+.hidden{display:none}
+</style></head>
+<body>
+<header><small>BUSY CLIENT APP</small><h1>Busy Link setup</h1></header>
+<main>
+<section class="card" id="s1"><h2><i>1</i>Connection key</h2>
+  <p class="note">The key comes from whoever sold you the app. One key for this computer.</p>
+  <div style="display:flex;gap:10px"><input id="key" placeholder="BL-XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1;text-transform:uppercase;letter-spacing:1px"><button class="btn bo" id="chk">Check key</button></div>
+  <div id="m1"></div></section>
+
+<section class="card" id="s2"><h2><i>2</i>Where is Busy's data?</h2>
+  <div class="seg" id="eng"><button data-v="sqlserver" class="on">SQL Server</button><button data-v="access">MS Access</button></div>
+  <div id="sqlBox"><div class="row"><label>Server<input id="srv" placeholder="localhost\SQLEXPRESS or localhost,1433"></label><label>SQL user<input id="usr" value="sa"></label></div>
+    <label style="margin-top:12px">SQL password<input id="pwd" type="password" autocomplete="off"></label>
+    <p class="note" style="margin-top:8px">The same server and login Busy itself uses. Busy Link only reads; it never changes anything in Busy.</p></div>
+  <div id="accBox" class="hidden"><label>Busy's DATA folder<input id="fld" placeholder="C:\BusyWin\DATA"></label>
+    <p class="note" style="margin-top:8px">The folder that holds COMP0001, COMP0002 … You can also paste one company's year file, like C:\BusyWin\DATA\COMP0004\db12026.bds.</p></div>
+  <div><button class="btn bo" id="find">Find companies</button></div>
+  <div id="m2"></div><div id="cos" style="display:flex;flex-direction:column;gap:8px"></div></section>
+
+<section class="card" id="s3"><h2><i>3</i>Save and start</h2>
+  <p class="note">Busy Link then runs quietly in the background, starts with Windows and sends changes every 15 minutes. The first copy can take a few minutes.</p>
+  <div style="display:flex;gap:10px"><button class="btn bp" id="save">Save and sync now</button></div>
+  <div id="m3"></div><pre id="log" class="hidden"></pre></section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s); let engine = "sqlserver", pick = null, cos = [];
+const msg = (id, t, ok) => { $(id).innerHTML = t ? `<div class="${ok ? "ok" : "err"}">${t.replace(/</g, "&lt;")}</div>` : ""; };
+const api = async (p, b) => { const r = await fetch(p, { method: b ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: b ? JSON.stringify(b) : undefined }); return r.json(); };
+const conn = () => engine === "access" ? { folder: $("#fld").value.trim() } : { server: $("#srv").value.trim(), user: $("#usr").value.trim(), password: $("#pwd").value };
+document.querySelectorAll("#eng button").forEach((b) => b.onclick = () => { engine = b.dataset.v; document.querySelectorAll("#eng button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#sqlBox").classList.toggle("hidden", engine !== "sqlserver"); $("#accBox").classList.toggle("hidden", engine !== "access"); $("#cos").innerHTML = ""; pick = null; msg("#m2"); });
+$("#chk").onclick = async () => { $("#chk").disabled = true; const r = await api("/api/key", { key: $("#key").value }); $("#chk").disabled = false;
+  msg("#m1", r.ok ? `Key is good. This computer belongs to ${r.client}.` : r.error, r.ok); $("#s1").classList.toggle("done", !!r.ok); };
+$("#find").onclick = async () => { $("#find").disabled = true; msg("#m2", "Looking…", true); const r = await api("/api/companies", { engine, conn: conn() }); $("#find").disabled = false;
+  if (!r.ok) { msg("#m2", r.error); return; } cos = r.companies; msg("#m2", cos.length === 1 ? "Found one company." : `Found ${cos.length} companies. Pick the one to send.`, true);
+  $("#cos").innerHTML = cos.map((c, i) => `<div class="co" data-i="${i}"><span style="flex:1"><b>${c.name.replace(/</g, "&lt;")}</b><small>Company ${c.code} · year ${c.fy}${c.busy_version ? " · Busy " + c.busy_version : ""}</small></span></div>`).join("");
+  document.querySelectorAll(".co").forEach((d) => d.onclick = () => { pick = cos[d.dataset.i]; document.querySelectorAll(".co").forEach((x) => x.classList.toggle("on", x === d)); $("#s2").classList.add("done"); });
+  if (cos.length === 1) document.querySelector(".co").click(); };
+$("#save").onclick = async () => {
+  if (!pick) return msg("#m3", "Pick a company in step 2 first.");
+  $("#save").disabled = true; msg("#m3", "Saving and sending… keep this page open.", true); $("#log").classList.remove("hidden");
+  const t = setInterval(async () => { const l = await api("/api/log"); $("#log").textContent = l.lines.join("\n"); $("#log").scrollTop = 1e9; }, 1500);
+  const r = await api("/api/save", { key: $("#key").value, engine, conn: conn(), company: pick });
+  clearInterval(t); const l = await api("/api/log"); $("#log").textContent = l.lines.join("\n"); $("#save").disabled = false;
+  msg("#m3", r.ok ? `All set. ${r.summary} Busy Link keeps running in the background; you can close this page.` : r.error, r.ok);
+  if (r.ok) $("#s3").classList.add("done");
+};
+(async () => { const s = await api("/api/state"); if (s.key) $("#key").value = s.key; if (s.engine) document.querySelector(`#eng button[data-v="${s.engine}"]`).click();
+  if (s.sql) { $("#srv").value = s.sql.server || ""; $("#usr").value = s.sql.user || "sa"; } if (s.access) $("#fld").value = s.access.folder || s.access.file || "";
+  if (s.company) msg("#m3", `Set up for ${s.company.name} (${s.company.fy}). ${s.status ? (s.status.ok ? "Last sync OK at " + new Date(s.status.at).toLocaleString() : "Last sync failed: " + s.status.error) : ""}`, !s.status || s.status.ok); })();
+</script>
+</body></html>
