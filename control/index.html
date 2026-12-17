@@ -83,6 +83,7 @@ main.cock{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px;min-hei
 .grow{flex:1}
 .btn{height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:700;border:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .1s;white-space:nowrap}
 .btn:active{transform:scale(.98)}
+a.btn{text-decoration:none}
 .bp{background:var(--deep);color:#fff}.bp:hover{background:var(--deepD)}
 .bt{background:var(--teal);color:#fff}.bt:hover{background:var(--tealD)}
 .bo{background:#fff;color:var(--teal);border:1px solid var(--borderTeal)}.bo:hover{background:var(--page)}
@@ -255,8 +256,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
 
 // ---------- version + what's new (add a line here with every change) ----------
-const VERSION = "1.4";
+const VERSION = "1.5";
 const NOTES = [
+  { v: "1.5", d: "18 Dec 2026", t: ["Busy link: make or cancel a connection key per office computer, download link for the Windows tool, the shop's Busy companies with counts, and the last syncs."] },
   { v: "1.4", d: "18 Dec 2026", t: ["Works on a phone browser: tabs at the bottom, client list first and the client opens full screen with a back button, pop-ups slide up from the bottom, tables become simple lists."] },
   { v: "1.3", d: "18 Dec 2026", t: ["New look: client list on the left, one client as six tiles on the right, nothing on the page scrolls.", "Today strip: trials ending, owner PIN requests, shops offline, renewals due, money this month.", "Edit client and owner details. Changing the owner's mobile makes a new starting PIN.", "Record payments: the trial ends, the plan starts, and the renewal date moves on by itself.", "People and phones for each client: new starting PIN, sign out a phone, turn a person off.", "Busy link and Writing into Busy tiles, Money and Log pages, version number, What's new and Refresh.", "A trial now ends by itself on its end date: the shop's phones stop showing data."] },
   { v: "1.2", d: "18 Dec 2026", t: ["Sign in with email and password in place of the email link."] },
@@ -534,7 +536,7 @@ function drawList() {
 }
 const ACT = { client_added: "Client added", client_saved: "Details saved", client_updated: "Details saved", packs_set: "Packs changed", owner_starting_pin: "Starting PIN made", starting_pin: "Starting PIN made",
   writing_on: "Writing into Busy on", writing_off: "Writing into Busy off", payment: "Payment recorded", payment_cancelled: "Payment struck out", plan_saved: "Plan saved", plan_retired: "Plan retired",
-  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out" };
+  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out", tool_key_made: "Connection key made", tool_key_cancelled: "Connection key cancelled" };
 function actDetail(a) { const x = a.details || {};
   if (a.action === "payment") return `${rs(x.amount)} · ${x.months} month${x.months > 1 ? "s" : ""}`;
   if (a.action === "payment_cancelled") return rs(x.amount);
@@ -576,11 +578,11 @@ function drawCock() {
       ${o.pin_asked ? `<div class="chip k-org" style="align-self:flex-start">Asked for a new PIN ${ago(o.pin_asked)}</div>` : ""}` : `<div class="note">No owner on this client.</div>`}
     <div>${kv("Staff", c.staff ? `${c.staff} active` : "None added")}${kv("Phones signed in", c.phones)}</div><div class="grow"></div>
     ${o ? `<button class="btn ${o.pin_asked ? "bp" : "bo"} self" id="tPin">${o.pin_asked ? "Give owner a new PIN" : "New starting PIN for owner"}</button>` : ""}</section>
-  <section class="tile panel"><div class="th"><span class="tt">Busy link</span></div>
+  <section class="tile panel"><div class="th"><span class="tt">Busy link</span><button class="tl" id="tLink">${c.tools.length ? "Manage" : "Set up"}</button></div>
     <div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${link.dot}"></span><span style="font-size:18px;font-weight:700">${link.t}</span></div>
     <div>${kv("Busy company", comp ? `${esc(comp.code)} · ${comp.engine === "access" ? "MS Access" : "SQL Server"}` : "—")}${kv("Windows tool", tool ? `${esc(tool.pc || "PC")} · ${ago(tool.last_seen)}` : "Not installed")}
     ${kv("Last sync", c.last_sync ? when(c.last_sync) : "—")}${kv("Busy version", comp?.version ? esc(comp.version) : "—")}</div>
-    <div class="grow"></div><div class="note">${c.last_sync ? "Fills in from the Windows tool on their Busy computer." : "Fills in once our Windows tool is installed on their Busy computer (tool coming soon)."}</div></section>
+    <div class="grow"></div>${c.tools.length ? `<div class="note">Busy Link on their Busy computer sends changes every 15 minutes.</div>` : `<button class="btn bp self" id="tKey">Make connection key</button>`}</section>
   <section class="tile panel"><div class="th"><span class="tt">Writing into Busy</span><button class="tl" id="tWrite">${w.on ? "Change" : "Set up"}</button></div>
     <div style="display:flex;align-items:center;gap:10px"><span class="chip ${w.paused ? "k-org" : w.on ? "k-good" : "k-grey"}" style="font-size:13px">${w.paused ? "Paused" : w.on ? "On" : "Off"}</span><span style="font-size:14px;color:var(--muted)">${w.consent ? `Consent signed ${dayS(w.consent)}${w.consent_by ? " by " + esc(w.consent_by) : ""}` : "No consent on file"}</span></div>
     <div>${kv("Voucher series", series ? esc(series) : "Not chosen")}${kv("Waiting to write", c.writes.waiting)}${kv("Failed", c.writes.failed)}${kv("Paused because", w.paused ? esc(w.paused) : "—")}</div></section>
@@ -592,6 +594,7 @@ function drawCock() {
   $("#tPay").onclick = () => payModal(c); $("#tPays").onclick = () => paymentsModal(c);
   $("#tPacks").onclick = () => packsModal(c); $("#tPeople").onclick = () => peopleModal(c);
   if ($("#tPin")) $("#tPin").onclick = () => newPin(o.id, c);
+  $("#tLink").onclick = () => linkModal(c); if ($("#tKey")) $("#tKey").onclick = () => makeKey(c);
   $("#tWrite").onclick = () => writingModal(c); $("#tLog").onclick = () => clientLog(c);
   $$("[data-m]").forEach((b) => b.onclick = () => { closePops(); ({ pay: () => payModal(c), pays: () => paymentsModal(c), people: () => peopleModal(c), packs: () => packsModal(c), log: () => clientLog(c),
     copy: async () => { const t = [c.name, c.city, c.gstin && "GSTIN " + c.gstin, c.address, o && `Owner ${o.name} ${mob(o.mobile)}`, `Plan ${c.plan || "—"}`].filter(Boolean).join("\n");
@@ -734,6 +737,52 @@ async function peopleModal(c) {
     $$("[data-so]", b).forEach((x) => x.onclick = async () => { x.disabled = true; const rr = await rpc("ctl_sign_out", { p_user: x.dataset.so, p_session: x.dataset.sid }); if (rr.err) return m.msg(rr.err); toast("Phone signed out"); draw(); load(true); });
     $$("[data-act]", b).forEach((x) => x.onclick = async () => { x.disabled = true; const rr = await rpc("ctl_user_active", { p_user: x.dataset.act, p_on: x.dataset.on === "true" }); if (rr.err) return m.msg(rr.err); toast(x.dataset.on === "true" ? "Turned on" : "Turned off, and signed out"); draw(); load(true); });
   };
+  draw();
+}
+
+// ---------- Busy link (Windows tool) ----------
+const DOWNLOAD = "https://tpqpjkmooffmtwktvopn.supabase.co/storage/v1/object/public/downloads/BusyLinkSetup.exe";
+const VT = { 2: "Purchase", 3: "Sales return", 9: "Sales", 12: "Sales order", 14: "Receipt", 15: "Contra", 16: "Journal", 17: "Debit note", 18: "Credit note", 19: "Payment", 26: "Quotation" };
+function makeKey(c, after) {
+  const m = modal({ title: "Make a connection key", sub: `${c.name} · one key for each office computer that runs Busy`, w: 560,
+    body: `<label class="fld">Which computer (so you can tell them apart)<input class="inp" id="kPc" placeholder="Accounts PC"></label>
+      <p class="note" style="margin:0">The key is shown once. Give it to the shop with the download link; they paste it in Busy Link's setup.</p>`,
+    foot: `<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Make key</button>` });
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const r = await rpc("ctl_make_tool_key", { p_client: c.id, p_pc: m.q("#kPc").value }); if (r.err) return m.msg(r.err);
+    m.close(); load(true); after?.();
+    const txt = `Busy Link for ${c.name}\n1. Download and install: ${DOWNLOAD}\n2. In the setup page, paste this connection key: ${r.data.key}\n3. Choose SQL Server or MS Access, find your company, press Save and sync now.`;
+    const k = modal({ title: "Connection key", sub: `${c.name}${m.q("#kPc").value ? " · " + m.q("#kPc").value : ""} · shown only now`, w: 560,
+      body: `<div class="pinbig" style="font-size:24px;letter-spacing:2px;user-select:all">${esc(r.data.key)}</div>
+        <div class="minfo">Download for Windows: <a href="${DOWNLOAD}" style="color:inherit">BusyLinkSetup.exe</a></div>
+        <p class="note" style="margin:0">If the key is lost, cancel it and make a new one.</p>`,
+      foot: `<button class="btn bo" id="kc">${ic("copy", 16)}Copy key and steps</button>${c.owner?.mobile ? `<a class="btn bo" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.owner.mobile)}?text=${encodeURIComponent(txt.replace(/\\n/g, "\n"))}">Send to owner</a>` : ""}<button class="btn bt" data-cancel>Done</button>` });
+    k.q("#kc").onclick = async () => { try { await navigator.clipboard.writeText(txt.replace(/\\n/g, "\n")); toast("Key and steps copied"); } catch { toast("Copy didn't work on this browser"); } };
+  });
+}
+async function linkModal(c) {
+  const m = modal({ title: "Busy link", sub: c.name, w: 820, body: `<div class="note">Loading…</div>`,
+    foot: `<a class="btn bo" href="${DOWNLOAD}">Download Busy Link</a><button class="btn bp" id="nk">Make connection key</button><button class="btn bo" data-cancel>Close</button>` });
+  m.q("#nk").onclick = () => makeKey(c, draw);
+  async function draw() {
+    const r = await rpc("ctl_busy_link", { p_client: c.id }); if (r.err) return m.msg(r.err);
+    const d = r.data; const b = $(".dlg-b", m.ov);
+    b.innerHTML = `<div class="tt">Computers</div>${d.installs.length ? `<table class="table stack"><thead><tr><th>Computer</th><th>Key made</th><th>Last seen</th><th>Tool</th><th></th></tr></thead><tbody>${d.installs.map((t) => `<tr class="${t.cancelled ? "x" : ""}">
+        <td><b>${esc(t.pc || "Not used yet")}</b>${t.error && !t.cancelled ? `<div class="note" style="color:var(--red)">${esc(t.error)}</div>` : ""}</td><td>${day(t.made)}${t.made_by ? ` · ${esc(t.made_by)}` : ""}</td>
+        <td>${t.last_seen ? ago(t.last_seen) : "Never"}</td><td>${t.version ? "v" + esc(t.version) : "—"}</td>
+        <td class="act" style="text-align:right">${t.cancelled ? `<span class="note">Cancelled</span>` : `<button class="tl" style="color:var(--red)" data-cx="${t.id}">Cancel key</button>`}</td></tr>`).join("")}</tbody></table>`
+        : `<div class="note">No key yet. Make one, then install Busy Link on the shop's Busy computer.</div>`}
+      <div class="tt" style="margin-top:8px">Busy companies</div>${d.companies.length ? d.companies.map((x) => `<div class="arow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(x.name || "Company " + x.code)}</b>
+        <div class="note">Company ${esc(x.code)} · ${x.engine === "access" ? "MS Access" : "SQL Server"} · year ${esc(x.fy || "—")}${x.version ? " · Busy " + esc(x.version) : ""}</div></span>
+        <span class="note" style="text-align:right">${x.accounts} accounts · ${x.items} items · ${x.vouchers} vouchers<br>synced ${x.last_sync ? ago(x.last_sync) : "never"}</span></div>`).join("") : `<div class="note">Shows up after the first sync.</div>`}
+      <div class="tt" style="margin-top:8px">Recent syncs</div>${d.runs.length ? `<table class="table stack"><thead><tr><th>Started</th><th>Result</th><th>Changes sent</th><th>Took</th></tr></thead><tbody>${d.runs.map((x) => `<tr>
+        <td>${when(x.started_at)}</td><td>${x.finished_at ? (x.ok ? `<span class="chip k-good">OK</span>` : `<span class="chip k-red">Failed</span> <span class="note">${esc(x.error || "")}</span>`) : `<span class="chip k-org">Running</span>`}</td>
+        <td>${x.rows_in ?? "—"}</td><td>${x.details?.seconds != null ? x.details.seconds + " s" : "—"}</td></tr>`).join("")}</tbody></table>` : `<div class="note">None yet.</div>`}<div class="mmsg"></div>`;
+    $$("[data-cx]", b).forEach((x) => x.onclick = () => {
+      const k = modal({ title: "Cancel this key?", sub: "That computer stops sending at once. Make a new key to start again.", w: 460, foot: `<button class="btn bo" data-cancel>Keep it</button><button class="btn bd" id="ok">Cancel key</button>` });
+      k.q("#ok").onclick = () => k.busy(k.q("#ok"), async () => { const rr = await rpc("ctl_cancel_tool", { p_install: x.dataset.cx }); if (rr.err) return k.msg(rr.err); k.close(); toast("Key cancelled"); draw(); load(true); });
+    });
+  }
   draw();
 }
 
