@@ -91,3 +91,45 @@ A paid MOBILE-ONLY app for other Busy users (owners, admins, staff) to run their
 |---|---|---|
 | First planning chat | 17 Dec 2026 | Packs, route B, data design, look and rulebook, sign-in rules. |
 | Build chat | 17–18 Dec 2026 | Foundation, sign-in, control panel v1.0–1.5, Busy Link Windows tool, app screens for customers, follow-ups and quotations (overnight, unattended). |
+
+## 9. Packs — checked against the jcm-hq code on 17 Dec 2026
+| Pack | Pages / features in HQ today | State at JCM |
+|---|---|---|
+| Base | Sign-in with PIN, Manage Users with page rights, Dashboard, Customer Card, Stock with groups per person, Task Board + History, bell, phone pop-ups, app lock, Sync status, version notes | Live |
+| Collections | Today's Follow-ups, Payment Follow-up, Follow-up Remarks, Paid check, Query hold, group owners, daily staff list + evening summary | Live |
+| WhatsApp (Meta) | Own number link, Inbox, Templates, Log, Outbox, automatic transaction messages, reminders with QR, scheduled lists, Autobot, invoice alerts | Live (Autobot in staff mode) |
+| Customer portal | OTP sign-in, Invoices, Ledger, PDFs | Live |
+| Sales on phone (WRITES) | Create Quotation, Create Sales Order into Busy, range wizard, Scan a list, From WhatsApp, past prices, Busy synced / Pending, office sheet, office printer, Catalogue ↔ Busy, Price Enquiry | Live (Price Enquiry on test) |
+| Warehouse and dispatch | Orders, Pending Material, Wait List, Order Log, Warehouse & Devices, TV board | Live |
+| Owner control | Red Alerts + Explanations, Purchase Summary, Sales Register, Cash Drawer, Control Centre | Live |
+| Accounts and GST | GSTR-2A, Vendor Payments, Email Purchases, Purchase Photo (WRITES), Scheme Reconciliation, brand cash discount | Mixed |
+| DMS management | Scheme-ledger billing, real customer in billing details, ledger-only rules | Live at JCM, JCM-only today |
+| Nexus assistant | Chat in Hindi / Hinglish / English, look-ups, actions after confirm | Live |
+| Leads | Project Leads, Field Leads, Architects, Electricians | Live |
+| Stock tools | Items Management, Reorder Planning, Price Update | Test Mode |
+
+Not ready to offer: Customer Care, invoicing into Busy, Sales Return page, Payments page.
+
+## 10. What the code read found (17 Dec 2026)
+- Size: about 128 screen files, 126 server files, 45 database set-up files and 30 timed Busy jobs.
+- JCM-only values in the code, which must become per-customer settings:
+
+| What | Places | Files |
+|---|---|---|
+| JCM name and addresses | 168 | 82 |
+| Signify scheme | 106 | 21 |
+| Nexus / Silver / Cash codes | 99 | 23 |
+| Freeganj godown | 43 | 19 |
+| Busy database names | 34 | 23 |
+| Bank / UPI / GSTIN | 14 | 9 |
+| DND / Family groups | 9 | 5 |
+| Series codes | 8 | 5 |
+
+- Other findings:
+  - No "which customer" column anywhere.
+  - All Busy scripts are for SQL Server only.
+  - Dues need a 31 March balance, read from Busy Folio1.
+  - The WhatsApp templates are JCM's.
+  - AI costs money per use.
+
+Claude's view (told 17 Dec): writing into Busy at a client's shop is the biggest risk; the in-depth session at JCM must cover every Busy version the clients run.
