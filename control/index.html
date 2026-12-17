@@ -55,20 +55,46 @@ let S = { data: null, sel: null, view: "clients", err: null };
 
 async function start() {
   const { data } = await sb.auth.getSession();
+  if (recovering) return data.session ? showSetPassword() : undefined;
   if (!data.session) return showLogin();
   await load();
 }
-function showLogin(msg) {
+function showLogin(msg, ok) {
   $("#app").innerHTML = `<div class="login"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">CONTROL PANEL</div>
-  <h1 style="margin:6px 0 4px;font-size:22px;font-weight:900">Sign in</h1><p class="muted" style="margin:0">We email you a sign-in link. Only control staff can get in.</p>
-  <label class="f"><span>Email</span><input id="em" type="email" autocomplete="email"></label>
-  <button class="btn teal" id="go" style="margin-top:16px;width:100%">Email me a sign-in link</button>
-  ${msg ? `<div class="err" style="background:var(--tealSoft);color:var(--teal)">${esc(msg)}</div>` : ""}</div>`;
-  $("#go").onclick = async () => {
-    const email = $("#em").value.trim(); if (!email) return;
+  <h1 style="margin:6px 0 4px;font-size:22px;font-weight:900">Sign in</h1><p class="muted" style="margin:0">Only control staff can get in.</p>
+  <label class="f"><span>Email</span><input id="em" type="email" autocomplete="username"></label>
+  <label class="f"><span>Password</span><input id="pw" type="password" autocomplete="current-password"></label>
+  <button class="btn teal" id="go" style="margin-top:16px;width:100%">Sign in</button>
+  <button class="lnk" id="set" style="margin-top:14px">First time, or forgot password? Email me a link to set it</button>
+  ${msg ? `<div class="err" ${ok ? 'style="background:var(--tealSoft);color:var(--teal)"' : ""}>${esc(msg)}</div>` : ""}</div>`;
+  const go = async () => {
+    const email = $("#em").value.trim(), password = $("#pw").value; if (!email || !password) return;
     $("#go").disabled = true;
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin } });
-    showLogin(error ? "Could not send the email: " + error.message : "Check your inbox and open the link on this computer.");
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return showLogin(error.message === "Invalid login credentials" ? "Email or password is wrong. If you have never set a password, use the link below." : error.message);
+    load();
+  };
+  $("#go").onclick = go; $("#pw").onkeydown = (e) => { if (e.key === "Enter") go(); };
+  $("#set").onclick = async () => {
+    const email = $("#em").value.trim(); if (!email) return showLogin("Type your email first, then press the link.");
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+    showLogin(error ? (/rate limit/i.test(error.message) ? "Too many emails in the last hour. Please try again a little later." : "Could not send the email: " + error.message)
+                    : "Email sent. Open the link in this browser, then set your password.", !error);
+  };
+}
+function showSetPassword(msg) {
+  $("#app").innerHTML = `<div class="login"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--deep)">CONTROL PANEL</div>
+  <h1 style="margin:6px 0 4px;font-size:22px;font-weight:900">Set your password</h1><p class="muted" style="margin:0">At least 10 characters. You'll use it with your email from now on.</p>
+  <label class="f"><span>New password</span><input id="p1" type="password" autocomplete="new-password"></label>
+  <label class="f"><span>Type it again</span><input id="p2" type="password" autocomplete="new-password"></label>
+  <button class="btn teal" id="sv" style="margin-top:16px;width:100%">Save password and open</button>${msg ? `<div class="err">${esc(msg)}</div>` : ""}</div>`;
+  $("#sv").onclick = async () => {
+    const a = $("#p1").value, b = $("#p2").value;
+    if (a.length < 10) return showSetPassword("Use at least 10 characters.");
+    if (a !== b) return showSetPassword("The two passwords don't match.");
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) return showSetPassword(error.message);
+    load();
   };
 }
 async function load() {
@@ -196,7 +222,11 @@ async function loadLog() {
   const { data } = await sb.rpc("ctl_log_list", { p_limit: 100 });
   $("#logbox").innerHTML = `<div class="ch"><h2>Log</h2></div><div class="log"><table>${(data || []).map((l) => `<tr><td style="white-space:nowrap">${new Date(l.at).toLocaleString("en-IN")}</td><td>${esc(l.by_name || "")}</td><td>${esc(l.client || "")}</td><td><b>${esc(l.action)}</b></td></tr>`).join("") || `<tr><td class="empty">Nothing yet.</td></tr>`}</table></div>`;
 }
-sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !S.data) load(); });
+let recovering = /type=recovery/.test(location.hash);
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === "PASSWORD_RECOVERY") { recovering = true; showSetPassword(); return; }
+  if (ev === "SIGNED_IN" && !S.data && !recovering) load();
+});
 start();
 </script>
 </body>
