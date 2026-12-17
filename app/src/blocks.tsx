@@ -1,6 +1,7 @@
 // Shared blocks from the rulebook: teal header, shop-work tile, white card, list row, chip.
 import React from "react";
-import { Pressable, Text, View, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { useBarSpace } from "./nav";
 import { c, font, type Lang } from "./theme";
 
 export function Header({ label, title, sub, lang, right, children }: { label: string; title: string; sub?: string; lang: Lang; right?: React.ReactNode; children?: React.ReactNode }) {
@@ -43,15 +44,19 @@ export function CardHead({ title, right, lang, onRight }: { title: string; right
 }
 export function Chip({ text, tone, lang }: { text: string; tone: "warn" | "orange" | "teal" | "grey"; lang: Lang }) {
   const m = { warn: [c.warn, c.warnSoft], orange: ["#8A4708", c.orangeSoft], teal: [c.teal, c.tealSoft], grey: ["#4F5C58", c.hairline] }[tone];
-  return <Text style={{ fontSize: 11, color: m[0], backgroundColor: m[1], paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: "hidden", fontFamily: font(lang, 800) }}>{text}</Text>;
+  return <View style={{ backgroundColor: m[1], paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><Text style={{ fontSize: 11, lineHeight: 15, color: m[0], fontFamily: font(lang, 800) }}>{text}</Text></View>;
 }
-export function Row({ title, sub, right, left, onPress, lang }: { title: string; sub?: string; right?: React.ReactNode; left?: React.ReactNode; onPress?: () => void; lang: Lang }) {
+export function Row({ title, sub, right, left, tag, onPress, lang }: { title: string; sub?: string; right?: React.ReactNode; left?: React.ReactNode; tag?: React.ReactNode; onPress?: () => void; lang: Lang }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.hairline, backgroundColor: pressed ? c.page : c.white })}>
       {left}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{title}</Text>
-        {sub ? <Text style={{ fontSize: 12, color: c.muted, marginTop: 1, fontFamily: font(lang) }}>{sub}</Text> : null}
+        <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{title}</Text>
+        {tag ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+            {tag}{sub ? <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{sub}</Text> : null}
+          </View>
+        ) : sub ? <Text style={{ fontSize: 12, color: c.muted, marginTop: 1, fontFamily: font(lang) }}>{sub}</Text> : null}
       </View>
       {right}
     </Pressable>
@@ -63,8 +68,14 @@ export function SectionTitle({ text, lang }: { text: string; lang: Lang }) {
 export function Avatar({ name, tone = "orange" }: { name: string; tone?: "orange" | "teal" }) {
   const i = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <View style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: tone === "orange" ? c.deepOrange : c.teal, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: tone === "orange" ? c.deepOrange : c.teal, alignItems: "center", justifyContent: "center" }}>
       <Text style={{ color: c.white, fontSize: 13, fontFamily: font("en", 800) }}>{i}</Text>
     </View>
   );
+}
+
+// A scrolling page that always leaves room for the floating bar and the phone's own buttons.
+export function PageScroll({ children, contentStyle, ...rest }: React.ComponentProps<typeof ScrollView> & { contentStyle?: ViewStyle }) {
+  const pb = useBarSpace();
+  return <ScrollView {...rest} contentContainerStyle={[{ paddingBottom: pb }, contentStyle]}>{children}</ScrollView>;
 }

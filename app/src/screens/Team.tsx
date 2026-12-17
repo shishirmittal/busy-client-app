@@ -1,8 +1,8 @@
 // More · O Team and packs · P Add a user · person sheet (packs, new PIN, switch off). Owner only.
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
-import { Avatar, Card, CardHead, Chip, Header, Row } from "../blocks";
+import { Avatar, Card, CardHead, Chip, Header, Row, PageScroll } from "../blocks";
 import { IconBack, IconChevron, IconLock, IconTeam } from "../icons";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
@@ -92,7 +92,7 @@ export function TeamFlow({ lang, onBack }: { lang: Lang; onBack: () => void }) {
     setV({ k: "pin", name: u.name, pin: data.starting_pin });
   }
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.page }} contentContainerStyle={{ paddingBottom: 110 }}>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
       <BackHeader label={`${s.more.toUpperCase()} · ${s.team.toUpperCase()}`} title={s.yourPlan} onBack={onBack} lang={lang} />
       <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, flexDirection: "row", gap: 8, marginTop: -6 }}>
         {[[String(ov.packs.length), s.packsInPlan], [`${active} / ${ov.plan?.user_limit ?? "—"}`, s.users], [fmtDate(ov.plan?.renews_on ?? null), s.renews]].map(([a, b]) => (
@@ -126,7 +126,7 @@ export function TeamFlow({ lang, onBack }: { lang: Lang; onBack: () => void }) {
             right={u.pin_asked ? <Chip text={s.pinAsked} tone="orange" lang={lang} /> : u.role === "staff" ? <IconChevron color={c.muted} size={18} /> : undefined} />
         ))}
       </Card>
-    </ScrollView>
+    </PageScroll>
   );
 }
 
@@ -153,7 +153,7 @@ function AddUser({ ov, lang, onBack, onAdded }: { ov: Overview; lang: Lang; onBa
   const box = (on: boolean) => ({ height: 48, borderRadius: 12, borderWidth: on ? 1.5 : 1, borderColor: on ? c.teal : c.borderTeal, backgroundColor: c.white, paddingHorizontal: 14, fontSize: 15, color: c.ink, fontFamily: font(lang, 700), outlineWidth: 0 });
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: c.page }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 110 }}>
+      <PageScroll keyboardShouldPersistTaps="handled">
         <BackHeader label={`${s.teamTitle.toUpperCase()} · NEW`} title={s.addUserTitle} sub={s.addUserHelp} onBack={onBack} lang={lang} />
         <View style={{ padding: 16 }}>
           <Text style={{ fontSize: 13, color: c.ink, marginBottom: 6, fontFamily: font(lang, 700) }}>{s.name}</Text>
@@ -172,7 +172,7 @@ function AddUser({ ov, lang, onBack, onAdded }: { ov: Overview; lang: Lang; onBa
           <ErrorLine text={err} lang={lang} />
           <MainButton text={s.addBtn(first)} onPress={add} lang={lang} busy={busy} style={{ marginTop: 18 }} />
         </View>
-      </ScrollView>
+      </PageScroll>
     </KeyboardAvoidingView>
   );
 }
@@ -198,7 +198,7 @@ function Person({ u, ov, lang, onBack, onPin }: { u: User; ov: Overview; lang: L
     if (error) setErr(s.network); else onBack();
   }
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.page }} contentContainerStyle={{ paddingBottom: 110 }}>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
       <BackHeader label={s.teamTitle.toUpperCase()} title={u.name} sub={u.mobile} onBack={onBack} lang={lang} />
       <Card>
         <CardHead title={s.packsFor(u.name.split(" ")[0])} lang={lang} />
@@ -215,19 +215,19 @@ function Person({ u, ov, lang, onBack, onPin }: { u: User; ov: Overview; lang: L
         <Row lang={lang} title={s.giveNewPin} onPress={newPin} left={<IconLock color={c.teal} size={20} />} />
         <Row lang={lang} title={u.active ? s.switchOff : s.switchOn} onPress={toggle} left={<IconTeam color={u.active ? c.warn : c.teal} size={20} />} />
       </Card>
-    </ScrollView>
+    </PageScroll>
   );
 }
 
 export function MoreMenu({ isOwner, lang, onTeam, onLock }: { isOwner: boolean; lang: Lang; onTeam: () => void; onLock: () => void }) {
   const s = t(lang);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.page }} contentContainerStyle={{ paddingBottom: 110 }}>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
       <Header label={s.more.toUpperCase()} title={s.more} lang={lang} />
       <Card>
         {isOwner ? <Row lang={lang} title={s.team} onPress={onTeam} left={<IconTeam color={c.teal} size={20} />} right={<IconChevron color={c.muted} size={18} />} /> : null}
         <Row lang={lang} title={s.lockApp} onPress={onLock} left={<IconLock color={c.teal} size={20} />} />
       </Card>
-    </ScrollView>
+    </PageScroll>
   );
 }

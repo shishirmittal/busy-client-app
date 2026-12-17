@@ -5,7 +5,7 @@ import { c, font, type Lang } from "./theme";
 export function LangButton({ lang, onToggle }: { lang: Lang; onToggle: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={lang === "en" ? "Switch to Hindi" : "Switch to English"} onPress={onToggle}
-      style={{ height: 32, minWidth: 40, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}>
+      style={{ width: 40, height: 40, borderRadius: 999, borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}>
       <Text style={{ color: c.white, fontSize: 13, fontFamily: font(lang === "en" ? "hi" : "en", 700) }}>{lang === "en" ? "हि" : "EN"}</Text>
     </Pressable>
   );

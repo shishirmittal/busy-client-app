@@ -1,7 +1,7 @@
 // J · Owner home and K · Staff home (rulebook). Figures are samples until Busy is linked.
 import React from "react";
-import { ScrollView, Text, View } from "react-native";
-import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile } from "../blocks";
+import { Text, View } from "react-native";
+import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile, PageScroll } from "../blocks";
 import { IconBox, IconCheck, IconDoc, IconPhone, IconSend } from "../icons";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
@@ -15,12 +15,12 @@ function SampleBar({ lang }: { lang: Lang }) {
 export function OwnerHome({ shop, name, lang, onLang }: { shop: string; name: string; lang: Lang; onLang: () => void }) {
   const s = t(lang);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.page }} contentContainerStyle={{ paddingBottom: 110 }}>
-      <Header label={s.owner.toUpperCase()} title={shop} lang={lang} right={<View style={{ flexDirection: "row", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
+      <Header label={s.owner.toUpperCase()} title={shop} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
         <Text style={{ marginTop: 18, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.salesToday}</Text>
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 4 }}>
           <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>₹1,84,250</Text>
-          <Text style={{ fontSize: 12, color: c.white, borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, fontFamily: font("en", 800) }}>▲ 12%</Text>
+          <View style={{ borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6 }}><Text style={{ fontSize: 12, lineHeight: 16, color: c.white, fontFamily: font("en", 800) }}>▲ 12%</Text></View>
         </View>
         <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 6, fontFamily: font(lang) }}>{s.vsLast}</Text>
         <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: "62%", height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
@@ -51,11 +51,11 @@ export function OwnerHome({ shop, name, lang, onLang }: { shop: string; name: st
       </View>
       <Card>
         <CardHead title={s.needsEye} right={s.seeAll} lang={lang} />
-        <Row lang={lang} left={<Chip text={s.rate0} tone="warn" lang={lang} />} title="INV/2627/4512" sub="Ravi · 4:12 PM" right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>₹12,400</Text>} />
-        <Row lang={lang} left={<Chip text={s.deleted} tone="warn" lang={lang} />} title="Receipt · Verma Traders" sub="Amit · 2:40 PM" right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>₹18,000</Text>} />
-        <Row lang={lang} left={<Chip text={s.belowCost} tone="orange" lang={lang} />} title="INV/2627/4498" sub="Ravi · 11:05 AM" right={<Text style={{ fontFamily: font("en", 800), color: c.warn }}>−₹1,860</Text>} />
+        <Row lang={lang} tag={<Chip text={s.rate0} tone="warn" lang={lang} />} title="INV/2627/4512" sub="Ravi · 4:12 PM" right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>₹12,400</Text>} />
+        <Row lang={lang} tag={<Chip text={s.deleted} tone="warn" lang={lang} />} title="Receipt · Verma Traders" sub="Amit · 2:40 PM" right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>₹18,000</Text>} />
+        <Row lang={lang} tag={<Chip text={s.belowCost} tone="orange" lang={lang} />} title="INV/2627/4498" sub="Ravi · 11:05 AM" right={<Text style={{ fontFamily: font("en", 800), color: c.warn }}>−₹1,860</Text>} />
       </Card>
-    </ScrollView>
+    </PageScroll>
   );
 }
 
@@ -67,8 +67,8 @@ export function StaffHome({ shop, name, lang, onLang }: { shop: string; name: st
       <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center" }}><IconPhone size={18} /></View></View>} />
   );
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.page }} contentContainerStyle={{ paddingBottom: 110 }}>
-      <Header label={`${s.staff.toUpperCase()} · ${shop.toUpperCase()}`} title={name} lang={lang} right={<View style={{ flexDirection: "row", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
+      <Header label={`${s.staff.toUpperCase()} · ${shop.toUpperCase()}`} title={name} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
         <Text style={{ marginTop: 18, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.yourCalls}</Text>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 4 }}>
           <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>7</Text>
@@ -89,7 +89,7 @@ export function StaffHome({ shop, name, lang, onLang }: { shop: string; name: st
         {call("Gupta Electricals", "Retail · promised today", "₹46,750", "44 days")}
         {call("Shree Ram Hardware", "Neemuch route", "₹31,900", "41 days")}
       </Card>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

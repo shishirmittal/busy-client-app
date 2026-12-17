@@ -52,7 +52,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.teal }} edges={["top"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.teal }} edges={sc.k === "home" ? ["top"] : ["top", "bottom"]}>
         <StatusBar style="light" />
         {body}
       </SafeAreaView>
