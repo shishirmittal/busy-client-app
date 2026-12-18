@@ -256,8 +256,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
 
 // ---------- version + what's new (add a line here with every change) ----------
-const VERSION = "1.6";
+const VERSION = "1.7";
 const NOTES = [
+  { v: "1.7", d: "19 Dec 2026", t: ["Pack requests: when a shop presses \"Request this pack\" in Busy Link, it shows in the Today strip. Open it to see who asked, then mark it Done or Decline."] },
   { v: "1.6", d: "18 Dec 2026", t: ["A shop whose last Busy sync failed now shows a red \"Sync failed\" tag in the client list and in the Today strip, like shops that are offline for 3 hours."] },
   { v: "1.5", d: "18 Dec 2026", t: ["Busy link: make or cancel a connection key per office computer, download link for the Windows tool, the shop's Busy companies with counts, and the last syncs."] },
   { v: "1.4", d: "18 Dec 2026", t: ["Works on a phone browser: tabs at the bottom, client list first and the client opens full screen with a back button, pop-ups slide up from the bottom, tables become simple lists."] },
@@ -440,7 +441,8 @@ function showSetPassword(msg) {
 // ---------- load ----------
 async function load(quiet) {
   const btn = $("#rf"); btn?.classList.add("spin");
-  const { data, error } = await sb.rpc("ctl_overview");
+  const [{ data, error }, reqs] = await Promise.all([sb.rpc("ctl_overview"), sb.rpc("ctl_pack_requests")]);
+  S.reqs = reqs.error ? [] : reqs.data || [];
   btn?.classList.remove("spin");
   if (error) {
     if (error.code === "42501") { $("#app").innerHTML = `<div class="login panel"><h1>Not control staff</h1><p class="note">This email is not on the control-staff list.</p><button class="btn bo" id="so">Sign out</button></div>`; $("#so").onclick = signOut; return; }
@@ -501,17 +503,38 @@ function todayChips() {
   if (pins.length) out.push(`<button class="tchip" data-tchip="pin" data-id="${pins[0].id}"><i style="background:var(--onTeal)"></i>${pins.length} owner PIN request${pins.length > 1 ? "s" : ""}</button>`);
   if (off.length) out.push(`<button class="tchip" data-tchip="client" data-id="${off[0].id}"><i style="background:#F09595"></i>${off.length} shop${off.length > 1 ? "s" : ""} offline 3 h+</button>`);
   if (bad.length) out.push(`<button class="tchip" data-tchip="client" data-id="${bad[0].id}"><i style="background:#F09595"></i>${bad.length} shop${bad.length > 1 ? "s" : ""}: last sync failed</button>`);
+  if ((S.reqs || []).length) out.push(`<button class="tchip" data-tchip="reqs"><i style="background:#F5B26B"></i>${S.reqs.length} pack request${S.reqs.length > 1 ? "s" : ""}</button>`);
   if (ren.length) out.push(`<button class="tchip" data-tchip="money"><i style="background:var(--tealPale)"></i>${ren.length} renewal${ren.length > 1 ? "s" : ""} in 7 days</button>`);
   if (!out.length) out.push(`<span class="tchip quiet"><i style="background:#5DCAA5"></i>All clear today</span>`);
   out.push(`<button class="tchip" data-tchip="money"><i style="background:var(--tealPale)"></i>${rs(S.data.collected_month)} collected in ${MON[new Date().getMonth()]}</button>`);
   return out.join("");
 }
 function tchip(k, id) {
+  if (k === "reqs") { reqsModal(); return; }
   if (k === "trial") { S.view = "clients"; S.filter = "trial"; render(); return; }
   if (k === "money") { S.view = "money"; render(); loadMoney(); return; }
   S.view = "clients"; S.filter = "all"; S.sel = id; S.mDetail = true; render(); if (k === "pin") peopleModal(cur());
 }
 const cur = () => S.data.clients.find((c) => c.id === S.sel);
+
+// packs shops asked for from Busy Link — call them with the price, then turn the pack on in the client's Packs tile
+function reqsModal() {
+  const draw = (m) => {
+    const rs = S.reqs || [];
+    m.q(".mb").innerHTML = rs.length ? rs.map((r) => `<div class="arow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(r.client)}</b><div class="note">${esc(r.pack_name)}${r.by ? " · asked by " + esc(r.by) : ""} · ${ago(r.at)}</div></span>
+      <button class="btn bo" data-open="${r.client_id}" style="height:36px">Open shop</button><button class="btn bo" data-done="${r.id}" style="height:36px">Done</button><button class="tl" data-dec="${r.id}" style="color:var(--red)">Decline</button></div>`).join("")
+      : `<div class="note">No open requests.</div>`;
+    m.q(".mb").querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { m.close(); S.view = "clients"; S.filter = "all"; S.sel = b.dataset.open; S.mDetail = true; render(); });
+    m.q(".mb").querySelectorAll("[data-done],[data-dec]").forEach((b) => b.onclick = async () => {
+      const r = await rpc("ctl_close_pack_request", { p_id: b.dataset.done || b.dataset.dec, p_status: b.dataset.done ? "done" : "declined" });
+      if (r.err) return toast(r.err);
+      S.reqs = S.reqs.filter((x) => x.id !== (b.dataset.done || b.dataset.dec)); draw(m); render();
+    });
+  };
+  const m = modal({ title: "Pack requests", sub: "Shops asked for these from Busy Link. Call them with the price; after they pay, turn the pack on in their Packs tile and press Done.", w: 640,
+    body: `<div class="mb" style="display:flex;flex-direction:column"></div>`, foot: `<button class="btn bt" data-cancel>Close</button>` });
+  draw(m);
+}
 
 // ---------- clients ----------
 function drawClients() {
@@ -540,7 +563,7 @@ function drawList() {
 }
 const ACT = { client_added: "Client added", client_saved: "Details saved", client_updated: "Details saved", packs_set: "Packs changed", owner_starting_pin: "Starting PIN made", starting_pin: "Starting PIN made",
   writing_on: "Writing into Busy on", writing_off: "Writing into Busy off", payment: "Payment recorded", payment_cancelled: "Payment struck out", plan_saved: "Plan saved", plan_retired: "Plan retired",
-  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out", tool_key_made: "Connection key made", tool_key_cancelled: "Connection key cancelled" };
+  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out", tool_key_made: "Connection key made", tool_key_cancelled: "Connection key cancelled", pack_requested: "Pack requested", pack_request_done: "Pack request done", pack_request_declined: "Pack request declined" };
 function actDetail(a) { const x = a.details || {};
   if (a.action === "payment") return `${rs(x.amount)} · ${x.months} month${x.months > 1 ? "s" : ""}`;
   if (a.action === "payment_cancelled") return rs(x.amount);

@@ -39,6 +39,7 @@ async function run(cfg, { full = false } = {}) {
   const db = await R.open(engineCfg, co);
   try {
     C.log(`reading ${co.name} (${co.fy}) from ${cfg.engine === "access" ? "MS Access" : "SQL Server"}`);
+    C.setProgress({ stage: "reading", label: "Reading Busy" });
     const m = await busy.readMasters(db, co.fy);
     // masters: send rows whose hash changed, and the keys that vanished
     for (const [table, rows, key] of [["groups", m.groups, (x) => `${x.kind}|${x.code}`], ["accounts", m.accounts, (x) => x.code], ["items", m.items, (x) => x.code],
@@ -49,7 +50,10 @@ async function run(cfg, { full = false } = {}) {
         const p = k.split("|");
         return table === "groups" ? { kind: p[0], code: Number(p[1]) } : table === "stock" ? { item_code: Number(p[0]), godown_code: Number(p[1]) } : table === "openings" ? { fy: p[0], account_code: Number(p[1]) } : { code: Number(p[0]) };
       });
-      for (let i = 0; i < changed.length; i += 1000) await post(cfg, "masters", { company_id, table, rows: changed.slice(i, i + 1000) });
+      for (let i = 0; i < changed.length; i += 1000) {
+        C.setProgress({ stage: table, label: table[0].toUpperCase() + table.slice(1), done: i, total: changed.length, of: rows.length });
+        await post(cfg, "masters", { company_id, table, rows: changed.slice(i, i + 1000) });
+      }
       for (let i = 0; i < gone.length; i += 500) await post(cfg, "masters", { company_id, table, rows: [], gone: gone.slice(i, i + 500) });
       st.masters[table] = now; saveState(co.code, st);
       counts[table] = changed.length; sent += changed.length;
@@ -63,6 +67,7 @@ async function run(cfg, { full = false } = {}) {
     const ctx = { series: m.series, units: m.units, debtors: new Set(m.debtors), drSign: st.drSign ?? null };
     for (let i = 0; i < todo.length; i += 400) {
       const part = todo.slice(i, i + 400);
+      C.setProgress({ stage: "vouchers", label: "Vouchers", done: i, total: todo.length, of: heads.length });
       const vs = await busy.readVouchers(db, part, ctx);
       await post(cfg, "vouchers", { company_id, fy: co.fy, vouchers: vs, gone: i === 0 ? gone : [] });
       for (const h of part) st.vouchers[String(h.x.VchCode)] = h.h;
@@ -75,14 +80,16 @@ async function run(cfg, { full = false } = {}) {
     const secs = Math.round((Date.now() - t0) / 1000);
     await post(cfg, "end", { company_id, run_id, ok: true, rows_in: sent, details: { ...counts, seconds: secs, accounts: m.accounts.length, items: m.items.length, vouchers_total: heads.length } });
     C.log(`done in ${secs}s — sent ${sent} changes (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ")})`);
-    C.setStatus({ ok: true, sent, counts, seconds: secs, company: co.name });
+    C.setStatus({ ok: true, sent, counts, seconds: secs, company: co.name, totals: { accounts: m.accounts.length, items: m.items.length, vouchers: heads.length } });
+    C.addHistory({ ok: true, sent, seconds: secs });
     return { ok: true, sent, counts, seconds: secs };
   } catch (e) {
     C.log(`FAILED: ${e.message}`);
     C.setStatus({ ok: false, error: e.message, company: co.name });
+    C.addHistory({ ok: false, error: e.message });
     await post(cfg, "end", { company_id, run_id, ok: false, error: e.message }).catch(() => {});
     throw e;
-  } finally { await db.close().catch(() => {}); }
+  } finally { C.setProgress(null); await db.close().catch(() => {}); }
 }
 
 module.exports = { run, post, reader };

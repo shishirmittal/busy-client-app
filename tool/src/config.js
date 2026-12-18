@@ -4,8 +4,10 @@ const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const VERSION = "0.2.0";
-const SERVER = "https://tpqpjkmooffmtwktvopn.supabase.co/functions/v1/busy-link";
+const VERSION = "0.3.0";
+const BASE = "https://tpqpjkmooffmtwktvopn.supabase.co";
+const SERVER = BASE + "/functions/v1/busy-link";
+const PUBLIC_KEY = "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx";   // the same public key the phone app carries
 const IS_WIN = process.platform === "win32";
 const DIR = process.env.BUSY_LINK_DIR || (IS_WIN ? path.join(process.env.ProgramData || "C:\\ProgramData", "BusyLink") : path.join(os.homedir(), ".busy-link"));
 fs.mkdirSync(DIR, { recursive: true });
@@ -59,7 +61,20 @@ function log(msg) {
 function tail(n = 60) {
   try { return fs.readFileSync(LOG, "utf8").trim().split("\n").slice(-n); } catch { return []; }
 }
+// merge a few fields into the saved settings (sign-in, intro seen) without touching the rest
+function update(fields) { save({ ...load(), ...fields }); }
+// what the first copy is doing right now (shown as a progress bar)
+let PROGRESS = null;
+function setProgress(p) { PROGRESS = p ? { ...p, at: Date.now() } : null; }
+function getProgress() { return PROGRESS; }
+// the last copies, for the "Today" chart and activity list
+const HISTORY = path.join(DIR, "history.json");
+function addHistory(h) {
+  let a = []; try { a = JSON.parse(fs.readFileSync(HISTORY, "utf8")); } catch { /* new */ }
+  a.push({ ...h, at: new Date().toISOString() }); fs.writeFileSync(HISTORY, JSON.stringify(a.slice(-400)));
+}
+function history() { try { return JSON.parse(fs.readFileSync(HISTORY, "utf8")); } catch { return []; } }
 function setStatus(s) { try { fs.writeFileSync(STATUS, JSON.stringify({ ...s, at: new Date().toISOString() })); } catch { /* ignore */ } }
 function getStatus() { try { return JSON.parse(fs.readFileSync(STATUS, "utf8")); } catch { return null; } }
 
-module.exports = { VERSION, SERVER, IS_WIN, DIR, FILE, STATE, SYNC_NOW, protect, load, save, current, ready, log, tail, setStatus, getStatus };
+module.exports = { BASE, PUBLIC_KEY, update, setProgress, getProgress, addHistory, history, VERSION, SERVER, IS_WIN, DIR, FILE, STATE, SYNC_NOW, protect, load, save, current, ready, log, tail, setStatus, getStatus };

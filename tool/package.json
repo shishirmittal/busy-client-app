@@ -1,6 +1,6 @@
 {
   "name": "busy-link",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Busy Link — copies a shop's Busy data (SQL Server or MS Access) to the Busy client app. Read-only on Busy.",
   "main": "src/main.js",

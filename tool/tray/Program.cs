@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -241,26 +242,61 @@ namespace BusyLink
     sealed class MainWindow : Form
     {
         readonly Api api;
-        readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
-        readonly Panel down = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(246, 247, 245), Visible = false };
-        readonly Label downText = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 12f), ForeColor = Color.FromArgb(22, 33, 31) };
+        readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(11, 74, 67) };
+        readonly Panel down = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(11, 74, 67), Visible = false };
+        readonly Label downText = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI Semibold", 15f), ForeColor = Color.White };
         bool ready, loaded;
         public bool Quitting;
+
+        [DllImport("user32.dll")] static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, int w, int l);
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
 
         public MainWindow(Api api)
         {
             this.api = api;
             Text = "Busy Link";
             Icon = new Icon(typeof(Program).Assembly.GetManifestResourceStream("busylink.ico"));
-            ClientSize = new Size(1000, 720);
-            MinimumSize = new Size(720, 560);
+            // our own title bar is drawn by the page; the window itself has no Windows frame and a fixed size
+            FormBorderStyle = FormBorderStyle.None;
+            MaximizeBox = false;
+            ClientSize = new Size(1100, 720);
+            MinimumSize = MaximumSize = Size;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(11, 74, 67);
-            downText.Text = "Busy Link is starting…\r\n\r\nIf this stays, restart the computer.";
+            downText.Text = "Starting Busy Link…\r\n\r\nWindows starts it a minute after the computer starts.";
             down.Controls.Add(downText);
+            // a plain title bar for the "starting" screen (the page draws its own once it loads)
+            var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(8, 58, 52) };
+            var title = new Label { Text = "Busy Link", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10f), AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(14, 0, 0, 0) };
+            var x = new Button { Text = "✕", Dock = DockStyle.Right, Width = 46, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(188, 211, 206), BackColor = Color.FromArgb(8, 58, 52), TabStop = false };
+            x.FlatAppearance.BorderSize = 0; x.FlatAppearance.MouseOverBackColor = Color.FromArgb(196, 43, 28);
+            x.Click += (s, e) => Hide();
+            MouseEventHandler drag = (s, e) => { if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); } };
+            title.MouseDown += drag; bar.MouseDown += drag;
+            bar.Controls.Add(title); bar.Controls.Add(x);
+            down.Controls.Add(bar);
             Controls.Add(web);
             Controls.Add(down);
             Load += async (s, e) => await Init();
+        }
+
+        // drop shadow + a normal taskbar entry for a frameless window
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ClassStyle |= 0x20000;          // CS_DROPSHADOW
+                cp.Style |= 0x20000;               // WS_MINIMIZEBOX, so the taskbar button minimises it
+                return cp;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try { int round = 2; DwmSetWindowAttribute(Handle, 33, ref round, 4); } catch { }   // Windows 11 rounded corners
         }
 
         async Task Init()
@@ -274,8 +310,10 @@ namespace BusyLink
                 cs.AreDevToolsEnabled = false;
                 cs.AreDefaultContextMenusEnabled = false;
                 cs.IsStatusBarEnabled = false;
-                cs.IsZoomControlEnabled = true;
-                // stay on the Busy Link screen; any other link opens in the normal browser
+                cs.IsZoomControlEnabled = false;
+                cs.AreBrowserAcceleratorKeysEnabled = false;
+                cs.IsSwipeNavigationEnabled = false;
+                try { cs.IsNonClientRegionSupportEnabled = true; } catch { }   // lets the page's title bar move the window
                 web.CoreWebView2.NavigationStarting += (s, e) =>
                 {
                     if (!e.Uri.StartsWith(Api.Origin + "/", StringComparison.OrdinalIgnoreCase))
@@ -286,12 +324,12 @@ namespace BusyLink
                 };
                 web.CoreWebView2.NewWindowRequested += (s, e) => { e.Handled = true; try { Process.Start(new ProcessStartInfo(e.Uri) { UseShellExecute = true }); } catch { } };
                 web.CoreWebView2.NavigationCompleted += (s, e) => { loaded = e.IsSuccess; if (!e.IsSuccess) EngineUp(false); };
+                web.CoreWebView2.WebMessageReceived += (s, e) => OnPageMessage(e.TryGetWebMessageAsString());
                 ready = true;
                 Go();
             }
             catch (WebView2RuntimeNotFoundException)
             {
-                // very old Windows 10 without Edge WebView2: show the screen in the normal browser instead
                 down.Visible = true;
                 downText.Text = "This computer needs Microsoft Edge WebView2 to show the Busy Link window.\r\n\r\nThe screen opens in your browser for now.";
                 OpenInBrowser();
@@ -300,6 +338,25 @@ namespace BusyLink
             {
                 down.Visible = true;
                 downText.Text = "Busy Link window could not start: " + ex.Message;
+            }
+        }
+
+        // messages from the page: its own title bar buttons, dragging, and the Browse button
+        void OnPageMessage(string m)
+        {
+            switch (m)
+            {
+                case "min": WindowState = FormWindowState.Minimized; break;
+                case "close": Hide(); break;
+                case "drag": ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); break;   // WM_NCLBUTTONDOWN, HTCAPTION
+                case "browse":
+                    using (var d = new FolderBrowserDialog { Description = "Pick Busy's data folder (it has folders like COMP0001 inside)", ShowNewFolderButton = false })
+                    {
+                        if (Directory.Exists(@"C:\BusyWin\DATA")) d.SelectedPath = @"C:\BusyWin\DATA";
+                        if (d.ShowDialog(this) == DialogResult.OK)
+                            web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(new Dictionary<string, string> { { "type", "browsed" }, { "path", d.SelectedPath } }));
+                    }
+                    break;
             }
         }
 
@@ -317,7 +374,7 @@ namespace BusyLink
         // the tray tells the window whether the background copy answers
         public void EngineUp(bool up)
         {
-            if (!up) { down.Visible = true; down.BringToFront(); downText.Text = "Busy Link is not running yet.\r\n\r\nIt starts a minute after Windows starts. If this stays, restart the computer."; return; }
+            if (!up) { down.Visible = true; down.BringToFront(); downText.Text = "Starting Busy Link…\r\n\r\nWindows starts it a minute after the computer starts."; return; }
             if (down.Visible && ready) { down.Visible = false; if (!loaded) Go(); }
         }
 

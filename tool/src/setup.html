@@ -1,129 +1,533 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Busy Link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--teal:#0B4A43;--tealSoft:#E7F0ED;--deep:#B85A0C;--ink:#16211F;--muted:#6B7A76;--border:#E4E7E3;--bt:#CBD8D4;--page:#F6F7F5;--red:#A32D2D;--redSoft:#FCEBEB}
-*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Inter,system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:15px}
-header{background:var(--teal);color:#fff;padding:22px 32px}header small{color:#F5B26B;font-weight:800;letter-spacing:.12em;font-size:11px}header h1{margin:4px 0 0;font-size:24px}
-main{max-width:760px;margin:24px auto;padding:0 20px;display:flex;flex-direction:column;gap:16px}
-.card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
-.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:10px}.card h2 i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--tealSoft);color:var(--teal);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
-.done h2 i{background:var(--teal);color:#fff}
-label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
-input{height:44px;border:1px solid var(--bt);border-radius:12px;padding:0 14px;font-size:15px;font-family:inherit;outline:none}input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--tealSoft)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.seg{display:flex;gap:4px;background:#F1F3F0;border-radius:12px;padding:3px}.seg button{flex:1;height:40px;border:none;border-radius:10px;background:none;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}.seg button.on{background:#fff;color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.btn{height:44px;padding:0 18px;border-radius:12px;border:none;font:inherit;font-weight:700;cursor:pointer}.bp{background:var(--deep);color:#fff}.bo{background:#fff;color:var(--teal);border:1px solid var(--bt)}.btn:disabled{opacity:.6;cursor:default}
-.note{font-size:13px;color:var(--muted);line-height:1.5;margin:0}.ok{background:var(--tealSoft);color:var(--teal);padding:10px 14px;border-radius:12px;font-weight:600}.err{background:var(--redSoft);color:var(--red);padding:10px 14px;border-radius:12px;font-weight:600}
-.co{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer}.co:hover{background:var(--page)}.co.on{border-color:var(--teal);background:var(--tealSoft)}
-.co b{display:block}.co small{color:var(--muted)}
-pre{background:#16211F;color:#D6E4E0;border-radius:12px;padding:12px 14px;font-size:12px;max-height:260px;overflow:auto;margin:0;white-space:pre-wrap}
-.hidden{display:none}#wiz{display:flex;flex-direction:column;gap:16px}#wiz.hidden{display:none}
-.stat{display:flex;gap:18px;align-items:center}.big{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}.big i{width:22px;height:22px;border-radius:50%}
-.stat h2{font-size:22px}.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.kv div{background:var(--page);border-radius:12px;padding:10px 12px}.kv small{display:block;color:var(--muted);font-size:12px;font-weight:600}.kv b{font-size:15px}
-.acts{display:flex;gap:10px;flex-wrap:wrap}header{display:flex;align-items:flex-end;justify-content:space-between}header .v{color:#9DC0BA;font-size:12px;font-weight:600}
-details summary{cursor:pointer;font-weight:700;font-size:15px}details[open] summary{margin-bottom:10px}
-@media(max-width:620px){.kv{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+:root{--teal:#0B4A43;--tealD:#083a34;--tint:#9DC0BA;--pale:#BCD3CE;--soft:#E7F0ED;--or:#E0801F;--orL:#F5B26B;--dor:#B85A0C;--ink:#16211F;--mut:#6B7A76;--bd:#E4E7E3;--bt:#CBD8D4;--page:#F6F7F5;--good:#1D9E75;--red:#E24B4A;--warn:#A23A12}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#3c4a47}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;display:grid;place-items:center;cursor:default}
+input{-webkit-user-select:text;user-select:text;font:inherit;color:inherit}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.win{width:1100px;height:720px;background:var(--page);overflow:hidden;display:flex;flex-direction:column;position:relative}
+body.framed{background:var(--page)}body.framed .win{width:100vw;height:100vh}
+.tb{height:40px;background:var(--tealD);display:flex;align-items:center;padding-left:14px;gap:10px;color:#fff;flex:none;app-region:drag;-webkit-app-region:drag}
+.tb .lg{width:20px;height:20px;border-radius:5px;background:var(--teal);border:1px solid #ffffff30;font-weight:900;font-size:12px;display:grid;place-items:center}
+.tb .t{font-size:13px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb .t span{color:var(--tint);font-weight:500}
+.tb button{width:46px;height:40px;display:grid;place-items:center;color:var(--pale);app-region:no-drag;-webkit-app-region:no-drag}.tb button:hover{background:#ffffff14;color:#fff}.tb button.x:hover{background:#C42B1C}
+.view{flex:1;display:flex;min-height:0;position:relative}
+.screen{position:absolute;inset:0;display:flex;opacity:0;pointer-events:none;transform:translateX(24px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.screen.on{opacity:1;pointer-events:auto;transform:none}.screen:not(.on) *{pointer-events:none!important}.screen.left{transform:translateX(-24px)}
+.btn{height:46px;border-radius:12px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;transition:transform .12s,filter .15s,background .15s;white-space:nowrap}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:default}
+.bp{background:var(--dor);color:#fff}.bp:hover:not(:disabled){filter:brightness(1.08)}
+.bt{background:var(--teal);color:#fff}.bo{background:#fff;color:var(--teal);border:1px solid var(--bt)}.bo:hover:not(:disabled){background:var(--soft)}
+.bg{color:var(--mut)}.bg:hover{color:var(--ink)}.bd{background:#fff;color:#A32D2D;border:1px solid #F0C9C9}.bd:hover{background:#FCEBEB}
+.sm{height:36px;font-size:13px;padding:0 14px;border-radius:10px}
+.k{font-size:11px;letter-spacing:1.6px;color:var(--orL);font-weight:800;text-transform:uppercase}.k.d{color:var(--dor)}
+h1{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.5px}h2{font-size:26px;font-weight:800;letter-spacing:-.3px}
+.mut{color:var(--mut)}.note{font-size:13px;color:var(--mut);line-height:1.5}
+.err{font-size:13px;color:#A32D2D;font-weight:600;min-height:18px}
+/* intro */
+.intro{flex:1;background:var(--teal);color:#fff;display:flex;position:relative;overflow:hidden}
+.slides{flex:1;position:relative}
+.slide{position:absolute;inset:0 0 84px 0;display:flex;opacity:0;pointer-events:none}
+.slide.on{opacity:1;pointer-events:auto}
+.il{flex:1.05;display:grid;place-items:center;position:relative}
+.ir{flex:1;padding:96px 72px 0 24px;display:flex;flex-direction:column}
+.ir p{font-size:16px;line-height:1.55;color:var(--pale);margin-top:16px;max-width:400px}
+.bul{margin-top:26px;display:flex;flex-direction:column;gap:12px}.bul div{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.bul i{width:22px;height:22px;border-radius:7px;background:#ffffff1c;display:grid;place-items:center;font-style:normal;color:var(--orL);font-size:12px}
+.slide .ir>*{opacity:0;transform:translateY(14px)}
+.slide.on .ir>*{animation:up .6s cubic-bezier(.2,.8,.2,1) forwards}
+.slide.on .ir>*:nth-child(2){animation-delay:.08s}.slide.on .ir>*:nth-child(3){animation-delay:.16s}.slide.on .ir>*:nth-child(4){animation-delay:.26s}
+.slide .pop{opacity:0;transform:translateY(18px) scale(.97)}
+.slide.on .pop{animation:up .7s cubic-bezier(.2,.8,.2,1) forwards}
+.slide.on .pop.d1{animation-delay:.15s}.slide.on .pop.d2{animation-delay:.3s}.slide.on .pop.d3{animation-delay:.45s}.slide.on .pop.d4{animation-delay:.6s}.slide.on .pop.d5{animation-delay:.75s}
+@keyframes up{to{opacity:1;transform:none}}
+.slide.on .float{animation:up .7s .7s cubic-bezier(.2,.8,.2,1) forwards,bob 4s 1.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.foot{position:absolute;left:0;right:0;bottom:0;height:84px;display:flex;align-items:center;padding:0 40px;gap:14px}
+.dots{display:flex;gap:8px;flex:1}.dots b{width:8px;height:8px;border-radius:9px;background:#ffffff40;transition:all .35s}.dots b.on{width:28px;background:var(--or)}
+.intro .bg{color:var(--pale)}.intro .bg:hover{color:#fff}
+.glow{position:absolute;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,#ffffff14,transparent 65%)}
+.ph{width:250px;height:470px;border-radius:38px;background:#0d2a26;border:8px solid #123f39;box-shadow:0 30px 60px #0005;padding:14px;display:flex;flex-direction:column;gap:9px;position:relative;z-index:2}
+.ph .hd{background:var(--teal);border-radius:16px;padding:14px}.ph .hd small{font-size:9px;letter-spacing:1px;color:var(--orL);font-weight:800}.ph .hd b{display:block;font-size:22px;margin-top:3px}
+.ph .r{background:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--ink)}.ph .r span{color:var(--mut);font-weight:500}
+.flt{position:absolute;background:#fff;color:var(--ink);border-radius:14px;padding:10px 14px;font-size:12px;font-weight:700;box-shadow:0 14px 30px #0004;z-index:3;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.flt i{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-style:normal;color:#fff;font-size:12px}
+.cards{width:340px;display:flex;flex-direction:column;gap:12px;z-index:2}
+.sc{background:#fff;border-radius:16px;padding:14px 16px;color:var(--ink);box-shadow:0 14px 30px #0003;display:flex;gap:12px;align-items:center}
+.sc .av{width:38px;height:38px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--teal);flex:none}
+.sc b{font-size:14px;display:block}.sc span{font-size:12px;color:var(--mut)}.sc .tag{margin-left:auto;font-size:11px;font-weight:800;padding:4px 8px;border-radius:8px;white-space:nowrap;flex:none}
+/* light screens */
+.side2{flex:0 0 420px;background:var(--teal);color:#fff;padding:56px 44px;display:flex;flex-direction:column}
+.side2 p{color:var(--pale);margin-top:14px;line-height:1.55}
+.steps{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+.st{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700;color:var(--tint)}.st b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;color:#fff;font-size:12px}
+.st.on{color:#fff}.st.on b{background:var(--or)}.st.ok b{background:var(--good)}
+.center{flex:1;display:grid;place-items:center}
+.fld label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.in{width:100%;height:50px;border:1.5px solid var(--bt);border-radius:12px;padding:0 14px;font-size:16px;font-weight:600;background:#fff;outline:0;transition:border-color .15s,box-shadow .15s}
+.in:focus{border-color:var(--teal);box-shadow:0 0 0 4px #0B4A4314}
+.mob{display:flex;align-items:center;border:1.5px solid var(--bt);border-radius:12px;background:#fff;height:52px;padding-left:14px;transition:border-color .15s,box-shadow .15s}
+.mob:focus-within{border-color:var(--teal);box-shadow:0 0 0 4px #0B4A4314}.mob span{font-weight:700;color:var(--mut);font-size:17px}
+.mob input{border:0;outline:0;height:48px;flex:1;padding:0 10px;font-size:18px;font-weight:700;letter-spacing:.5px;background:transparent}
+.pin{display:flex;gap:12px;position:relative}.pin div{width:56px;height:60px;border-radius:12px;border:1.5px solid var(--bt);display:grid;place-items:center;background:#fff;transition:border-color .15s}
+.pin div.d::after{content:"";width:13px;height:13px;border-radius:9px;background:var(--ink);animation:dot .18s ease}
+@keyframes dot{from{transform:scale(.3)}}
+.pin.f div.cur{border-color:var(--teal);box-shadow:0 0 0 4px #0B4A4314}
+.pin input{position:absolute;inset:0;opacity:0;width:100%}
+.pin.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.link{color:var(--teal);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.main{flex:1;padding:26px 30px;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}
+.grid{display:grid;gap:14px}
+.panel{background:#fff;border:1px solid var(--bd);border-radius:18px}
+.kv{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;min-width:0}.kv small{display:block;font-size:11px;font-weight:700;color:var(--mut)}.kv b{font-size:16px;display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.pk{border:1px solid var(--bd);border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px;min-width:0;transition:border-color .2s,transform .2s}
+.pk.on{border-color:#9FE1CB}.pk b{font-size:14px}.pk span{font-size:12px;color:var(--mut);line-height:1.4}
+.pk .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:14px}
+.pk .btn{margin-top:auto}
+.lbl{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.5px}
+.seg{display:flex;background:#ECEFEC;border-radius:12px;padding:4px}.seg button{flex:1;height:42px;border-radius:9px;font-weight:700;font-size:14px;color:var(--mut);transition:all .2s}.seg button.on{background:#fff;color:var(--teal);box-shadow:0 1px 3px #0002}
+.co{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;border:1.5px solid var(--bd);background:#fff;text-align:left;width:100%;transition:all .15s}
+.co.on{border-color:var(--teal);background:var(--soft)}.co .rd{width:20px;height:20px;border-radius:50%;border:2px solid #bbb;display:grid;place-items:center;flex:none}.co.on .rd{border-color:var(--teal)}.co.on .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--teal)}
+.scroll{overflow:auto;min-height:0}.scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#0002;border-radius:8px}
+.spin{width:84px;height:84px;border-radius:50%;border:6px solid #ffffff20;border-top-color:var(--or);animation:rot 1s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.spin.s{width:22px;height:22px;border-width:3px;border-color:#0B4A4320;border-top-color:var(--teal)}
+.side{width:232px;background:var(--teal);color:#fff;display:flex;flex-direction:column;padding:18px 12px;gap:4px;flex:none}
+.side .sh{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}.side .sh .lg{width:36px;height:36px;border-radius:10px;background:#ffffff18;display:grid;place-items:center;font-weight:900;flex:none}
+.side .sh b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.side .sh span{font-size:11px;color:var(--tint)}
+.nv{height:42px;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:14px;font-weight:600;color:var(--pale);text-align:left;width:100%;transition:background .15s,color .15s}
+.nv:hover{background:#ffffff12;color:#fff}.nv.on{background:#fff;color:var(--teal)}
+.nv .cnt{margin-left:auto;width:8px;height:8px;border-radius:50%}
+.who{margin-top:auto;padding:12px;border-radius:12px;background:#ffffff12;font-size:12px;color:var(--pale)}.who b{color:#fff;font-size:13px;display:block;margin-top:2px}
+.page{position:absolute;inset:0;padding:26px 30px;display:flex;flex-direction:column;gap:16px;opacity:0;pointer-events:none;transition:opacity .25s}
+.page.on{opacity:1;pointer-events:auto}
+.big{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .3s}.big i{width:26px;height:26px;border-radius:50%;transition:background .3s}
+.big.pulse i{animation:pul 1.4s ease-in-out infinite}@keyframes pul{50%{transform:scale(.8);opacity:.7}}
+.bars{display:flex;align-items:flex-end;gap:5px;flex:1;min-height:0;padding-top:10px}
+.bars i{flex:1;border-radius:5px;background:var(--soft);min-height:4px;position:relative;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.bars i.hit{background:var(--or)}.bars i.bad{background:var(--red)}
+.act{display:flex;gap:10px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--page);align-items:center}
+.log{background:#0f1a18;color:#cfe;font:12px/1.7 ui-monospace,Consolas,monospace;border-radius:12px;padding:12px 14px;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.ov{position:absolute;inset:40px 0 0 0;background:#0b1f1c88;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.ov.on{opacity:1;pointer-events:auto}.ov .box{background:#fff;border-radius:18px;padding:24px;width:430px;display:flex;flex-direction:column;gap:14px;transform:translateY(10px);transition:transform .25s}.ov.on .box{transform:none}
+.toast{position:absolute;top:54px;left:50%;transform:translate(-50%,-14px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:all .3s;z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
 </style></head>
-<body>
-<header><div><small>BUSY CLIENT APP</small><h1 id="ttl">Busy Link</h1></div><span class="v" id="ver"></span></header>
-<main>
-<section class="card hidden" id="home">
-  <div class="stat"><span class="big" id="bigdot"><i></i></span><div style="flex:1;min-width:0"><h2 id="head" style="margin:0"></h2><p class="note" id="sub" style="margin-top:4px"></p></div></div>
-  <div class="kv" id="kv"></div>
-  <div class="acts"><button class="btn bp" id="now">Sync now</button><button class="btn bo" id="pause">Pause for 1 hour</button><button class="btn bo" id="edit">Change settings</button></div>
-  <div id="m0"></div>
-</section>
-<section class="card hidden" id="act"><details><summary>Activity</summary><pre id="alog"></pre></details></section>
-<div id="wiz" class="hidden">
-<section class="card" id="s1"><h2><i>1</i>Connection key</h2>
-  <p class="note">The key comes from whoever sold you the app. One key for this computer.</p>
-  <div style="display:flex;gap:10px"><input id="key" placeholder="BL-XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1;text-transform:uppercase;letter-spacing:1px"><button class="btn bo" id="chk">Check key</button></div>
-  <div id="m1"></div></section>
+<body><div class="win" id="win">
+<div class="tb" id="tb"><div class="lg">B</div><div class="t" id="tt">Busy Link</div>
+  <button id="bmin" aria-label="Minimise"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.3"/></svg></button>
+  <button id="bx" class="x" aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.3"/></svg></button></div>
+<div class="view" id="view">
 
-<section class="card" id="s2"><h2><i>2</i>Where is Busy's data?</h2>
-  <div class="seg" id="eng"><button data-v="sqlserver" class="on">SQL Server</button><button data-v="access">MS Access</button></div>
-  <div id="sqlBox"><div class="row"><label>Server<input id="srv" placeholder="localhost\SQLEXPRESS or localhost,1433"></label><label>SQL user<input id="usr" value="sa"></label></div>
-    <label style="margin-top:12px">SQL password<input id="pwd" type="password" autocomplete="off"></label>
-    <p class="note" style="margin-top:8px">The same server and login Busy itself uses. Busy Link only reads; it never changes anything in Busy.</p></div>
-  <div id="accBox" class="hidden"><label>Busy's DATA folder<input id="fld" placeholder="C:\BusyWin\DATA"></label>
-    <p class="note" style="margin-top:8px">The folder that holds COMP0001, COMP0002 … You can also paste one company's year file, like C:\BusyWin\DATA\COMP0004\db12026.bds.</p></div>
-  <div><button class="btn bo" id="find">Find companies</button></div>
-  <div id="m2"></div><div id="cos" style="display:flex;flex-direction:column;gap:8px"></div></section>
+<!-- 1. intro -->
+<section class="screen" id="s-intro"><div class="intro"><div class="slides" id="slides"></div>
+  <div class="foot"><div class="dots" id="dots"></div><button class="btn bg" id="iskip">Skip</button><button class="btn bp" id="inext">Next →</button></div></div></section>
 
-<section class="card" id="s3"><h2><i>3</i>Save and start</h2>
-  <p class="note">Busy Link then runs quietly in the background, starts with Windows and sends changes every 15 minutes. The first copy can take a few minutes.</p>
-  <div style="display:flex;gap:10px"><button class="btn bp" id="save">Save and sync now</button></div>
-  <div id="m3"></div><pre id="log" class="hidden"></pre></section>
+<!-- 2. sign in -->
+<section class="screen" id="s-signin">
+  <div class="side2"><div class="k">Step 1 of 3</div><h1 style="font-size:32px;line-height:1.15;margin-top:12px">Sign in as<br>the shop owner</h1>
+    <p>Use the same mobile number and PIN as the phone app. This computer will be linked to your shop.</p>
+    <div class="steps"><div class="st on"><b>1</b>Sign in</div><div class="st"><b>2</b>Your plan</div><div class="st"><b>3</b>Connect Busy</div></div></div>
+  <div class="center"><form id="fsign" style="width:380px;display:flex;flex-direction:column;gap:18px" autocomplete="off">
+    <h2 id="sgh">Welcome</h2>
+    <div class="fld" id="fmob"><label for="mob">Owner mobile number</label><div class="mob"><span>+91</span><input id="mob" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"></div></div>
+    <div class="fld" id="fpin"><label>Your 4-digit PIN</label><div class="pin" id="pin"><div></div><div></div><div></div><div></div><input id="pinIn" inputmode="numeric" maxlength="4" type="password" aria-label="PIN"></div></div>
+    <div class="fld hidden" id="fkey"><label for="key">Connection key</label><input class="in" id="key" placeholder="BL-XXXXX-XXXXX-XXXXX-XXXXX" style="font-family:ui-monospace,Consolas,monospace;text-transform:uppercase"></div>
+    <div class="err" id="serr"></div>
+    <button class="btn bp" id="sgo" type="submit" style="height:52px">Sign in</button>
+    <div class="note" style="text-align:center"><span id="sforgot">Forgot PIN? Ask for a new one from the phone app.</span><br><button type="button" class="link" id="swap">Use a connection key instead</button></div>
+  </form></div></section>
+
+<!-- 3. plan -->
+<section class="screen" id="s-plan"><div class="main" style="padding:28px 36px" id="planBox"></div></section>
+
+<!-- 4. connect -->
+<section class="screen" id="s-connect"><div class="main" style="padding:28px 36px" id="connBox"></div></section>
+
+<!-- 5. first copy -->
+<section class="screen" id="s-copy"><div class="intro" style="display:grid;place-items:center"><div style="width:540px;text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center">
+  <div class="spin" id="cspin"></div><h1 style="font-size:30px" id="ch">Copying your Busy data…</h1>
+  <p style="color:var(--pale)" id="cp">The first copy takes a few minutes. After this, only changes are sent every 15 minutes.</p>
+  <div style="width:100%;height:12px;border-radius:9px;background:#ffffff1c;overflow:hidden"><i id="cbar" style="display:block;width:4%;height:100%;background:var(--or);transition:width .6s"></i></div>
+  <div style="font-size:14px;color:var(--tint);font-weight:600" id="cstage">Starting…</div>
+  <div id="cdone" class="hidden" style="display:flex;gap:10px"><button class="btn bp" id="cgo">Open Busy Link →</button></div>
+  <div id="cfail" class="hidden" style="display:flex;flex-direction:column;gap:10px;align-items:center"><div style="color:#FFB4A8;font-weight:600" id="cerr"></div><button class="btn bp" id="cback">← Check the connection</button></div>
+</div></div></section>
+
+<!-- 6. main -->
+<section class="screen" id="s-main">
+  <nav class="side"><div class="sh"><div class="lg">B</div><div style="min-width:0"><b id="mshop">Your shop</b><span id="mplan">Busy Link</span></div></div>
+    <div id="nav"></div>
+    <div class="who"><span id="mwho1">Signed in as</span><b id="mwho">—</b></div></nav>
+  <div style="flex:1;position:relative;min-width:0">
+    <div class="page" id="p-home"></div>
+    <div class="page" id="p-data"></div>
+    <div class="page" id="p-packs"></div>
+    <div class="page" id="p-activity"></div>
+    <div class="page" id="p-settings"></div>
+  </div></section>
+
+<!-- waiting for the background copy -->
+<section class="screen" id="s-wait"><div class="intro" style="display:grid;place-items:center"><div style="text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center">
+  <div class="spin"></div><h1 style="font-size:28px">Starting Busy Link…</h1><p style="color:var(--pale)">Windows starts it a minute after the computer starts.</p></div></div></section>
+
+<section class="screen" id="s-locked"><div class="center"><div style="text-align:center;max-width:460px"><h2>Open Busy Link from its own window</h2><p class="note" style="margin-top:10px">This page only works from the Busy Link window: the Busy Link icon by the clock, or the Busy Link shortcut.</p></div></div></section>
 </div>
-<section class="card hidden" id="locked"><h2>Open Busy Link from its own window</h2><p class="note">This page only works from the Busy Link window (the Busy Link icon by the clock, or the Busy Link shortcut).</p></section>
-</main>
+<div class="ov" id="ov"><div class="box" id="ovb"></div></div>
+<div class="toast" id="toast"></div>
+</div>
 <script>
-const $ = (s) => document.querySelector(s); let engine = "sqlserver", pick = null, cos = [];
-const msg = (id, t, ok) => { $(id).innerHTML = t ? `<div class="${ok ? "ok" : "err"}">${t.replace(/</g, "&lt;")}</div>` : ""; };
+// ---------- plumbing ----------
+const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+const host = window.chrome && window.chrome.webview;            // inside the Busy Link window
+if (host) document.body.classList.add("framed");
 const T = (() => { const m = location.hash.match(/t=([a-f0-9]+)/); if (m) { try { sessionStorage.setItem("blt", m[1]); } catch {} history.replaceState(null, "", "/"); return m[1]; } try { return sessionStorage.getItem("blt") || ""; } catch { return ""; } })();
-const api = async (p, b) => { const r = await fetch(p, { method: b ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-BL-Token": T }, body: b ? JSON.stringify(b) : undefined });
-  if (r.status === 401) { locked(); throw new Error("locked"); } return r.json(); };
-function locked() { ["#home", "#act", "#wiz"].forEach((x) => $(x).classList.add("hidden")); $("#locked").classList.remove("hidden"); }
-const conn = () => engine === "access" ? { folder: $("#fld").value.trim() } : { server: $("#srv").value.trim(), user: $("#usr").value.trim(), password: $("#pwd").value };
-document.querySelectorAll("#eng button").forEach((b) => b.onclick = () => { engine = b.dataset.v; document.querySelectorAll("#eng button").forEach((x) => x.classList.toggle("on", x === b));
-  $("#sqlBox").classList.toggle("hidden", engine !== "sqlserver"); $("#accBox").classList.toggle("hidden", engine !== "access"); $("#cos").innerHTML = ""; pick = null; msg("#m2"); });
-$("#chk").onclick = async () => { $("#chk").disabled = true; const r = await api("/api/key", { key: $("#key").value }); $("#chk").disabled = false;
-  msg("#m1", r.ok ? `Key is good. This computer belongs to ${r.client}.` : r.error, r.ok); $("#s1").classList.toggle("done", !!r.ok); };
-$("#find").onclick = async () => { $("#find").disabled = true; msg("#m2", "Looking…", true); const r = await api("/api/companies", { engine, conn: conn() }); $("#find").disabled = false;
-  if (!r.ok) { msg("#m2", r.error); return; } cos = r.companies; msg("#m2", cos.length === 1 ? "Found one company." : `Found ${cos.length} companies. Pick the one to send.`, true);
-  $("#cos").innerHTML = cos.map((c, i) => `<div class="co" data-i="${i}"><span style="flex:1"><b>${c.name.replace(/</g, "&lt;")}</b><small>Company ${c.code} · year ${c.fy}${c.busy_version ? " · Busy " + c.busy_version : ""}</small></span></div>`).join("");
-  document.querySelectorAll(".co").forEach((d) => d.onclick = () => { pick = cos[d.dataset.i]; document.querySelectorAll(".co").forEach((x) => x.classList.toggle("on", x === d)); $("#s2").classList.add("done"); });
-  if (cos.length === 1) document.querySelector(".co").click(); };
-$("#save").onclick = async () => {
-  if (!pick) return msg("#m3", "Pick a company in step 2 first.");
-  $("#save").disabled = true; msg("#m3", "Saving and sending… keep this page open.", true); $("#log").classList.remove("hidden");
-  const t = setInterval(async () => { const l = await api("/api/log"); $("#log").textContent = l.lines.join("\n"); $("#log").scrollTop = 1e9; }, 1500);
-  const r = await api("/api/save", { key: $("#key").value, engine, conn: conn(), company: pick });
-  clearInterval(t); const l = await api("/api/log"); $("#log").textContent = l.lines.join("\n"); $("#save").disabled = false;
-  msg("#m3", r.ok ? `All set. ${r.summary} Busy Link keeps running in the background; you can close this window.` : r.error, r.ok);
-  if (r.ok) { $("#s3").classList.add("done"); editing = false; $("#edit").textContent = "Change settings"; refresh(); }
-};
-const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); return h < 24 ? h + " h ago" : new Date(t).toLocaleString(); };
-const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+async function api(p, b) {
+  let r;
+  try { r = await fetch(p, { method: b ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-BL-Token": T }, body: b ? JSON.stringify(b) : undefined }); }
+  catch { show("wait"); throw new Error("down"); }
+  if (r.status === 401) { show("locked"); throw new Error("locked"); }
+  return r.json();
+}
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let S = null, editing = false;
+const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); return h < 24 ? h + " h ago" : new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }); };
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const num = (n) => Number(n || 0).toLocaleString("en-IN");
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+function modal(html, wire) { $("#ovb").innerHTML = html; $("#ov").classList.add("on"); wire && wire($("#ovb")); }
+function closeModal() { $("#ov").classList.remove("on"); }
+$("#ov").addEventListener("mousedown", (e) => { if (e.target.id === "ov") closeModal(); });
+$("#bmin").onclick = () => host && host.postMessage("min");
+$("#bx").onclick = () => host ? host.postMessage("close") : window.close();
+$("#tb").addEventListener("mousedown", (e) => { if (e.button === 0 && !e.target.closest("button") && host) host.postMessage("drag"); });
+document.addEventListener("contextmenu", (e) => { if (!e.target.closest("input,.log")) e.preventDefault(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); if ((e.ctrlKey && ["r", "p", "f", "u"].includes(e.key.toLowerCase())) || e.key === "F5") e.preventDefault(); });
+
+let cur = null;
+function show(id) {
+  if (cur === id) return;
+  const prev = cur && $("#s-" + cur); if (prev) { prev.classList.remove("on"); prev.classList.add("left"); setTimeout(() => prev.classList.remove("left"), 450); }
+  cur = id; $("#s-" + id).classList.add("on");
+  if (id === "intro") goSlide(slide, true);
+  if (id === "signin") setTimeout(() => (keyMode ? $("#key") : $("#mob")).focus(), 350);
+}
+const svg = (p, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
+// ---------- 1. intro ----------
+const SLIDES = [
+  { k: "Your Busy, on your phone", h: "Busy in your pocket.", p: "Customers, dues, ledgers and stock from your own Busy, on your phone. Updated every 15 minutes.",
+    b: ["Who owes you and since when", "Any customer's ledger, sent on WhatsApp", "Stock and rates while talking to a customer"],
+    ill: `<div class="glow"></div><div class="ph pop d1"><div class="hd"><small>CUSTOMERS · OWE MONEY</small><b>₹48.9 L</b></div>
+      ${[["Counter Sale", "₹8,34,107"], ["Lagan Mandap", "₹4,58,789"], ["Raja Shahi", "₹1,46,055"], ["Gupta Traders", "₹98,420"], ["Shree Ram Elec.", "₹61,300"], ["Mehta & Sons", "₹44,150"]].map(([a, b], i) => `<div class="r pop d${Math.min(5, i + 1)}">${a}<span>${b}</span></div>`).join("")}</div>
+      <div class="flt float" style="left:24px;top:48px"><i style="background:var(--good)">↻</i>Synced 2 min ago</div>
+      <div class="flt float" style="right:40px;bottom:60px"><i style="background:var(--dor)">₹</i>Stock · Dues · Ledger</div>` },
+  { k: "For your staff", h: "Your team works from their phones.", p: "Give each person only the tools they need. Follow-ups, quotations and orders, all on the phone.",
+    b: ["Payment follow-ups with promises and reminders", "Quotations in under a minute", "You decide who sees what"],
+    ill: `<div class="glow"></div><div class="cards">
+      <div class="sc pop d1"><div class="av">MK</div><div><b>Mahesh</b><span>Called 14 customers · ₹1.2 L promised</span></div><span class="tag" style="background:#FBE9D6;color:var(--warn)">Follow-ups</span></div>
+      <div class="sc pop d2"><div class="av">RJ</div><div><b>Rajesh</b><span>Quotation Q/2627/0042 · ₹38,600</span></div><span class="tag" style="background:var(--soft);color:var(--teal)">Sent</span></div>
+      <div class="sc pop d3"><div class="av">KP</div><div><b>Kamal</b><span>Sales order for Gupta Traders</span></div><span class="tag" style="background:var(--soft);color:var(--teal)">In Busy</span></div>
+      <div class="sc pop d4" style="margin-left:40px"><div class="av">PS</div><div><b>Pooja</b><span>3 payments promised today</span></div></div></div>` },
+  { k: "Safe and private", h: "Your data stays yours.", p: "Busy Link only reads your Busy. Your shop's data is walled off; no other shop can ever see it.",
+    b: ["Never changes anything in Busy", "Locked to your shop on our server", "Works with SQL Server and MS Access"],
+    ill: `<div class="glow"></div><svg class="pop d1" width="200" height="230" viewBox="0 0 200 230" style="z-index:2"><path d="M100 8 186 40v70c0 58-38 96-86 112C52 206 14 168 14 110V40z" fill="#ffffff12" stroke="#F5B26B" stroke-width="4"/><path d="M100 36 160 58v52c0 40-26 67-60 79-34-12-60-39-60-79V58z" fill="#ffffff10"/><rect x="74" y="96" width="52" height="44" rx="9" fill="#fff"/><path d="M84 96V84a16 16 0 0 1 32 0v12" fill="none" stroke="#fff" stroke-width="7"/><circle cx="100" cy="117" r="6" fill="#0B4A43"/></svg>
+      <div class="flt float" style="left:50px;top:160px"><i style="background:var(--teal)">R</i>Busy is only read, never changed</div>
+      <div class="flt float" style="right:40px;bottom:170px"><i style="background:var(--good)">✓</i>Only your shop sees your data</div>` },
+  { k: "Owner control", h: "Know what happens in your shop.", p: "Red alerts when an invoice is edited, a receipt deleted or something sold below cost, with who did it.",
+    b: ["Red alerts as they happen", "Ask staff to explain, in the app", "Today's sales and collections at a glance"],
+    ill: `<div class="glow"></div><div class="cards" style="width:320px">
+      <div class="sc pop d1" style="border-left:4px solid var(--red)"><div class="av" style="background:#FCEBEB;color:#A32D2D">!</div><div><b>Invoice edited after print</b><span>INV/1042 · ₹12,400 → ₹9,800 · Rajesh</span></div></div>
+      <div class="sc pop d2" style="border-left:4px solid var(--red)"><div class="av" style="background:#FCEBEB;color:#A32D2D">!</div><div><b>Sold below cost</b><span>LED bulb 9W · loss ₹840 · Pooja</span></div></div>
+      <div class="sc pop d3" style="border-left:4px solid var(--or)"><div class="av" style="background:#FBE9D6;color:var(--warn)">!</div><div><b>Receipt deleted</b><span>Rcpt/5654 · ₹18,970 · Kamal</span></div></div>
+      <div class="sc pop d4"><div class="av">₹</div><div><b>Today</b><span>Sales ₹3.4 L · Collected ₹1.9 L</span></div></div></div>` },
+];
+$("#slides").innerHTML = SLIDES.map((s) => `<div class="slide"><div class="il">${s.ill}</div><div class="ir"><div class="k">${s.k}</div><h1 style="margin-top:14px">${s.h}</h1><p>${s.p}</p><div class="bul">${s.b.map((x) => `<div><i>✓</i>${x}</div>`).join("")}</div></div></div>`).join("");
+$("#dots").innerHTML = SLIDES.map(() => "<b></b>").join("");
+let slide = 0;
+function goSlide(n, force) {
+  if (n === slide && !force) return;
+  slide = n;
+  $$(".slide").forEach((el, i) => { el.classList.remove("on"); if (i === n) { void el.offsetWidth; el.classList.add("on"); } });
+  $$("#dots b").forEach((d, i) => d.classList.toggle("on", i === n));
+  $("#inext").textContent = n === SLIDES.length - 1 ? "Get started →" : "Next →";
+}
+async function introDone() { await api("/api/intro-seen", {}); S.introSeen = true; route(true); }
+$("#inext").onclick = () => (slide < SLIDES.length - 1 ? goSlide(slide + 1) : introDone());
+$("#iskip").onclick = introDone;
+document.addEventListener("keydown", (e) => { if (cur !== "intro") return; if (e.key === "ArrowRight" || e.key === "Enter") $("#inext").click(); if (e.key === "ArrowLeft" && slide) goSlide(slide - 1); });
+
+// ---------- 2. sign in ----------
+let keyMode = false;
+function drawPin() { const v = $("#pinIn").value; $$("#pin div").forEach((d, i) => { d.classList.toggle("d", i < v.length); d.classList.toggle("cur", i === Math.min(v.length, 3)); }); }
+$("#pinIn").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); drawPin(); $("#serr").textContent = ""; if (e.target.value.length === 4 && $("#mob").value.length === 10) $("#fsign").requestSubmit(); });
+$("#pinIn").addEventListener("focus", () => { $("#pin").classList.add("f"); drawPin(); }); $("#pinIn").addEventListener("blur", () => $("#pin").classList.remove("f"));
+$("#mob").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10); $("#serr").textContent = ""; if (e.target.value.length === 10) $("#pinIn").focus(); });
+$("#swap").onclick = () => {
+  keyMode = !keyMode;
+  ["#fmob", "#fpin", "#sforgot"].forEach((q) => $(q).classList.toggle("hidden", keyMode)); $("#fkey").classList.toggle("hidden", !keyMode);
+  $("#swap").textContent = keyMode ? "Sign in with mobile and PIN instead" : "Use a connection key instead";
+  $("#sgo").textContent = keyMode ? "Link this computer" : "Sign in"; $("#serr").textContent = "";
+  setTimeout(() => (keyMode ? $("#key") : $("#mob")).focus(), 30);
+};
+$("#fsign").addEventListener("submit", async (e) => {
+  e.preventDefault(); const btn = $("#sgo"); if (btn.disabled) return;
+  btn.disabled = true; const old = btn.textContent; btn.innerHTML = `<span class="spin s" style="border-top-color:#fff;border-color:#ffffff40;border-top-color:#fff"></span>`;
+  try {
+    const r = keyMode ? await api("/api/key", { key: $("#key").value, save: true }) : await api("/api/signin", { mobile: $("#mob").value, pin: $("#pinIn").value });
+    if (!r.ok) { $("#serr").textContent = r.error; if (!keyMode) { $("#pinIn").value = ""; drawPin(); $("#pin").classList.add("shake"); setTimeout(() => $("#pin").classList.remove("shake"), 400); $("#pinIn").focus(); } return; }
+    toast(r.owner ? `Welcome, ${r.owner.split(" ")[0]}` : `Linked to ${r.client}`);
+    await refresh(); route(true);
+  } finally { btn.disabled = false; btn.textContent = old; }
+});
+
+// ---------- 3. plan ----------
+let PLAN = null;
+const PACK_IC = { base: "B", collections: "₹", sales: "Q", owner_control: "!", whatsapp: "W", portal: "P", warehouse: "D", accounts_gst: "G", leads: "L", stock_tools: "S", nexus: "A", dms: "M" };
+async function loadPlan(force) { if (PLAN && !force) return PLAN; const r = await api("/api/plan"); if (r.ok) PLAN = r; return r; }
+function planLine(p) {
+  const st = { trial: p.trial_ends ? `Free trial till ${new Date(p.trial_ends).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : "Free trial",
+    active: p.renews_on ? `Active till ${new Date(p.renews_on).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : "Active" }[p.status] || p.status;
+  return `${st} · ${p.users} of ${p.user_limit} users`;
+}
+function packCard(p) {
+  return `<div class="pk ${p.on ? "on" : ""}"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="ic" style="background:${p.on ? "var(--soft)" : "#FBE9D6"};color:${p.on ? "var(--teal)" : "var(--dor)"}">${PACK_IC[p.code] || "•"}</div>
+    ${p.on ? `<span class="chip" style="background:#E1F5EE;color:#0F6E56">✓ ON</span>` : ""}</div><b>${esc(p.name)}</b><span>${esc(p.blurb || "")}</span>
+    ${p.on ? "" : `<button class="btn ${p.requested ? "bt" : "bo"} sm" data-req="${p.code}" ${p.requested ? "disabled" : ""}>${p.requested ? "✓ Requested" : "Request this pack"}</button>`}</div>`;
+}
+function packsHtml(p, cols = 4) {
+  const on = p.packs.filter((x) => x.on), off = p.packs.filter((x) => !x.on);
+  return `<div class="lbl">IN YOUR PLAN · ${on.length}</div><div class="grid" style="grid-template-columns:repeat(${cols},1fr)">${on.map(packCard).join("")}</div>
+    ${off.length ? `<div class="lbl" style="margin-top:4px">ADD MORE</div><div class="grid" style="grid-template-columns:repeat(${cols},1fr)">${off.map(packCard).join("")}</div>` : ""}`;
+}
+function wireReq(root, after) {
+  $$("[data-req]", root).forEach((b) => b.onclick = async () => {
+    b.disabled = true; b.innerHTML = `<span class="spin s"></span>`;
+    const r = await api("/api/request-pack", { pack: b.dataset.req });
+    if (r.ok) { PLAN.packs.find((x) => x.code === b.dataset.req).requested = true; toast("Request sent. You'll get a call about the price."); }
+    else toast(r.error || "Couldn't send. Try again.");
+    after();
+  });
+}
+async function drawPlanScreen() {
+  const box = $("#planBox"); box.innerHTML = `<div class="center"><div class="spin s"></div></div>`;
+  const p = await loadPlan(true);
+  if (!p.ok) { box.innerHTML = `<div class="center"><div style="text-align:center"><h2>Couldn't load your plan</h2><p class="note" style="margin:8px 0 16px">${esc(p.error)}</p><button class="btn bp" id="pskip">Continue →</button></div></div>`; $("#pskip").onclick = planDone; return; }
+  const paint = () => {
+    box.innerHTML = `<div style="display:flex;align-items:flex-end;gap:16px"><div style="flex:1;min-width:0"><div class="k d">Step 2 of 3 · Your plan</div><h2 style="margin-top:6px">${esc(p.client)} · ${esc(p.plan || "Plan")} plan</h2><div class="mut" style="margin-top:4px">${esc(planLine(p))}</div></div>
+      <span class="chip" style="background:${p.status === "trial" ? "#FBE9D6;color:var(--warn)" : "#E1F5EE;color:#0F6E56"}">${p.status === "trial" ? "TRIAL" : "ACTIVE"}</span></div>
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px" class="scroll">${packsHtml(p)}</div>
+      <div style="display:flex;gap:12px;align-items:center"><span class="note" style="flex:1">Requests go to your Busy client app contact, who will call you with the price.</span><button class="btn bg" id="pskip">Skip</button><button class="btn bp" id="pgo">Continue →</button></div>`;
+    wireReq(box, paint); $("#pskip").onclick = planDone; $("#pgo").onclick = planDone;
+  };
+  paint();
+}
+async function planDone() { await api("/api/plan-seen", {}); S.planSeen = true; route(true); }
+
+// ---------- 4. connect Busy ----------
+let CONN = { engine: "sqlserver", server: "", user: "sa", password: "", folder: "", companies: [], pick: null, busy: false, err: "", inMain: false };
+function drawConnect(target) {
+  const c = CONN, box = target || $("#connBox"); const inMain = !!target;
+  box.innerHTML = `${inMain ? "" : `<div class="k d">Step 3 of 3 · Connect Busy</div>`}<h2>${inMain ? "Change the Busy connection" : "Where is your Busy data?"}</h2>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:22px;flex:1;min-height:0">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="seg"><button data-eng="sqlserver" class="${c.engine === "sqlserver" ? "on" : ""}">SQL Server</button><button data-eng="access" class="${c.engine === "access" ? "on" : ""}">MS Access</button></div>
+      ${c.engine === "sqlserver" ? `
+        <div class="fld"><label>Server</label><input class="in" id="csrv" value="${esc(c.server)}" placeholder="localhost\\SQLEXPRESS or localhost,1433"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="fld"><label>SQL user</label><input class="in" id="cusr" value="${esc(c.user)}"></div>
+        <div class="fld"><label>Password</label><input class="in" id="cpwd" type="password" value="${esc(c.password)}" placeholder="${c.savedPwd ? "Saved — leave empty" : ""}"></div></div>
+        <div class="note">The same server and login Busy itself uses.</div>`
+      : `<div class="fld"><label>Busy data folder (or a db12026.bds file)</label><div style="display:flex;gap:8px"><input class="in" id="cfld" value="${esc(c.folder)}" placeholder="C:\\BusyWin\\DATA"><button class="btn bo" id="cbrowse" style="height:50px">Browse…</button></div></div>
+        <div class="note">Busy's own data folder, with folders like COMP0001 inside.</div>`}
+      <button class="btn bo" id="cfind" style="align-self:flex-start">${c.busy === "find" ? `<span class="spin s"></span>` : "Find companies"}</button>
+      <div class="err">${esc(c.err)}</div>
+      <div class="note" style="margin-top:auto">Busy Link only reads Busy. It never changes anything.</div>
+    </div>
+    <div class="panel" style="padding:16px;display:flex;flex-direction:column;gap:10px;min-height:0"><b style="font-size:14px">Companies found</b>
+      <div class="scroll" style="display:flex;flex-direction:column;gap:10px;flex:1">${c.companies.length ? c.companies.map((x, i) => `<button class="co ${c.pick === i ? "on" : ""}" data-co="${i}"><span class="rd"></span><div style="min-width:0"><b style="font-size:14px">${esc(x.name)}</b><div class="mut" style="font-size:12px">${esc(x.fy)} · Company ${esc(x.code)}${x.busy_version ? " · Busy " + esc(x.busy_version) : ""}</div></div></button>`).join("")
+        : `<div class="note" style="margin:auto;text-align:center;max-width:240px">Fill in the details and press <b>Find companies</b>.</div>`}</div></div>
+  </div>
+  <div style="display:flex;gap:12px;justify-content:flex-end">${inMain ? `<button class="btn bg" id="cback">Cancel</button>` : `<button class="btn bg" id="cback">← Back</button>`}<button class="btn bp" id="cstart" ${c.pick == null ? "disabled" : ""}>${inMain ? "Save and copy now" : "Start first copy →"}</button></div>`;
+  const keep = () => { if ($("#csrv", box)) { c.server = $("#csrv", box).value; c.user = $("#cusr", box).value; c.password = $("#cpwd", box).value; } if ($("#cfld", box)) c.folder = $("#cfld", box).value; };
+  $$("[data-eng]", box).forEach((b) => b.onclick = () => { keep(); c.engine = b.dataset.eng; c.companies = []; c.pick = null; c.err = ""; drawConnect(target); });
+  $$("[data-co]", box).forEach((b) => b.onclick = () => { keep(); c.pick = Number(b.dataset.co); drawConnect(target); });
+  if ($("#cbrowse", box)) $("#cbrowse", box).onclick = () => { keep(); if (host) host.postMessage("browse"); else toast("Type the folder path."); };
+  $("#cfind", box).onclick = async () => {
+    keep(); c.err = ""; c.busy = "find"; drawConnect(target);
+    const conn = c.engine === "access" ? { folder: c.folder } : { server: c.server, user: c.user, password: c.password };
+    const r = await api("/api/companies", { engine: c.engine, conn }).catch(() => ({ ok: false, error: "Busy Link is not answering." }));
+    c.busy = false;
+    if (r.ok) { c.companies = r.companies; c.pick = r.companies.length === 1 ? 0 : null; if (!r.companies.length) c.err = "No Busy companies found there."; }
+    else c.err = r.error;
+    drawConnect(target);
+  };
+  $("#cback", box).onclick = () => { if (inMain) { CONN.inMain = false; page("data"); } else { S.planSeen = false; show("plan"); drawPlanScreen(); } };
+  $("#cstart", box).onclick = () => {
+    keep(); const co = c.companies[c.pick]; if (!co) return;
+    const conn = c.engine === "access" ? { folder: c.folder } : { server: c.server, user: c.user, password: c.password };
+    copying = { started: Date.now(), done: false, error: null };
+    show("copy"); drawCopy();
+    api("/api/save", { engine: c.engine, conn, company: co }).then(async (r) => { copying.done = true; if (!r.ok) copying.error = r.error; else copying.summary = r.summary; await refresh(); drawCopy(); })
+      .catch(() => { copying.done = true; copying.error = "Busy Link stopped answering."; drawCopy(); });
+  };
+  $$("input", box).forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cfind", box).click(); }));
+}
+// the Busy Link window answers "browse" with the picked path
+if (host) host.addEventListener("message", (e) => { const m = e.data || {}; if (m.type === "browsed" && m.path) { CONN.folder = m.path; drawConnect(CONN.inMain ? $("#p-data") : null); $("#cfind", CONN.inMain ? $("#p-data") : document).click(); } });
+
+// ---------- 5. first copy ----------
+let copying = null;
+function drawCopy() {
+  if (!copying) return;
+  const p = S.progress; const done = copying.done && !copying.error;
+  $("#cspin").classList.toggle("hidden", copying.done);
+  $("#cdone").classList.toggle("hidden", !done); $("#cfail").classList.toggle("hidden", !copying.error);
+  $("#cbar").parentElement.classList.toggle("hidden", !!copying.error);
+  if (copying.error) { $("#ch").textContent = "The copy didn't finish"; $("#cp").textContent = "Nothing was changed in Busy."; $("#cerr").textContent = copying.error; $("#cstage").textContent = ""; return; }
+  if (done) { const st = S.status || {}; $("#ch").textContent = "Your Busy data is in!"; $("#cp").textContent = st.ok && st.sent ? `${num(st.sent)} records sent in ${st.seconds} seconds. From now on only changes go, every 15 minutes.` : (copying.summary || "From now on only changes go, every 15 minutes."); $("#cbar").style.width = "100%"; $("#cstage").textContent = ""; return; }
+  const order = ["reading", "groups", "accounts", "items", "stock", "openings", "vouchers"]; const at = p ? Math.max(0, order.indexOf(p.stage)) : 0;
+  let pct = 4 + at * 10; if (p && p.stage === "vouchers" && p.total) pct = 62 + 36 * (p.done / p.total); else if (p && p.total) pct += 10 * (p.done / p.total);
+  $("#cbar").style.width = Math.min(98, pct) + "%";
+  $("#cstage").textContent = p ? (p.total ? `${p.label}: ${num(p.done)} of ${num(p.total)}` : p.label + "…") : "Connecting…";
+}
+$("#cgo").onclick = () => { copying = null; route(true); };
+$("#cback").onclick = () => { copying = null; show("connect"); drawConnect(); };
+
+// ---------- 6. main window ----------
+const NAV = [["home", "Home", '<path d="M3 11 12 4l9 7v9H3z"/>'], ["data", "Busy data", '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
+  ["packs", "Packs", '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 14v6M14 17h6"/>'],
+  ["activity", "Activity", '<path d="M3 12h4l3-7 4 14 3-7h4"/>'], ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']];
+$("#nav").innerHTML = NAV.map(([id, t, p]) => `<button class="nv" data-nav="${id}">${svg(p)}${t}<span class="cnt" id="dot-${id}"></span></button>`).join("");
+let curPage = "home";
+$$("[data-nav]").forEach((b) => b.onclick = () => page(b.dataset.nav));
+function page(id) {
+  curPage = id; CONN.inMain = false;
+  $$("[data-nav]").forEach((b) => b.classList.toggle("on", b.dataset.nav === id));
+  $$(".page").forEach((p) => p.classList.toggle("on", p.id === "p-" + id));
+  drawPage(true);
+}
 function look(s) {
   const st = s.status || {}; const age = s.lastOkAt ? (Date.now() - new Date(s.lastOkAt)) / 60000 : null;
   if (s.pausedUntil) return ["#8A968F", "Paused", `Copying starts again at ${clock(s.pausedUntil)}.`];
-  if (s.running) return ["#E0801F", "Copying now…", "Sending the latest changes from Busy."];
+  if (s.running) return ["#E0801F", "Copying now…", s.progress && s.progress.total ? `${s.progress.label}: ${num(s.progress.done)} of ${num(s.progress.total)}` : "Sending the latest changes from Busy."];
   if (st.ok === false) return ["#E24B4A", "Last copy failed", st.error || "Busy Link will try again soon."];
   if (age == null) return ["#E0801F", "Waiting for the first copy", "It starts within a minute."];
   if (age > 180) return ["#E24B4A", "Not synced for a while", `Last copy ${ago(s.lastOkAt)}.`];
   if (age > 60) return ["#E0801F", "Running late", `Last copy ${ago(s.lastOkAt)}.`];
-  return ["#1D9E75", "All synced", `Last copy ${ago(s.lastOkAt)}. Busy Link sends changes every 15 minutes.`];
+  return ["#1D9E75", "All synced", `Last copy ${ago(s.lastOkAt)}${s.nextAt ? " · next at " + clock(s.nextAt) : ""}`];
 }
-async function refresh() {
-  try { S = await api("/api/status"); } catch { return; }
-  $("#ver").textContent = "v" + S.version;
-  const setUp = S.ready && !editing;
-  $("#home").classList.toggle("hidden", !S.ready); $("#act").classList.toggle("hidden", !S.ready);
-  $("#wiz").classList.toggle("hidden", setUp); $("#ttl").textContent = S.ready ? (S.company?.name || "Busy Link") : "Set up Busy Link";
-  if (!S.ready) return;
-  const [col, head, sub] = look(S);
-  $("#bigdot").style.background = col + "22"; $("#bigdot i").style.background = col; $("#head").textContent = head; $("#sub").textContent = sub;
-  const st = S.status || {};
-  $("#kv").innerHTML = [["Busy company", `${esc(S.company?.code)} · year ${esc(S.company?.fy)}`], ["Busy data", S.engine === "access" ? "MS Access" : "SQL Server"],
-    ["Last copy", S.lastOkAt ? esc(ago(S.lastOkAt)) : "—"], ["Changes sent", st.ok ? esc(st.sent ?? 0) : "—"],
-    ["Next copy", S.pausedUntil ? "Paused" : S.running ? "Now" : S.nextAt ? clock(S.nextAt) : "Soon"], ["Background", S.background ? "Running" : "<span style='color:#A32D2D'>Not running</span>"]]
-    .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
-  $("#now").disabled = !!S.running || !S.background; $("#pause").textContent = S.pausedUntil ? "Resume now" : "Pause for 1 hour"; $("#pause").disabled = !S.background;
-  if (document.querySelector("#act details").open) { const l = await api("/api/log?n=80"); $("#alog").textContent = l.lines.map((x) => x.replace(/^(\d{4}-\d\d-\d\dT[\d:.]+Z) /, (m, t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "  ")).join("\n"); $("#alog").scrollTop = 1e9; }
+let RUNS = [];
+async function drawPage(first) {
+  const s = S; if (!s) return;
+  const [col, head, sub] = look(s);
+  $("#mshop").textContent = s.shop || (s.company && s.company.name) || "Your shop";
+  $("#mplan").textContent = PLAN && PLAN.plan ? `${PLAN.plan} plan` : "Busy Link " + s.version;
+  $("#mwho1").textContent = s.owner ? "Linked by" : "Linked with"; $("#mwho").textContent = s.owner ? `${s.owner} · Owner` : "a connection key";
+  $("#dot-home").style.background = col === "#1D9E75" ? "transparent" : col;
+  if (first || curPage === "activity" || curPage === "home") { const h = await api("/api/history").catch(() => null); if (h) RUNS = h.runs; }
+  const el = $("#p-" + curPage);
+  if (curPage === "home") {
+    const today = new Date().toDateString(); const tr = RUNS.filter((r) => new Date(r.at).toDateString() === today);
+    const sentToday = tr.reduce((a, r) => a + (r.sent || 0), 0);
+    const hours = []; const firstH = tr.length ? new Date(tr[0].at).getHours() : 8; const h0 = Math.min(8, firstH), hN = Math.max(new Date().getHours(), 20);
+    for (let h = h0; h <= hN; h++) { const rs = tr.filter((r) => new Date(r.at).getHours() === h); hours.push({ h, sent: rs.reduce((a, r) => a + (r.sent || 0), 0), n: rs.length, bad: rs.some((r) => !r.ok) }); }
+    const mx = Math.max(10, ...hours.map((x) => x.sent)); const nowH = new Date().getHours();
+    const fails = tr.filter((r) => !r.ok).length;
+    el.innerHTML = `<div class="panel" style="display:flex;align-items:center;gap:18px;padding:22px">
+        <div class="big ${s.running ? "pulse" : ""}" style="background:${col}22"><i style="background:${col};box-shadow:0 0 0 8px ${col}22"></i></div>
+        <div style="flex:1;min-width:0"><h2>${head}</h2><div class="mut" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</div></div>
+        <button class="btn bp" id="hnow" ${s.running ? "disabled" : ""}>Sync now</button><button class="btn bo" id="hpause">${s.pausedUntil ? "Resume" : "Pause"}</button></div>
+      <div class="grid" style="grid-template-columns:repeat(4,1fr)">${[["Busy company", s.company ? `${s.company.name}` : "—"], ["Busy data", s.engine === "access" ? "MS Access" : "SQL Server"],
+        ["Sent today", `${num(sentToday)} changes`], ["Phones using it", PLAN ? `${PLAN.users} ${PLAN.users === 1 ? "person" : "people"}` : "—"]].map(([a, b]) => `<div class="kv"><small>${a}</small><b title="${esc(b)}">${esc(b)}</b></div>`).join("")}</div>
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;flex:1;min-height:0">
+        <div class="panel" style="padding:16px;display:flex;flex-direction:column;gap:8px;min-height:0"><b style="font-size:14px">Today</b>
+          <div class="bars">${hours.map((x) => `<i class="${x.bad ? "bad" : x.h === nowH && x.n ? "hit" : ""}" style="height:${x.n ? Math.max(8, 100 * Math.sqrt(x.sent / mx)) : 3}%" title="${x.h}:00 · ${x.n} copies · ${num(x.sent)} changes"></i>`).join("")}</div>
+          <div class="mut" style="font-size:12px;display:flex;justify-content:space-between"><span>${h0 === 0 ? "12 AM" : h0 + " AM"}</span><span>${tr.length} ${tr.length === 1 ? "copy" : "copies"} today${fails ? ` · <b style="color:#A32D2D">${fails} failed</b>` : tr.length ? " · all succeeded" : ""}</span><span>${hN > 12 ? hN - 12 + " PM" : hN + " AM"}</span></div></div>
+        <div class="panel" style="padding:16px;display:flex;flex-direction:column;gap:2px;min-height:0"><b style="font-size:14px;margin-bottom:6px">Recent activity</b>
+          <div class="scroll" style="flex:1">${RUNS.slice(-8).reverse().map((r) => `<div class="act"><span class="mut" style="width:68px;flex:none">${clock(r.at)}</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.ok ? (r.sent ? `${num(r.sent)} changes sent` : "No changes") : esc(r.error || "Failed")}</span><b style="color:${r.ok ? "var(--good)" : "var(--red)"}">${r.ok ? "✓" : "!"}</b></div>`).join("") || `<div class="note" style="padding-top:10px">Copies will show here.</div>`}</div></div>
+      </div>`;
+    $("#hnow").onclick = async () => { await api("/api/sync-now", {}); toast("Copy started"); setTimeout(refresh, 800); };
+    $("#hpause").onclick = async () => { await api("/api/pause", { minutes: s.pausedUntil ? 0 : 60 }); toast(s.pausedUntil ? "Copying again" : "Paused for 1 hour"); refresh(); };
+  } else if (curPage === "data") {
+    if (CONN.inMain) return;
+    const st = s.status || {}; const t = st.totals || {};
+    el.innerHTML = `<div style="display:flex;align-items:flex-end;gap:12px"><div style="flex:1"><div class="k d">Busy data</div><h2 style="margin-top:6px">${esc(s.company ? s.company.name : "—")}</h2></div><button class="btn bo" id="dchg">Change connection</button></div>
+      <div class="grid" style="grid-template-columns:repeat(4,1fr)">${[["Busy data", s.engine === "access" ? "MS Access" : "SQL Server"], ["Company", s.company ? "Company " + s.company.code : "—"], ["Year", s.company ? s.company.fy : "—"], ["Busy version", s.company && s.company.busy_version ? s.company.busy_version : "—"]].map(([a, b]) => `<div class="kv"><small>${a}</small><b>${esc(b)}</b></div>`).join("")}</div>
+      <div class="panel" style="padding:20px;display:flex;flex-direction:column;gap:14px"><b style="font-size:14px">What's copied to the app</b>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">${[["Accounts", t.accounts], ["Items", t.items], ["Vouchers this year", t.vouchers]].map(([a, b]) => `<div style="background:var(--page);border-radius:12px;padding:16px"><div class="mut" style="font-size:12px;font-weight:700">${a}</div><div style="font-size:28px;font-weight:800;margin-top:4px">${b != null ? num(b) : "—"}</div></div>`).join("")}</div>
+        <div class="note">Also copied: account groups, stock in each godown and opening balances. Only changes are sent after the first copy.</div></div>
+      <div class="panel" style="padding:18px;display:flex;gap:14px;align-items:center"><div style="width:42px;height:42px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--teal)">${svg('<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/>')}</div>
+        <div style="flex:1"><b style="font-size:14px">Read only</b><div class="note">Busy Link reads Busy and never changes anything in it.</div></div></div>`;
+    $("#dchg").onclick = async () => {
+      const st0 = await api("/api/state"); CONN = { ...CONN, engine: st0.engine || "sqlserver", server: st0.sql ? st0.sql.server : "", user: st0.sql ? st0.sql.user : "sa", password: "", savedPwd: !!st0.sql,
+        folder: st0.access ? (st0.access.folder || st0.access.file) : "", companies: [], pick: null, err: "", inMain: true };
+      el.innerHTML = ""; drawConnect(el);
+    };
+  } else if (curPage === "packs") {
+    if (!PLAN) { el.innerHTML = `<div class="center"><div class="spin s"></div></div>`; await loadPlan(); }
+    if (!PLAN || !PLAN.ok) { el.innerHTML = `<div class="center"><div class="note">Couldn't load your plan. Check the internet.</div></div>`; return; }
+    const paint = () => { el.innerHTML = `<div style="display:flex;align-items:flex-end;gap:16px"><div style="flex:1;min-width:0"><div class="k d">Your plan</div><h2 style="margin-top:6px">${esc(PLAN.plan || "Plan")} plan</h2><div class="mut" style="margin-top:4px">${esc(planLine(PLAN))}</div></div>
+        <span class="chip" style="background:${PLAN.status === "trial" ? "#FBE9D6;color:var(--warn)" : "#E1F5EE;color:#0F6E56"}">${PLAN.status === "trial" ? "TRIAL" : "ACTIVE"}</span></div>
+      <div class="scroll" style="flex:1;display:flex;flex-direction:column;gap:12px;padding-right:4px">${packsHtml(PLAN, 3)}</div>
+      <div class="note">Requests go to your Busy client app contact, who will call you with the price.</div>`; wireReq(el, paint); };
+    paint();
+  } else if (curPage === "activity") {
+    const lines = (await api("/api/log?n=150")).lines.map((x) => x.replace(/^(\d{4}-\d\d-\d\dT[\d:.]+Z) /, (m, t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "  ")).join("\n");
+    el.innerHTML = `<div><div class="k d">Activity</div><h2 style="margin-top:6px">Every copy, newest first</h2></div>
+      <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:14px;flex:1;min-height:0">
+        <div class="panel" style="padding:8px 16px;min-height:0;display:flex;flex-direction:column"><div class="scroll" style="flex:1">${RUNS.slice().reverse().map((r) => `<div class="act"><span class="mut" style="width:120px;flex:none">${new Date(r.at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.ok ? (r.sent ? num(r.sent) + " changes" : "No changes") : esc(r.error || "Failed")}</span><span class="mut" style="font-size:12px">${r.seconds != null ? r.seconds + " s" : ""}</span><b style="color:${r.ok ? "var(--good)" : "var(--red)"};width:14px;text-align:right">${r.ok ? "✓" : "!"}</b></div>`).join("") || `<div class="note" style="padding:12px 0">Nothing yet.</div>`}</div></div>
+        <div class="log scroll" id="alog">${esc(lines)}</div></div>`;
+    const lg = $("#alog"); lg.scrollTop = lg.scrollHeight;
+  } else if (curPage === "settings") {
+    el.innerHTML = `<div><div class="k d">Settings</div><h2 style="margin-top:6px">This computer</h2></div>
+      <div class="grid" style="grid-template-columns:repeat(3,1fr)">${[["Computer name", s.pc], ["Linked to", s.shop || "—"], ["Busy Link version", "v" + s.version]].map(([a, b]) => `<div class="kv"><small>${a}</small><b>${esc(b)}</b></div>`).join("")}</div>
+      <div class="panel" style="padding:4px 18px">
+        <div class="act" style="padding:16px 0"><div style="flex:1"><b style="font-size:14px">Copies every 15 minutes</b><div class="note">Busy Link starts by itself when Windows starts, even before anyone signs in.</div></div></div>
+        <div class="act" style="padding:16px 0"><div style="flex:1"><b style="font-size:14px">What Busy Link does</b><div class="note">See the four intro screens again.</div></div><button class="btn bo sm" id="sintro">Watch again</button></div>
+        <div class="act" style="padding:16px 0;border:0"><div style="flex:1"><b style="font-size:14px">Unlink this computer</b><div class="note">Stops copying from this computer. The data already in the app stays.</div></div><button class="btn bd sm" id="sunlink">Unlink</button></div>
+      </div>`;
+    $("#sintro").onclick = () => { slide = 0; replayIntro = true; show("intro"); };
+    $("#sunlink").onclick = () => modal(`<h2 style="font-size:22px">Unlink this computer?</h2><p class="note">Busy Link stops copying from here. To start again, the owner signs in on this computer.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn bg" id="mno">Keep it</button><button class="btn bd" id="myes" style="border-color:#E24B4A">Unlink</button></div>`, (b) => {
+        $("#mno", b).onclick = closeModal;
+        $("#myes", b).onclick = async () => { await api("/api/unlink", {}); closeModal(); PLAN = null; await refresh(); route(true); toast("This computer is unlinked"); };
+      });
+  }
 }
-$("#now").onclick = async () => { await api("/api/sync-now", {}); msg("#m0", "Copy started.", true); setTimeout(() => msg("#m0"), 4000); refresh(); };
-$("#pause").onclick = async () => { await api("/api/pause", { minutes: S.pausedUntil ? 0 : 60 }); refresh(); };
-$("#edit").onclick = () => { editing = !editing; $("#edit").textContent = editing ? "Close settings" : "Change settings"; refresh(); if (editing) setTimeout(() => $("#s1").scrollIntoView({ behavior: "smooth" }), 50); };
-document.querySelector("#act details").addEventListener("toggle", refresh);
+let replayIntro = false;
+const _introDone = introDone;
+
+// ---------- routing ----------
+let S = null;
+async function refresh() { try { S = await api("/api/status"); } catch { return null; } $("#tt").innerHTML = `Busy Link${S.shop ? ` <span>· ${esc(S.shop)}</span>` : ""}`; return S; }
+function route(force) {
+  if (!S) return;
+  if (copying) { show("copy"); drawCopy(); return; }
+  if (replayIntro) { show("intro"); return; }
+  if (!S.linked) { show(S.introSeen ? "signin" : "intro"); return; }
+  if (!S.ready && !S.planSeen) { if (cur !== "plan") { show("plan"); drawPlanScreen(); } return; }
+  if (!S.ready) { if (cur !== "connect") { show("connect"); drawConnect(); } return; }
+  if (cur !== "main") { show("main"); loadPlan().then(() => drawPage()); page(curPage); return; }
+  if (force) drawPage();
+}
+// intro replay from Settings goes back to the main window
+introDone = async function () { if (replayIntro) { replayIntro = false; show("main"); return; } await _introDone(); };
+$("#inext").onclick = () => (slide < SLIDES.length - 1 ? goSlide(slide + 1) : introDone());
+$("#iskip").onclick = () => introDone();
+
 (async () => {
-  let s; try { s = await api("/api/state"); } catch { return; }
-  if (s.key) $("#key").value = s.key; if (s.engine) document.querySelector(`#eng button[data-v="${s.engine}"]`).click();
-  if (s.sql) { $("#srv").value = s.sql.server || ""; $("#usr").value = s.sql.user || "sa"; $("#pwd").placeholder = "Saved — leave empty to keep"; } if (s.access) $("#fld").value = s.access.folder || s.access.file || "";
-  await refresh(); setInterval(refresh, 5000);
+  for (;;) { if (await refresh()) break; await new Promise((r) => setTimeout(r, 3000)); }
+  route(true);
+  setInterval(async () => {
+    if (!(await refresh())) return;
+    if (copying) { drawCopy(); return; }
+    if (cur === "wait") { cur = null; route(true); return; }
+    if (cur === "main" && (curPage === "home") && !$("#ov").classList.contains("on")) drawPage();
+    else if (cur === "main") { const [col] = look(S); $("#dot-home").style.background = col === "#1D9E75" ? "transparent" : col; }
+  }, 5000);
 })();
-</script>
-</body></html>
+</script></body></html>

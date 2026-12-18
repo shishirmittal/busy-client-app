@@ -44,6 +44,19 @@ Deno.serve(async (req) => {
       case "hello":
         return json({ ok: true, client: k.client });
 
+      // the shop's plan and every pack, for the Busy Link window
+      case "plan": {
+        const { data, error } = await admin.rpc("link_plan", { p_client: client_id });
+        if (error) throw new Error(error.message);
+        return json(data);
+      }
+
+      case "request_pack": {
+        const { data, error } = await admin.rpc("link_request_pack", { p_client: client_id, p_pack: String(b.pack || ""), p_by: b.by ? String(b.by).slice(0, 80) : null });
+        if (error) throw new Error(error.message);
+        return json(data);
+      }
+
       case "company": {
         const engine = b.engine === "access" ? "access" : "sqlserver";
         const row = { client_id, engine, company_code: String(b.code || "").slice(0, 40), company_name: b.name ? String(b.name).slice(0, 120) : null,
