@@ -64,3 +64,6 @@ create or replace function my_packs() returns text[] language sql stable securit
 $$;
 revoke all on function my_packs() from public, anon;
 grant execute on function my_packs() to authenticated;
+
+-- Applied 18 Dec 2026 as a second step: phones may read the table (rows still limited by own_client_read).
+grant select on public.client_busy_companies to authenticated;

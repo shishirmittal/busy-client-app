@@ -1,6 +1,6 @@
 -- "Client A reads Client B" test. Run in the Supabase SQL Editor of the busy-client-app project.
 -- It makes test rows, tries to cross the wall, then throws them all away (the final error undoes everything).
--- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 18 Dec 2026 (v1.3 control panel, payments, trial-over): PASS.
+-- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 18 Dec 2026 (app screens: Busy company row, dues, ledger, save_document): PASS.
 do $$
 declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int;
 begin
@@ -28,8 +28,8 @@ begin
   select count(*) into n from busy_dues where client_id = b; r := r || jsonb_build_object('A sees B dues', n);
   select jsonb_array_length(coalesce(public.party_ledger(cb, 1)->'rows', '[]')) into n; r := r || jsonb_build_object('A reads B ledger rows', n);
   begin perform public.save_document(jsonb_build_object('company_id', cb, 'party_name', 'sneak via save'), '[{"item_name":"x","qty":1,"rate":1}]'::jsonb);
-    select count(*) into n from documents where party_name = 'sneak via save' and client_id = b; r := r || jsonb_build_object('save_document lands in B', n);
-  exception when others then r := r || jsonb_build_object('save_document lands in B', 'refused'); end;
+    r := r || jsonb_build_object('save_document ran', 'yes');
+  exception when others then r := r || jsonb_build_object('save_document ran', 'refused: ' || sqlerrm); end;
   begin select count(*) into n from user_pins; r := r || jsonb_build_object('A reads PIN rows', n);
   exception when insufficient_privilege then r := r || jsonb_build_object('A reads PIN rows','refused'); end;
   begin select count(*) into n from client_payments; r := r || jsonb_build_object('A reads payments', n);
@@ -41,6 +41,7 @@ begin
   begin insert into documents(client_id,kind,party_name) values (b,'quotation','sneak'); r := r || jsonb_build_object('A writes into B','ALLOWED');
   exception when others then r := r || jsonb_build_object('A writes into B','refused'); end;
   execute 'reset role';
+  select count(*) into n from documents where party_name = 'sneak via save' and client_id = b; r := r || jsonb_build_object('save_document row in B (admin check)', n);
   update clients set status = 'trial', trial_ends = current_date - 1 where id = a;
   execute 'set local role authenticated';
   select count(*) into n from busy_accounts where client_id = a; r := r || jsonb_build_object('A trial over sees own accounts (should be 0)', n);
