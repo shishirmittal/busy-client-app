@@ -256,8 +256,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
 
 // ---------- version + what's new (add a line here with every change) ----------
-const VERSION = "1.5";
+const VERSION = "1.6";
 const NOTES = [
+  { v: "1.6", d: "18 Dec 2026", t: ["A shop whose last Busy sync failed now shows a red \"Sync failed\" tag in the client list and in the Today strip, like shops that are offline for 3 hours."] },
   { v: "1.5", d: "18 Dec 2026", t: ["Busy link: make or cancel a connection key per office computer, download link for the Windows tool, the shop's Busy companies with counts, and the last syncs."] },
   { v: "1.4", d: "18 Dec 2026", t: ["Works on a phone browser: tabs at the bottom, client list first and the client opens full screen with a back button, pop-ups slide up from the bottom, tables become simple lists."] },
   { v: "1.3", d: "18 Dec 2026", t: ["New look: client list on the left, one client as six tiles on the right, nothing on the page scrolls.", "Today strip: trials ending, owner PIN requests, shops offline, renewals due, money this month.", "Edit client and owner details. Changing the owner's mobile makes a new starting PIN.", "Record payments: the trial ends, the plan starts, and the renewal date moves on by itself.", "People and phones for each client: new starting PIN, sign out a phone, turn a person off.", "Busy link and Writing into Busy tiles, Money and Log pages, version number, What's new and Refresh.", "A trial now ends by itself on its end date: the shop's phones stop showing data."] },
@@ -466,6 +467,8 @@ function status(c) {
   return { l: "Active", k: "k-good", f: "active" };
 }
 const offline = (c) => c.last_sync && Date.now() - new Date(c.last_sync) > 3 * 3600e3 && ["trial", "active"].includes(c.status);
+const syncFailed = (c) => c.last_sync_ok === false && ["trial", "active"].includes(c.status);
+const syncFlag = (c) => offline(c) ? "Offline " + ago(c.last_sync).replace(" ago", "") : syncFailed(c) ? "Sync failed" : null;
 
 // ---------- shell ----------
 function render() {
@@ -492,11 +495,12 @@ function todayChips() {
   const cs = S.data.clients; const out = [];
   const trials = cs.filter((c) => c.status === "trial" && (c.trial_over || (daysTo(c.trial_ends) ?? 99) <= 7));
   const pins = cs.filter((c) => c.owner?.pin_asked);
-  const off = cs.filter(offline);
+  const off = cs.filter(offline); const bad = cs.filter((c) => !offline(c) && syncFailed(c));
   const ren = cs.filter((c) => c.status === "active" && (daysTo(c.renews_on) ?? 99) <= 7);
   if (trials.length) out.push(`<button class="tchip" data-tchip="trial"><i style="background:var(--onTeal)"></i>${trials.length} trial${trials.length > 1 ? "s" : ""} ending this week</button>`);
   if (pins.length) out.push(`<button class="tchip" data-tchip="pin" data-id="${pins[0].id}"><i style="background:var(--onTeal)"></i>${pins.length} owner PIN request${pins.length > 1 ? "s" : ""}</button>`);
   if (off.length) out.push(`<button class="tchip" data-tchip="client" data-id="${off[0].id}"><i style="background:#F09595"></i>${off.length} shop${off.length > 1 ? "s" : ""} offline 3 h+</button>`);
+  if (bad.length) out.push(`<button class="tchip" data-tchip="client" data-id="${bad[0].id}"><i style="background:#F09595"></i>${bad.length} shop${bad.length > 1 ? "s" : ""}: last sync failed</button>`);
   if (ren.length) out.push(`<button class="tchip" data-tchip="money"><i style="background:var(--tealPale)"></i>${ren.length} renewal${ren.length > 1 ? "s" : ""} in 7 days</button>`);
   if (!out.length) out.push(`<span class="tchip quiet"><i style="background:#5DCAA5"></i>All clear today</span>`);
   out.push(`<button class="tchip" data-tchip="money"><i style="background:var(--tealPale)"></i>${rs(S.data.collected_month)} collected in ${MON[new Date().getMonth()]}</button>`);
@@ -530,7 +534,7 @@ function drawList() {
     (!q || [c.name, c.city, c.owner?.name, c.gstin].some((x) => String(x || "").toLowerCase().includes(q)) || (qd.length >= 3 && String(c.owner?.mobile || "").includes(qd))));
   $("#clist").innerHTML = rows.length ? rows.map((c) => { const s = status(c);
     return `<button class="crow ${c.id === S.sel ? "on" : ""}" data-id="${c.id}"><span class="grow" style="min-width:0"><b>${esc(c.name)}</b><small>${esc([c.city, c.plan].filter(Boolean).join(" · ") || "—")}</small></span>
-    ${c.owner?.pin_asked ? `<span class="dot" style="background:var(--orange)" title="Owner asked for a new PIN"></span>` : ""}<span class="chip ${offline(c) ? "k-red" : s.k}">${offline(c) ? "Offline " + ago(c.last_sync).replace(" ago", "") : esc(s.l)}</span></button>`; }).join("")
+    ${c.owner?.pin_asked ? `<span class="dot" style="background:var(--orange)" title="Owner asked for a new PIN"></span>` : ""}<span class="chip ${syncFlag(c) ? "k-red" : s.k}">${esc(syncFlag(c) || s.l)}</span></button>`; }).join("")
     : `<div class="note" style="padding:20px 8px;text-align:center">${S.data.clients.length ? "No client matches." : "No clients yet."}</div>`;
   $$(".crow").forEach((b) => b.onclick = () => { S.sel = b.dataset.id; $$(".crow").forEach((x) => x.classList.toggle("on", x === b)); S.mDetail = true; $("#body").className = "body m-detail"; drawCock(); if (isPhone()) scrollTo(0, 0); });
 }

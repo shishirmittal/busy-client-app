@@ -1,6 +1,6 @@
 // Busy Link — entry point.
-//   busy-link.exe --setup   opens the setup page in the browser (installer runs this once)
-//   busy-link.exe --run     background: syncs every 15 minutes (the scheduled task runs this)
+//   busy-link.exe --run     background: syncs every 15 minutes and serves the Busy Link screen (the scheduled task runs this)
+//   busy-link.exe --setup   opens the screen in the browser (only for PCs without the Busy Link window)
 //   busy-link.exe --once    one sync now, then exit
 // Test on any PC:  node src/main.js --once --key BL-… --access-file C:\BusyWin\DATA\COMP0004\db12026.bds
 const fs = require("fs");
@@ -16,26 +16,50 @@ async function once(cfgOverride) {
   return run(cfg, { full: args.includes("--full") });
 }
 
+// The background copy. It also keeps the Busy Link screen running (window + tray dot read it).
+const PAUSE = require("path").join(C.DIR, "paused-until.txt");
 async function loop() {
   C.log(`Busy Link ${C.VERSION} started (background)`);
-  let next = 0; let failures = 0;
+  let next = 0; let failures = 0; let running = false; let lastOkAt = null; let pausedUntil = 0;
+  try { pausedUntil = Number(fs.readFileSync(PAUSE, "utf8")) || 0; } catch { /* not paused */ }
+  const st = C.getStatus(); if (st && st.ok) lastOkAt = st.at;
+  let wake = null;
+  const sleep = (ms) => new Promise((r) => { wake = r; setTimeout(r, ms); });
+  async function runGuarded(cfg) {
+    if (running) return { busy: true };
+    running = true;
+    try { const r = await run(cfg); failures = 0; lastOkAt = new Date().toISOString(); next = Date.now() + (cfg.intervalMin || 15) * 60000; return r; }
+    catch (e) { failures++; next = Date.now() + Math.min(60, (cfg.intervalMin || 15) * Math.min(4, failures)) * 60000; throw e; }
+    finally { running = false; }
+  }
+  const engine = {
+    runGuarded,
+    syncNow() { next = 0; if (pausedUntil) { pausedUntil = 0; try { fs.rmSync(PAUSE, { force: true }); } catch { /* ignore */ } } if (wake) wake(); },
+    pause(minutes) {
+      pausedUntil = minutes ? Date.now() + minutes * 60000 : 0;
+      try { if (pausedUntil) fs.writeFileSync(PAUSE, String(pausedUntil)); else fs.rmSync(PAUSE, { force: true }); } catch { /* ignore */ }
+      C.log(minutes ? `paused for ${minutes} minutes` : "resumed");
+      if (!minutes && wake) wake();
+    },
+    status: () => ({ running, nextAt: next ? new Date(next).toISOString() : null, lastOkAt, failures,
+      pausedUntil: pausedUntil > Date.now() ? new Date(pausedUntil).toISOString() : null }),
+  };
+  require("./setup").start({ engine });
   for (;;) {
     const cfg = C.current();
+    if (pausedUntil && Date.now() >= pausedUntil) engine.pause(0);
     const due = Date.now() >= next || fs.existsSync(C.SYNC_NOW);
-    if (due && C.ready(cfg)) {
+    if (due && C.ready(cfg) && !(pausedUntil > Date.now()) && !running) {
       try { fs.rmSync(C.SYNC_NOW, { force: true }); } catch { /* ignore */ }
-      try { await run(cfg); failures = 0; } catch { failures++; }
-      // every 15 minutes; after failures wait longer (max 1 hour) so a broken setup doesn't hammer anything
-      const mins = Math.min(60, (cfg.intervalMin || 15) * (failures ? Math.min(4, failures) : 1));
-      next = Date.now() + mins * 60000;
+      try { await runGuarded(cfg); } catch { /* logged in run(); next try later */ }
     }
-    await new Promise((r) => setTimeout(r, 20000));
+    await sleep(20000);
   }
 }
 
 (async () => {
   try {
-    if (args.includes("--setup")) return require("./setup").start();
+    if (args.includes("--setup")) return require("./setup").start({ openBrowser: true, idleExit: true });
     if (args.includes("--run")) return await loop();
     if (args.includes("--list")) {
       const f = arg("--access-file") || arg("--access-folder");

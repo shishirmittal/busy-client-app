@@ -4,7 +4,7 @@ const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const SERVER = "https://tpqpjkmooffmtwktvopn.supabase.co/functions/v1/busy-link";
 const IS_WIN = process.platform === "win32";
 const DIR = process.env.BUSY_LINK_DIR || (IS_WIN ? path.join(process.env.ProgramData || "C:\\ProgramData", "BusyLink") : path.join(os.homedir(), ".busy-link"));

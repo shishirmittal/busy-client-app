@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Busy Link setup</title>
+<title>Busy Link</title>
 <style>
 :root{--teal:#0B4A43;--tealSoft:#E7F0ED;--deep:#B85A0C;--ink:#16211F;--muted:#6B7A76;--border:#E4E7E3;--bt:#CBD8D4;--page:#F6F7F5;--red:#A32D2D;--redSoft:#FCEBEB}
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Inter,system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:15px}
@@ -18,11 +18,24 @@ input{height:44px;border:1px solid var(--bt);border-radius:12px;padding:0 14px;f
 .co{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer}.co:hover{background:var(--page)}.co.on{border-color:var(--teal);background:var(--tealSoft)}
 .co b{display:block}.co small{color:var(--muted)}
 pre{background:#16211F;color:#D6E4E0;border-radius:12px;padding:12px 14px;font-size:12px;max-height:260px;overflow:auto;margin:0;white-space:pre-wrap}
-.hidden{display:none}
+.hidden{display:none}#wiz{display:flex;flex-direction:column;gap:16px}#wiz.hidden{display:none}
+.stat{display:flex;gap:18px;align-items:center}.big{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}.big i{width:22px;height:22px;border-radius:50%}
+.stat h2{font-size:22px}.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.kv div{background:var(--page);border-radius:12px;padding:10px 12px}.kv small{display:block;color:var(--muted);font-size:12px;font-weight:600}.kv b{font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}header{display:flex;align-items:flex-end;justify-content:space-between}header .v{color:#9DC0BA;font-size:12px;font-weight:600}
+details summary{cursor:pointer;font-weight:700;font-size:15px}details[open] summary{margin-bottom:10px}
+@media(max-width:620px){.kv{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
 </style></head>
 <body>
-<header><small>BUSY CLIENT APP</small><h1>Busy Link setup</h1></header>
+<header><div><small>BUSY CLIENT APP</small><h1 id="ttl">Busy Link</h1></div><span class="v" id="ver"></span></header>
 <main>
+<section class="card hidden" id="home">
+  <div class="stat"><span class="big" id="bigdot"><i></i></span><div style="flex:1;min-width:0"><h2 id="head" style="margin:0"></h2><p class="note" id="sub" style="margin-top:4px"></p></div></div>
+  <div class="kv" id="kv"></div>
+  <div class="acts"><button class="btn bp" id="now">Sync now</button><button class="btn bo" id="pause">Pause for 1 hour</button><button class="btn bo" id="edit">Change settings</button></div>
+  <div id="m0"></div>
+</section>
+<section class="card hidden" id="act"><details><summary>Activity</summary><pre id="alog"></pre></details></section>
+<div id="wiz" class="hidden">
 <section class="card" id="s1"><h2><i>1</i>Connection key</h2>
   <p class="note">The key comes from whoever sold you the app. One key for this computer.</p>
   <div style="display:flex;gap:10px"><input id="key" placeholder="BL-XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1;text-transform:uppercase;letter-spacing:1px"><button class="btn bo" id="chk">Check key</button></div>
@@ -42,11 +55,16 @@ pre{background:#16211F;color:#D6E4E0;border-radius:12px;padding:12px 14px;font-s
   <p class="note">Busy Link then runs quietly in the background, starts with Windows and sends changes every 15 minutes. The first copy can take a few minutes.</p>
   <div style="display:flex;gap:10px"><button class="btn bp" id="save">Save and sync now</button></div>
   <div id="m3"></div><pre id="log" class="hidden"></pre></section>
+</div>
+<section class="card hidden" id="locked"><h2>Open Busy Link from its own window</h2><p class="note">This page only works from the Busy Link window (the Busy Link icon by the clock, or the Busy Link shortcut).</p></section>
 </main>
 <script>
 const $ = (s) => document.querySelector(s); let engine = "sqlserver", pick = null, cos = [];
 const msg = (id, t, ok) => { $(id).innerHTML = t ? `<div class="${ok ? "ok" : "err"}">${t.replace(/</g, "&lt;")}</div>` : ""; };
-const api = async (p, b) => { const r = await fetch(p, { method: b ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: b ? JSON.stringify(b) : undefined }); return r.json(); };
+const T = (() => { const m = location.hash.match(/t=([a-f0-9]+)/); if (m) { try { sessionStorage.setItem("blt", m[1]); } catch {} history.replaceState(null, "", "/"); return m[1]; } try { return sessionStorage.getItem("blt") || ""; } catch { return ""; } })();
+const api = async (p, b) => { const r = await fetch(p, { method: b ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-BL-Token": T }, body: b ? JSON.stringify(b) : undefined });
+  if (r.status === 401) { locked(); throw new Error("locked"); } return r.json(); };
+function locked() { ["#home", "#act", "#wiz"].forEach((x) => $(x).classList.add("hidden")); $("#locked").classList.remove("hidden"); }
 const conn = () => engine === "access" ? { folder: $("#fld").value.trim() } : { server: $("#srv").value.trim(), user: $("#usr").value.trim(), password: $("#pwd").value };
 document.querySelectorAll("#eng button").forEach((b) => b.onclick = () => { engine = b.dataset.v; document.querySelectorAll("#eng button").forEach((x) => x.classList.toggle("on", x === b));
   $("#sqlBox").classList.toggle("hidden", engine !== "sqlserver"); $("#accBox").classList.toggle("hidden", engine !== "access"); $("#cos").innerHTML = ""; pick = null; msg("#m2"); });
@@ -63,11 +81,49 @@ $("#save").onclick = async () => {
   const t = setInterval(async () => { const l = await api("/api/log"); $("#log").textContent = l.lines.join("\n"); $("#log").scrollTop = 1e9; }, 1500);
   const r = await api("/api/save", { key: $("#key").value, engine, conn: conn(), company: pick });
   clearInterval(t); const l = await api("/api/log"); $("#log").textContent = l.lines.join("\n"); $("#save").disabled = false;
-  msg("#m3", r.ok ? `All set. ${r.summary} Busy Link keeps running in the background; you can close this page.` : r.error, r.ok);
-  if (r.ok) $("#s3").classList.add("done");
+  msg("#m3", r.ok ? `All set. ${r.summary} Busy Link keeps running in the background; you can close this window.` : r.error, r.ok);
+  if (r.ok) { $("#s3").classList.add("done"); editing = false; $("#edit").textContent = "Change settings"; refresh(); }
 };
-(async () => { const s = await api("/api/state"); if (s.key) $("#key").value = s.key; if (s.engine) document.querySelector(`#eng button[data-v="${s.engine}"]`).click();
-  if (s.sql) { $("#srv").value = s.sql.server || ""; $("#usr").value = s.sql.user || "sa"; } if (s.access) $("#fld").value = s.access.folder || s.access.file || "";
-  if (s.company) msg("#m3", `Set up for ${s.company.name} (${s.company.fy}). ${s.status ? (s.status.ok ? "Last sync OK at " + new Date(s.status.at).toLocaleString() : "Last sync failed: " + s.status.error) : ""}`, !s.status || s.status.ok); })();
+const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); return h < 24 ? h + " h ago" : new Date(t).toLocaleString(); };
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let S = null, editing = false;
+function look(s) {
+  const st = s.status || {}; const age = s.lastOkAt ? (Date.now() - new Date(s.lastOkAt)) / 60000 : null;
+  if (s.pausedUntil) return ["#8A968F", "Paused", `Copying starts again at ${clock(s.pausedUntil)}.`];
+  if (s.running) return ["#E0801F", "Copying now…", "Sending the latest changes from Busy."];
+  if (st.ok === false) return ["#E24B4A", "Last copy failed", st.error || "Busy Link will try again soon."];
+  if (age == null) return ["#E0801F", "Waiting for the first copy", "It starts within a minute."];
+  if (age > 180) return ["#E24B4A", "Not synced for a while", `Last copy ${ago(s.lastOkAt)}.`];
+  if (age > 60) return ["#E0801F", "Running late", `Last copy ${ago(s.lastOkAt)}.`];
+  return ["#1D9E75", "All synced", `Last copy ${ago(s.lastOkAt)}. Busy Link sends changes every 15 minutes.`];
+}
+async function refresh() {
+  try { S = await api("/api/status"); } catch { return; }
+  $("#ver").textContent = "v" + S.version;
+  const setUp = S.ready && !editing;
+  $("#home").classList.toggle("hidden", !S.ready); $("#act").classList.toggle("hidden", !S.ready);
+  $("#wiz").classList.toggle("hidden", setUp); $("#ttl").textContent = S.ready ? (S.company?.name || "Busy Link") : "Set up Busy Link";
+  if (!S.ready) return;
+  const [col, head, sub] = look(S);
+  $("#bigdot").style.background = col + "22"; $("#bigdot i").style.background = col; $("#head").textContent = head; $("#sub").textContent = sub;
+  const st = S.status || {};
+  $("#kv").innerHTML = [["Busy company", `${esc(S.company?.code)} · year ${esc(S.company?.fy)}`], ["Busy data", S.engine === "access" ? "MS Access" : "SQL Server"],
+    ["Last copy", S.lastOkAt ? esc(ago(S.lastOkAt)) : "—"], ["Changes sent", st.ok ? esc(st.sent ?? 0) : "—"],
+    ["Next copy", S.pausedUntil ? "Paused" : S.running ? "Now" : S.nextAt ? clock(S.nextAt) : "Soon"], ["Background", S.background ? "Running" : "<span style='color:#A32D2D'>Not running</span>"]]
+    .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
+  $("#now").disabled = !!S.running || !S.background; $("#pause").textContent = S.pausedUntil ? "Resume now" : "Pause for 1 hour"; $("#pause").disabled = !S.background;
+  if (document.querySelector("#act details").open) { const l = await api("/api/log?n=80"); $("#alog").textContent = l.lines.map((x) => x.replace(/^(\d{4}-\d\d-\d\dT[\d:.]+Z) /, (m, t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "  ")).join("\n"); $("#alog").scrollTop = 1e9; }
+}
+$("#now").onclick = async () => { await api("/api/sync-now", {}); msg("#m0", "Copy started.", true); setTimeout(() => msg("#m0"), 4000); refresh(); };
+$("#pause").onclick = async () => { await api("/api/pause", { minutes: S.pausedUntil ? 0 : 60 }); refresh(); };
+$("#edit").onclick = () => { editing = !editing; $("#edit").textContent = editing ? "Close settings" : "Change settings"; refresh(); if (editing) setTimeout(() => $("#s1").scrollIntoView({ behavior: "smooth" }), 50); };
+document.querySelector("#act details").addEventListener("toggle", refresh);
+(async () => {
+  let s; try { s = await api("/api/state"); } catch { return; }
+  if (s.key) $("#key").value = s.key; if (s.engine) document.querySelector(`#eng button[data-v="${s.engine}"]`).click();
+  if (s.sql) { $("#srv").value = s.sql.server || ""; $("#usr").value = s.sql.user || "sa"; $("#pwd").placeholder = "Saved — leave empty to keep"; } if (s.access) $("#fld").value = s.access.folder || s.access.file || "";
+  await refresh(); setInterval(refresh, 5000);
+})();
 </script>
 </body></html>
