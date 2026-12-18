@@ -246,6 +246,7 @@ namespace BusyLink
         readonly Panel down = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(11, 74, 67), Visible = false };
         readonly Label downText = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI Semibold", 15f), ForeColor = Color.White };
         bool ready, loaded;
+        readonly double scale = 1.0;
         public bool Quitting;
 
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -260,7 +261,10 @@ namespace BusyLink
             // our own title bar is drawn by the page; the window itself has no Windows frame and a fixed size
             FormBorderStyle = FormBorderStyle.None;
             MaximizeBox = false;
-            ClientSize = new Size(1100, 720);
+            // fixed 1100 x 720; on a smaller screen everything is shrunk to fit, never cut off
+            var wa = Screen.PrimaryScreen.WorkingArea;
+            scale = Math.Min(1.0, Math.Min((wa.Width - 16) / 1100.0, (wa.Height - 16) / 720.0));
+            ClientSize = new Size((int)(1100 * scale), (int)(720 * scale));
             MinimumSize = MaximumSize = Size;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(11, 74, 67);
@@ -306,6 +310,7 @@ namespace BusyLink
                 var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BusyLink", "WebView2");
                 var env = await CoreWebView2Environment.CreateAsync(null, folder);
                 await web.EnsureCoreWebView2Async(env);
+                if (scale < 1.0) web.ZoomFactor = scale;
                 var cs = web.CoreWebView2.Settings;
                 cs.AreDevToolsEnabled = false;
                 cs.AreDefaultContextMenusEnabled = false;
