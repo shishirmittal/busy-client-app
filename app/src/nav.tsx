@@ -3,15 +3,15 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { IconBox, IconHome, IconMenu, IconPhone, IconUser } from "./icons";
+import { IconDoc, IconHome, IconMenu, IconPhone, IconUser } from "./icons";
 import { c, font, type Lang } from "./theme";
 
 export type Tab = "home" | "customers" | "followups" | "orders" | "more";
 const LABELS: Record<Lang, Record<Tab, string>> = {
-  en: { home: "Home", customers: "Customers", followups: "Follow-ups", orders: "Orders", more: "More" },
-  hi: { home: "होम", customers: "ग्राहक", followups: "फॉलो-अप", orders: "ऑर्डर", more: "और" },
+  en: { home: "Home", customers: "Customers", followups: "Follow-ups", orders: "Quotes", more: "More" },
+  hi: { home: "होम", customers: "ग्राहक", followups: "फॉलो-अप", orders: "कोटेशन", more: "और" },
 };
-const ICON = { home: IconHome, customers: IconUser, followups: IconPhone, orders: IconBox, more: IconMenu };
+const ICON = { home: IconHome, customers: IconUser, followups: IconPhone, orders: IconDoc, more: IconMenu };
 const BAR_H = 66, GAP = 12;
 
 // Space a scrolling page must leave at its end so nothing hides behind the bar.

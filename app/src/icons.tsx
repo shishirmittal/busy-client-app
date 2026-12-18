@@ -17,3 +17,8 @@ export const IconTeam = ({ color = "#fff", size }: P) => <S size={size}><Circle 
 export const IconLock = ({ color = "#fff", size }: P) => <S size={size}><Rect x={4} y={11} width={16} height={10} rx={2} {...st(color)} /><Path d="M8 11V7a4 4 0 0 1 8 0v4" {...st(color)} /></S>;
 export const IconBack = ({ color = "#fff", size }: P) => <S size={size}><Path d="m15 18-6-6 6-6" {...st(color)} /></S>;
 export const IconChevron = ({ color = "#fff", size }: P) => <S size={size}><Path d="m9 18 6-6-6-6" {...st(color)} /></S>;
+export const IconSearch = ({ color = "#fff", size }: P) => <S size={size}><Circle cx={11} cy={11} r={7} {...st(color)} /><Path d="m20 20-3.5-3.5" {...st(color)} /></S>;
+export const IconChat = ({ color = "#fff", size }: P) => <S size={size}><Path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z" {...st(color)} /></S>;
+export const IconBook = ({ color = "#fff", size }: P) => <S size={size}><Path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z" {...st(color)} /><Path d="M4 17a3 3 0 0 1 3-3h11M8 8h6" {...st(color)} /></S>;
+export const IconPlus = ({ color = "#fff", size }: P) => <S size={size}><Path d="M12 5v14M5 12h14" {...st(color)} /></S>;
+export const IconX = ({ color = "#fff", size }: P) => <S size={size}><Path d="M6 6l12 12M18 6 6 18" {...st(color)} /></S>;
