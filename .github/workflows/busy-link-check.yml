@@ -1,0 +1,35 @@
+name: Busy Link (install check on Windows)
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - name: Get the latest installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download busy-link-latest -R ${{ github.repository }} -p BusyLinkSetup.exe
+      - name: Install silently, open the window, take pictures
+        shell: pwsh
+        run: |
+          Start-Process .\BusyLinkSetup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Get-ChildItem "C:\Program Files\Busy Link" | Select-Object Name, Length
+          schtasks /Query /TN "Busy Link"
+          Start-Sleep 15
+          Get-Process busy-link -ErrorAction SilentlyContinue | Select-Object Id, ProcessName
+          $t = Get-Content "C:\ProgramData\BusyLink\ui.token"
+          Invoke-RestMethod -Uri http://127.0.0.1:47821/api/status -Headers @{ "X-BL-Token" = $t } | ConvertTo-Json -Depth 4
+          Start-Process "C:\Program Files\Busy Link\BusyLink.exe" -ArgumentList "--open"
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\screen.png")
+          Get-Process BusyLink -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle
+          Get-Content "C:\ProgramData\BusyLink\busy-link.log" -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: install-check
+          path: screen.png
