@@ -39,7 +39,8 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
    - Essentials — "Your Busy, on your phone": today's sales and collections, stock with prices, customer cards with ledger and outstanding, payment follow-ups, quotations (made in the app).
    - Billing — "Bill from your phone": sales orders and sales invoices from the phone into Busy, own series.
    - Barcode — "Print tags, scan to find": print barcode labels, scan any tag to see item, stock, price. Sold on its own.
-   - Garment — "Made for saree and garment shops": every piece by brand/style/design, scan a tag, cost and sold status, old stock, supplier sell-through, purchase entry with tags. Includes Barcode. Billing from the phone needs the Billing pack too.
+   - Garment — "Made for saree and garment shops": every piece by brand/style/design, scan a tag, cost and sold status, old stock, supplier sell-through, purchase entry with tags. Barcode NOT included (bought separately). Billing from the phone needs the Billing pack too.
+   PRICES (per year, + 18% GST): Essentials ₹20,000 · Garment +₹5,000 · Barcode +₹2,500 · Billing +₹2,500. Show in app packs page, Busy Link plan screen, control panel plans.
 13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
