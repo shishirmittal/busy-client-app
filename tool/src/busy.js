@@ -24,8 +24,9 @@ async function readMasters(r, fy) {
   // full group path, top first: "Current Assets > Sundry Debtors > Retail"
   const path = (code) => { const out = []; let c = by.get(Number(code)); let n = 0; while (c && Number(c.MasterType) === 1 && n++ < 12) { out.unshift(str(c.Name)); c = by.get(Number(c.ParentGrp)); } return out.filter(Boolean).join(" > ") || null; };
 
-  const groups = m.filter((x) => [1, 5].includes(Number(x.MasterType))).map((x) => ({
-    code: Number(x.Code), kind: Number(x.MasterType) === 1 ? "account" : "item", name: str(x.Name) || `Group ${x.Code}`, parent_code: Number(x.ParentGrp) || null }));
+  const KIND = { 1: "account", 5: "item", 11: "godown" };
+  const groups = m.filter((x) => [1, 5, 11].includes(Number(x.MasterType))).map((x) => ({
+    code: Number(x.Code), kind: KIND[Number(x.MasterType)], name: str(x.Name) || `Group ${x.Code}`, parent_code: Number(x.MasterType) === 11 ? null : Number(x.ParentGrp) || null }));
 
   const accounts = m.filter((x) => Number(x.MasterType) === 2).map((x) => {
     const a = ad.get(Number(x.Code)) || {}; const g = by.get(Number(x.ParentGrp));

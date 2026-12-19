@@ -9,11 +9,13 @@ import { CustomersFlow } from "./Customers";
 import { FollowupsFlow } from "./Followups";
 import { OwnerHome, StaffHome } from "./Homes";
 import { QuotesFlow } from "./Quotes";
+import { StockFlow } from "./Stock";
 import { MoreMenu, TeamFlow } from "./Team";
 
 export function Main({ user, lang, onLang, onLock, onShop }: { user: LastUser; lang: Lang; onLang: () => void; onLock: () => void; onShop: (s: string) => void }) {
   const [tab, setTab] = useState<Tab>("home");
   const [team, setTeam] = useState(false);
+  const [stock, setStock] = useState(false);
   const [shop, setShop] = useState(user.shop ?? "");
   const [packs, setPacks] = useState<string[] | null>(null);
   const [full, setFull] = useState(false);
@@ -33,7 +35,10 @@ export function Main({ user, lang, onLang, onLock, onShop }: { user: LastUser; l
   const has = (p: string) => packs === null || packs.includes(p);
   const onFull = useCallback((on: boolean) => setFull(on), []);
   let body: React.ReactNode;
-  if (tab === "home") body = owner ? <OwnerHome shop={shop} name={user.name} lang={lang} onLang={onLang} /> : <StaffHome shop={shop} name={user.name} lang={lang} onLang={onLang} />;
+  if (tab === "home" && stock) body = <StockFlow lang={lang} owner={owner} onBack={() => setStock(false)} />;
+  else if (tab === "home") body = owner ? <OwnerHome shop={shop} name={user.name} lang={lang} onLang={onLang}
+    onGo={(k) => { if (k === "stock") setStock(true); else setTab(k); }}
+    onCustomer={(code) => { setOpenCust({ code, n: Date.now() }); setTab("customers"); }} /> : <StaffHome shop={shop} name={user.name} lang={lang} onLang={onLang} onGo={(k) => { if (k === "stock") setStock(true); else setTab(k); }} />;
   else if (tab === "more") body = team && owner ? <TeamFlow lang={lang} onBack={() => setTeam(false)} /> : <MoreMenu isOwner={owner} lang={lang} onTeam={() => setTeam(true)} onLock={onLock} />;
   else if (tab === "customers") body = <CustomersFlow lang={lang} open={openCust} canFollow={has("collections")} canQuote={has("sales")}
     onFollow={(party) => { setOpenFollow({ party, n: Date.now() }); setTab("followups"); }}
@@ -44,7 +49,7 @@ export function Main({ user, lang, onLang, onLock, onShop }: { user: LastUser; l
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       {body}
-      {full && tab === "orders" ? null : <BottomBar tab={tab} onTab={(k) => { setTab(k); if (k !== "more") setTeam(false); setFull(false); setOpenCust(null); setOpenFollow(null); setStartQuote(null); }} lang={lang} />}
+      {full && tab === "orders" ? null : <BottomBar tab={tab} onTab={(k) => { setTab(k); setStock(false); if (k !== "more") setTeam(false); setFull(false); setOpenCust(null); setOpenFollow(null); setStartQuote(null); }} lang={lang} />}
     </View>
   );
 }

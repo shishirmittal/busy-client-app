@@ -1,6 +1,6 @@
 -- "Client A reads Client B" test. Run in the Supabase SQL Editor of the busy-client-app project.
 -- It makes test rows, tries to cross the wall, then throws them all away (the final error undoes everything).
--- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 18 Dec 2026 (app screens: Busy company row, dues, ledger, save_document): PASS.
+-- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 19 Dec 2026 (owner home, stock, purchase rate owner-only): PASS.
 do $$
 declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int;
 begin
@@ -13,6 +13,7 @@ begin
   insert into client_busy_companies(client_id,engine,company_code) values (a,'sqlserver','A1') returning id into ca;
   insert into client_busy_companies(client_id,engine,company_code) values (b,'access','B1') returning id into cb;
   insert into busy_accounts(client_id,company_id,code,name) values (a,ca,1,'A party'),(b,cb,1,'B party');
+  insert into busy_items(client_id,company_id,code,name,purchase_rate) values (a,ca,1,'A item',40),(b,cb,1,'B item',50);
   insert into documents(client_id,kind,party_name) values (a,'quotation','A doc'),(b,'quotation','B doc');
   insert into user_pins(user_id,client_id,pin_hash) values (ua,a,'x'),(ub,b,'y');
   insert into client_payments(client_id,amount,months,paid_on,mode) values (b,100,1,current_date,'upi');
@@ -25,11 +26,16 @@ begin
   select count(*) into n from clients where id = b; r := r || jsonb_build_object('A sees B client row', n);
   select count(*) into n from client_busy_companies where client_id = b; r := r || jsonb_build_object('A sees B Busy company', n);
   select count(*) into n from client_busy_companies where client_id = a; r := r || jsonb_build_object('A sees own Busy company (should be 1)', n);
+  select count(*) into n from busy_items where client_id = b; r := r || jsonb_build_object('A sees B items', n);
   select count(*) into n from busy_dues where client_id = b; r := r || jsonb_build_object('A sees B dues', n);
   select jsonb_array_length(coalesce(public.party_ledger(cb, 1)->'rows', '[]')) into n; r := r || jsonb_build_object('A reads B ledger rows', n);
   begin perform public.save_document(jsonb_build_object('company_id', cb, 'party_name', 'sneak via save'), '[{"item_name":"x","qty":1,"rate":1}]'::jsonb);
     r := r || jsonb_build_object('save_document ran', 'yes');
   exception when others then r := r || jsonb_build_object('save_document ran', 'refused: ' || sqlerrm); end;
+  begin select count(*) into n from (select purchase_rate from busy_items) x; r := r || jsonb_build_object('Signed-in reads purchase rate directly','ALLOWED');
+  exception when insufficient_privilege then r := r || jsonb_build_object('Signed-in reads purchase rate directly','refused'); end;
+  begin r := r || jsonb_build_object('A owner_home on B company', public.owner_home(cb)->>'owing_count'); exception when others then r := r || jsonb_build_object('A owner_home on B company','refused'); end;
+  begin r := r || jsonb_build_object('A item_costs on B company', public.item_costs(cb, array[1,2,3])) || jsonb_build_object('A owner item_costs own (should be 40)', public.item_costs(ca, array[1])->>'1'); exception when others then r := r || jsonb_build_object('A item_costs on B company','refused'); end;
   begin select count(*) into n from user_pins; r := r || jsonb_build_object('A reads PIN rows', n);
   exception when insufficient_privilege then r := r || jsonb_build_object('A reads PIN rows','refused'); end;
   begin select count(*) into n from client_payments; r := r || jsonb_build_object('A reads payments', n);
@@ -42,6 +48,10 @@ begin
   exception when others then r := r || jsonb_build_object('A writes into B','refused'); end;
   execute 'reset role';
   select count(*) into n from documents where party_name = 'sneak via save' and client_id = b; r := r || jsonb_build_object('save_document row in B (admin check)', n);
+  update users set role = 'staff' where id = ua;
+  execute 'set local role authenticated';
+  r := r || jsonb_build_object('A staff item_costs own (should be empty)', public.item_costs(ca, array[1]));
+  execute 'reset role';
   update clients set status = 'trial', trial_ends = current_date - 1 where id = a;
   execute 'set local role authenticated';
   select count(*) into n from busy_accounts where client_id = a; r := r || jsonb_build_object('A trial over sees own accounts (should be 0)', n);

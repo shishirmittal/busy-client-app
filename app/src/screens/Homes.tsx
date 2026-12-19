@@ -1,6 +1,8 @@
-// J · Owner home and K · Staff home (rulebook). Figures are samples until Busy is linked.
-import React from "react";
-import { Text, View } from "react-native";
+// J · Owner home (real Busy figures) and K · Staff home (rulebook).
+import React, { useCallback, useEffect, useState } from "react";
+import { Pressable, RefreshControl, Text, View } from "react-native";
+import { supabase } from "../api";
+import { companyId, day, lakh, rupees } from "../shop";
 import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile, PageScroll } from "../blocks";
 import { IconBox, IconCheck, IconDoc, IconPhone, IconSend } from "../icons";
 import { t } from "../strings";
@@ -12,55 +14,103 @@ function SampleBar({ lang }: { lang: Lang }) {
     <Text style={{ color: c.tealPale, fontSize: 11, fontFamily: font(lang, 700) }}>{t(lang).sample}</Text></View>;
 }
 
-export function OwnerHome({ shop, name, lang, onLang }: { shop: string; name: string; lang: Lang; onLang: () => void }) {
-  const s = t(lang);
+const H = {
+  en: {
+    vsWeek: (n: number) => `${n} invoice${n === 1 ? "" : "s"} today`, lastWeek: (v: string) => `Same day last week ${v}`,
+    noneToday: "No invoices in Busy yet today", lastInv: (d: string) => `Last invoice in Busy: ${d}`,
+    month: (v: string) => `This month so far ${v}`, lastMonth: (v: string) => `Last month same days ${v}`,
+    payCallsSub: (n: number) => `${n} customers owe`, quoteSub: "Make one in a minute", stock: "Stock", stockSub: "Find any item",
+    customers: "Customers", customersSub: "Ledger, dues, WhatsApp", old: (v: string) => `${v} over 40 days`,
+    receipts: (n: number) => `${n} receipt${n === 1 ? "" : "s"}`, lastBill: "Last invoice", topDues: "Biggest dues", noInvoice: "No invoice this year",
+  },
+  hi: {
+    vsWeek: (n: number) => `आज ${n} इनवॉइस`, lastWeek: (v: string) => `पिछले हफ़्ते इसी दिन ${v}`,
+    noneToday: "आज Busy में अभी कोई इनवॉइस नहीं", lastInv: (d: string) => `Busy में आख़िरी इनवॉइस: ${d}`,
+    month: (v: string) => `इस महीने अब तक ${v}`, lastMonth: (v: string) => `पिछले महीने इन्हीं दिनों ${v}`,
+    payCallsSub: (n: number) => `${n} ग्राहकों का बकाया`, quoteSub: "एक मिनट में बनाएँ", stock: "स्टॉक", stockSub: "कोई भी आइटम खोजें",
+    customers: "ग्राहक", customersSub: "लेजर, बकाया, WhatsApp", old: (v: string) => `${v} · 40 दिन से पुराना`,
+    receipts: (n: number) => `${n} रसीदें`, lastBill: "आख़िरी इनवॉइस", topDues: "सबसे बड़े बकाया", noInvoice: "इस साल कोई इनवॉइस नहीं",
+  },
+};
+
+type HomeData = {
+  today: string; last_entry: string | null; sales_today: number; sales_last_week_day: number; invoices_today: number;
+  month_so_far: number; last_month_same_days: number; collected_today: number; receipts_today: number;
+  to_collect: number; owing_count: number; old_dues: number;
+  top_dues: { code: number; name: string; station: string | null; balance: number; last_date: string | null }[];
+};
+
+export type HomeGo = "followups" | "orders" | "customers" | "stock";
+
+export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void }) {
+  const s = t(lang); const h = H[lang];
+  const [d, setD] = useState<HomeData | null>(null); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
+  const load = useCallback(async () => {
+    const cid = await companyId();
+    if (!cid) { setLinked(false); return; }
+    const { data } = await supabase.rpc("owner_home", { p_company: cid });
+    if (data) setD(data as HomeData);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const pct = d && d.sales_last_week_day > 0 ? Math.round(((d.sales_today - d.sales_last_week_day) / d.sales_last_week_day) * 100) : null;
+  const monthBar = d ? Math.max(d.month_so_far, d.last_month_same_days) : 0;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
       <Header label={s.owner.toUpperCase()} title={shop} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
         <Text style={{ marginTop: 18, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.salesToday}</Text>
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 4 }}>
-          <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>₹1,84,250</Text>
-          <View style={{ borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6 }}><Text style={{ fontSize: 12, lineHeight: 16, color: c.white, fontFamily: font("en", 800) }}>▲ 12%</Text></View>
+          <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>{d ? rupees(d.sales_today) : "—"}</Text>
+          {pct != null ? <View style={{ borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6 }}><Text style={{ fontSize: 12, lineHeight: 16, color: c.white, fontFamily: font("en", 800) }}>{pct >= 0 ? "▲" : "▼"} {Math.abs(pct)}%</Text></View> : null}
         </View>
-        <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 6, fontFamily: font(lang) }}>{s.vsLast}</Text>
-        <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: "62%", height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
-          <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{s.monthSoFar}</Text>
-          <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{s.target}</Text>
-        </View>
-        <SampleBar lang={lang} />
+        {d ? <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 6, fontFamily: font(lang) }}>
+          {d.invoices_today > 0 ? [h.vsWeek(d.invoices_today), d.sales_last_week_day > 0 ? h.lastWeek(rupees(d.sales_last_week_day)) : null].filter(Boolean).join(" · ")
+            : d.last_entry && d.last_entry < d.today ? h.lastInv(day(d.last_entry, true)) : h.noneToday}
+        </Text> : null}
+        {d && monthBar > 0 ? <>
+          <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: `${Math.max(2, Math.round((d.month_so_far / monthBar) * 100))}%`, height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6, gap: 8 }}>
+            <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{h.month(lakh(d.month_so_far))}</Text>
+            {d.last_month_same_days > 0 ? <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{h.lastMonth(lakh(d.last_month_same_days))}</Text> : null}
+          </View>
+        </> : null}
+        {!linked ? <SampleBar lang={lang} /> : null}
       </Header>
       <SectionTitle text={s.shopWork} lang={lang} />
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        <Tile tone="teal" title={s.payCalls} sub={s.payCallsSub} icon={<IconPhone />} lang={lang} />
-        <Tile tone="orange" title={s.newQuote} sub={s.newQuoteSub} icon={<IconDoc />} lang={lang} />
+        <Tile tone="teal" title={s.payCalls} sub={d ? h.payCallsSub(d.owing_count) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} />
+        <Tile tone="orange" title={s.newQuote} sub={h.quoteSub} icon={<IconDoc />} lang={lang} onPress={() => onGo("orders")} />
       </View>
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        <Tile tone="white" title={s.sendLedger} sub={s.onWa} icon={<IconSend color={c.teal} size={18} />} lang={lang} />
-        <Tile tone="white" title={s.ordersN} sub={s.toDispatch} icon={<IconBox color="#B35E0C" size={18} />} lang={lang} />
+        <Tile tone="white" title={h.customers} sub={h.customersSub} icon={<IconSend color={c.teal} size={18} />} lang={lang} onPress={() => onGo("customers")} />
+        <Tile tone="white" title={h.stock} sub={h.stockSub} icon={<IconBox color="#B35E0C" size={18} />} lang={lang} onPress={() => onGo("stock")} />
       </View>
       <SectionTitle text={s.money} lang={lang} />
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        {[["₹22.40 L", s.toCollect, s.over40, c.warn], ["₹96,400", s.collectedToday, s.receipts, c.good]].map(([v, l, x, col]) => (
-          <View key={l} style={{ flex: 1, backgroundColor: c.white, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14 }}>
+        {([[d ? lakh(d.to_collect) : "—", s.toCollect, d && d.old_dues > 0 ? h.old(lakh(d.old_dues)) : " ", c.warn, () => onGo("followups")],
+          [d ? rupees(d.collected_today) : "—", s.collectedToday, d ? h.receipts(d.receipts_today) : " ", c.good, undefined]] as [string, string, string, string, (() => void) | undefined][]).map(([v, l, x, col, go]) => (
+          <Pressable key={l} onPress={go} disabled={!go} style={({ pressed }) => ({ flex: 1, backgroundColor: c.white, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14, opacity: pressed ? 0.85 : 1 })}>
             <Text style={{ fontSize: 22, color: c.teal, fontFamily: font("en", 900) }}>{v}</Text>
             <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{l}</Text>
             <Text style={{ fontSize: 12, color: col, marginTop: 8, fontFamily: font(lang, 700) }}>{x}</Text>
-          </View>
+          </Pressable>
         ))}
       </View>
-      <Card>
-        <CardHead title={s.needsEye} right={s.seeAll} lang={lang} />
-        <Row lang={lang} tag={<Chip text={s.rate0} tone="warn" lang={lang} />} title="INV/2627/4512" sub="Ravi · 4:12 PM" right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>₹12,400</Text>} />
-        <Row lang={lang} tag={<Chip text={s.deleted} tone="warn" lang={lang} />} title="Receipt · Verma Traders" sub="Amit · 2:40 PM" right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>₹18,000</Text>} />
-        <Row lang={lang} tag={<Chip text={s.belowCost} tone="orange" lang={lang} />} title="INV/2627/4498" sub="Ravi · 11:05 AM" right={<Text style={{ fontFamily: font("en", 800), color: c.warn }}>−₹1,860</Text>} />
-      </Card>
+      {d && d.top_dues.length ? (
+        <Card>
+          <CardHead title={h.topDues} right={s.seeAll} onRight={() => onGo("customers")} lang={lang} />
+          {d.top_dues.map((p) => (
+            <Row key={p.code} lang={lang} title={p.name} onPress={() => onCustomer(p.code)}
+              sub={[p.station, p.last_date ? `${h.lastBill} ${day(p.last_date)}` : h.noInvoice].filter(Boolean).join(" · ")}
+              right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>{rupees(p.balance)}</Text>} />
+          ))}
+        </Card>
+      ) : null}
     </PageScroll>
   );
 }
 
-export function StaffHome({ shop, name, lang, onLang }: { shop: string; name: string; lang: Lang; onLang: () => void }) {
-  const s = t(lang);
+export function StaffHome({ shop, name, lang, onLang, onGo }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void }) {
+  const s = t(lang); const h = H[lang];
   const call = (n: string, g: string, a: string, d: string) => (
     <Row key={n} lang={lang} title={n} sub={g} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <View style={{ alignItems: "flex-end" }}><Text style={{ fontFamily: font("en", 800), color: c.ink }}>{a}</Text><Text style={{ fontSize: 11, color: c.warn, fontFamily: font(lang, 700) }}>{d}</Text></View>
@@ -81,7 +131,7 @@ export function StaffHome({ shop, name, lang, onLang }: { shop: string; name: st
       <SectionTitle text={s.myWork} lang={lang} />
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
         <Tile tone="teal" title={s.myTasks} sub={s.myTasksSub} icon={<IconCheck />} lang={lang} />
-        <Tile tone="orange" title={s.toPick} sub={s.toPickSub} icon={<IconBox />} lang={lang} />
+        <Tile tone="orange" title={h.stock} sub={h.stockSub} icon={<IconBox />} lang={lang} onPress={() => onGo("stock")} />
       </View>
       <Card>
         <CardHead title={s.callNext} right={s.all18} lang={lang} />
