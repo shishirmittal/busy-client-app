@@ -193,7 +193,7 @@ namespace BusyLink
         {
             Icon ic;
             if (icons.TryGetValue(look, out ic)) return ic;
-            int size = SystemInformation.SmallIconSize.Width <= 16 ? 32 : 64;
+            int size = Math.Max(16, SystemInformation.SmallIconSize.Width);   // 16 at 100%, 20 at 125%, 24 at 150%…
             using (var baseIcon = new Icon(typeof(Program).Assembly.GetManifestResourceStream("busylink.ico"), size, size))
             using (var bmp = new Bitmap(size, size))
             {
@@ -262,18 +262,21 @@ namespace BusyLink
             FormBorderStyle = FormBorderStyle.None;
             MaximizeBox = false;
             // fixed 1100 x 720; on a smaller screen everything is shrunk to fit, never cut off
-            var wa = Screen.PrimaryScreen.WorkingArea;
-            scale = Math.Min(1.0, Math.Min((wa.Width - 16) / 1100.0, (wa.Height - 16) / 720.0));
-            ClientSize = new Size((int)(1100 * scale), (int)(720 * scale));
+            var wa = Screen.PrimaryScreen.WorkingArea;          // real pixels (the program is DPI aware)
+            double dpi = 1.0;
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) dpi = g.DpiX / 96.0;   // 1.25 at 125%, 1.5 at 150%
+            scale = Math.Min(1.0, Math.Min((wa.Width - 16) / (1100.0 * dpi), (wa.Height - 16) / (720.0 * dpi)));
+            ClientSize = new Size((int)Math.Round(1100 * dpi * scale), (int)Math.Round(720 * dpi * scale));
             MinimumSize = MaximumSize = Size;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(11, 74, 67);
+            AutoScaleMode = AutoScaleMode.None;
             downText.Text = "Starting Busy Link…\r\n\r\nWindows starts it a minute after the computer starts.";
             down.Controls.Add(downText);
             // a plain title bar for the "starting" screen (the page draws its own once it loads)
-            var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(8, 58, 52) };
+            var bar = new Panel { Dock = DockStyle.Top, Height = (int)(40 * dpi), BackColor = Color.FromArgb(8, 58, 52) };
             var title = new Label { Text = "Busy Link", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10f), AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(14, 0, 0, 0) };
-            var x = new Button { Text = "✕", Dock = DockStyle.Right, Width = 46, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(188, 211, 206), BackColor = Color.FromArgb(8, 58, 52), TabStop = false };
+            var x = new Button { Text = "✕", Dock = DockStyle.Right, Width = (int)(46 * dpi), FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(188, 211, 206), BackColor = Color.FromArgb(8, 58, 52), TabStop = false };
             x.FlatAppearance.BorderSize = 0; x.FlatAppearance.MouseOverBackColor = Color.FromArgb(196, 43, 28);
             x.Click += (s, e) => Hide();
             MouseEventHandler drag = (s, e) => { if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); } };
