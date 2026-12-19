@@ -27,6 +27,8 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
 18. BUG: staff with only Base + Garment still see Follow-ups and Quotes tabs — bottom bar must follow the person's packs.
 19. Item card: hide rows that are empty in Busy (Sale rate / MRP / GST showing "—"); top tile should show MRP or last sale rate when sale rate is blank.
 20. Bottom bar selected highlight is a sharp-cornered rectangle on inner screens but rounded on Home — same item as #4, make it one consistent animated style.
+21. Account: More has only "Lock app". Add a profile page (name, mobile, role, shop, this phone), Change my PIN (old → new), Sign out of this phone. (PIN reset for others stays with owner / control panel.)
+22. Auto-lock: owner and staff apps lock as soon as the app leaves the screen (short grace ~15 s like HQ for calls / camera / share sheet); open with fingerprint or PIN. Needed because invoicing will come to the app.
 13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
