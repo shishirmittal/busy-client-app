@@ -29,7 +29,7 @@ function listCompanies(cfg) {
   const one = (dir) => {
     const years = fs.readdirSync(dir).map((f) => /^db1(\d{4})\.bds$/i.exec(f)).filter(Boolean).map((m) => Number(m[1]));
     if (!years.length) return;
-    const y = Math.max(...years); const code = (/COMP(\d+)/i.exec(path.basename(dir)) || [null, path.basename(dir)])[1];
+    const y = Math.max(...years); const code = (/COMP(\d+)/i.exec(path.basename(dir)) || [null, "0001"])[1];
     out.push({ code, ...companyInfo(dir, code), fy: fyLabel(y), fy_database: `db1${y}.bds`, file: path.join(dir, `db1${y}.bds`) });
   };
   if (fs.statSync(p).isFile()) {
@@ -39,6 +39,8 @@ function listCompanies(cfg) {
     out.push({ code, ...companyInfo(dir, code), fy: fyLabel(Number(m[1])), fy_database: path.basename(p), file: p });
   } else if (/COMP\d+/i.test(path.basename(p))) one(p);
   else for (const d of fs.readdirSync(p)) if (/^COMP\d+$/i.test(d) && fs.statSync(path.join(p, d)).isDirectory()) one(path.join(p, d));
+  // a copied company folder under any name (db.bds + db1YYYY.bds sitting right in it)
+  if (!out.length && fs.existsSync(path.join(p, "db.bds"))) one(p);
   if (!out.length) throw new Error("No Busy company found there. Pick Busy's DATA folder (it holds COMP0001 …).");
   return out.sort((a, b) => a.code.localeCompare(b.code));
 }
