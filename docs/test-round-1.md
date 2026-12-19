@@ -64,3 +64,4 @@ WhatsApp text:
 - Mock-up 2 approved as drawn: staff home (search + scan, my calls, last scanned, no shop totals), profile page, packs page with prices, cleaned-up quotation (customer/phone/date/validity on top, one line per item, totals add up exactly, Save fixed at bottom with PDF + WhatsApp).
 - Auto-lock: owner can switch it off for himself only (staff always locked).
 - Quotation validity: 7 days.
+- Bottom bar: option B (solid light tile with teal icon + name), slides between tabs.
