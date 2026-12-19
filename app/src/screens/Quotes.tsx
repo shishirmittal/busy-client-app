@@ -55,7 +55,56 @@ const T = {
   },
 };
 
-export type Line = { item_code: number | null; item_name: string; unit: string | null; qty: number; rate: number; rate_from_busy: number | null; discount_pct: number; gst_rate: number | null };
+// One flow, three kinds: quotation (Sales pack), sales invoice (Billing pack, prints a receipt at once),
+// purchase entry (Barcode pack, prints barcode tags at once). Only the words and a few steps differ.
+export type Kind = "quotation" | "invoice" | "purchase";
+type Words = typeof T.en;
+const O: Record<Exclude<Kind, "quotation">, Record<Lang, Partial<Words> & Record<string, unknown>>> = {
+  invoice: {
+    en: { label: "INVOICES", title: "Invoices", search: "Search customer or invoice no.", newQ: "New invoice", none: "No invoices yet",
+      noneSub: "Pick the customer, type items, save — it prints at once on the shop printer.", noPack: "Invoices are not in your packs", noPackSub: "Ask your owner to give you the Billing pack.",
+      s1: "NEW INVOICE · CUSTOMER", pickCust: "Who is buying?", entry: "NEW INVOICE", editing: "EDIT INVOICE", view: "INVOICE", another: "New invoice",
+      saveQ: (t: string) => `Save ${t}`, pdfTitle: (n: string) => `Invoice ${n}`, waEnd: "Thank you. Please visit again.",
+      waHead: (shop: string, no: string, d: string) => `*${shop}*\nInvoice ${no} · ${d}`, draft: "Not printed", queued: "Saved · not in Busy yet",
+      howPaid: "How did they pay?", cash: "Cash", upi: "UPI", card: "Card", credit: "Credit", creditNeedsBusy: "Credit needs a customer from Busy. Pick one, or take cash / UPI.",
+      printing: "Sending to the shop printer…", printed: "Printed", printFail: "Didn't print", printWait: "Waiting for the shop computer. It prints when Busy Link is on.",
+      printAgain: "Print again", saving: "Saving and printing…" },
+    hi: { label: "बिल", title: "बिल", search: "ग्राहक या बिल नंबर खोजें", newQ: "नया बिल", none: "अभी कोई बिल नहीं",
+      noneSub: "ग्राहक चुनें, आइटम लिखें, सेव करें — दुकान के प्रिंटर पर तुरंत छपेगा।", noPack: "बिल आपके पैक में नहीं", noPackSub: "मालिक से बिलिंग पैक माँगें।",
+      s1: "नया बिल · ग्राहक", pickCust: "कौन ख़रीद रहा है?", entry: "नया बिल", editing: "बिल बदलें", view: "बिल", another: "नया बिल",
+      saveQ: (t: string) => `सेव ${t}`, pdfTitle: (n: string) => `बिल ${n}`, waEnd: "धन्यवाद। फिर पधारें।",
+      waHead: (shop: string, no: string, d: string) => `*${shop}*\nबिल ${no} · ${d}`, draft: "प्रिंट नहीं हुआ", queued: "सेव · अभी Busy में नहीं",
+      howPaid: "पैसे कैसे दिए?", cash: "नकद", upi: "UPI", card: "कार्ड", credit: "उधार", creditNeedsBusy: "उधार के लिए Busy का ग्राहक चुनें, या नकद / UPI लें।",
+      printing: "दुकान के प्रिंटर पर भेज रहे हैं…", printed: "छप गया", printFail: "नहीं छपा", printWait: "दुकान का कंप्यूटर बंद है। Busy Link चालू होते ही छपेगा।",
+      printAgain: "फिर से प्रिंट", saving: "सेव और प्रिंट हो रहा…" },
+  },
+  purchase: {
+    en: { label: "PURCHASE", title: "Purchase entry", search: "Search supplier or number", newQ: "New purchase", none: "No purchases yet",
+      noneSub: "Pick the supplier, type each item with brand, style and tag price — tags print at once.", noPack: "Purchase entry is not in your packs", noPackSub: "Ask your owner to give you the Barcode pack.",
+      s1: "NEW PURCHASE · SUPPLIER", pickCust: "Which supplier?", findCust: "Search supplier name or town", orNew: "Not in Busy? Type the name", newCust: (n: string) => `New supplier “${n}”`, newTag: "New supplier, not in Busy",
+      mobile: "Supplier bill no. (optional)", note: "Note", notePh: "e.g. Lot from Surat", entry: "NEW PURCHASE", editing: "EDIT PURCHASE", view: "PURCHASE", another: "New purchase",
+      stepRate: "Cost", stepDisc: "Tag ₹", hintRate: "₹ cost", hintDisc: "₹ tag", needRate: "Enter the cost price.", rateBusy: "Cost: Busy purchase rate", rateTyped: "Cost: typed by you",
+      saveQ: (t: string) => `Save ${t}`, pdfTitle: (n: string) => `Purchase ${n}`, draft: "Not saved", queued: "Saved · not in Busy yet",
+      brand: "Brand", style: "Style", design: "Design", more: "Brand · style", tags: (n: number) => `${n} ${n === 1 ? "tag" : "tags"}`,
+      printing: "Sending tags to the tag printer…", printed: "Tags printed", printFail: "Tags didn't print", printWait: "Waiting for the shop computer. Tags print when Busy Link is on.",
+      printAgain: "Print tags again", saving: "Saving and printing tags…", testTags: "Test tags: the barcode number will match Busy once purchases are written into Busy." },
+    hi: { label: "ख़रीद", title: "ख़रीद एंट्री", search: "सप्लायर या नंबर खोजें", newQ: "नई ख़रीद", none: "अभी कोई ख़रीद नहीं",
+      noneSub: "सप्लायर चुनें, हर आइटम ब्रांड, स्टाइल और टैग रेट के साथ लिखें — टैग तुरंत छपेंगे।", noPack: "ख़रीद एंट्री आपके पैक में नहीं", noPackSub: "मालिक से बारकोड पैक माँगें।",
+      s1: "नई ख़रीद · सप्लायर", pickCust: "कौन सा सप्लायर?", findCust: "सप्लायर का नाम या शहर खोजें", orNew: "Busy में नहीं? नाम लिखें", newCust: (n: string) => `नया सप्लायर “${n}”`, newTag: "नया सप्लायर, Busy में नहीं",
+      mobile: "सप्लायर बिल नंबर (चाहें तो)", note: "नोट", notePh: "जैसे सूरत से आया लॉट", entry: "नई ख़रीद", editing: "ख़रीद बदलें", view: "ख़रीद", another: "नई ख़रीद",
+      stepRate: "लागत", stepDisc: "टैग ₹", hintRate: "₹ लागत", hintDisc: "₹ टैग", needRate: "लागत रेट डालें।", rateBusy: "लागत: Busy ख़रीद रेट", rateTyped: "लागत: आपने लिखा",
+      saveQ: (t: string) => `सेव ${t}`, pdfTitle: (n: string) => `ख़रीद ${n}`, draft: "सेव नहीं", queued: "सेव · अभी Busy में नहीं",
+      brand: "ब्रांड", style: "स्टाइल", design: "डिज़ाइन", more: "ब्रांड · स्टाइल", tags: (n: number) => `${n} टैग`,
+      printing: "टैग प्रिंटर पर भेज रहे हैं…", printed: "टैग छप गए", printFail: "टैग नहीं छपे", printWait: "दुकान का कंप्यूटर बंद है। Busy Link चालू होते ही टैग छपेंगे।",
+      printAgain: "टैग फिर से प्रिंट", saving: "सेव और टैग प्रिंट हो रहे…", testTags: "टेस्ट टैग: ख़रीद Busy में जाने लगेगी तब बारकोड नंबर Busy से मिलेगा।" },
+  },
+};
+type W = Words & { queued?: string; howPaid?: string; cash?: string; upi?: string; card?: string; credit?: string; creditNeedsBusy?: string; printing?: string; printed?: string; printFail?: string; printWait?: string; printAgain?: string;
+  brand?: string; style?: string; design?: string; more?: string; tags?: (n: number) => string; testTags?: string };
+const words_ = (kind: Kind, lang: Lang): W => (kind === "quotation" ? T[lang] : { ...T[lang], ...(O[kind][lang] as Partial<W>) }) as W;
+
+export type Line = { item_code: number | null; item_name: string; unit: string | null; qty: number; rate: number; rate_from_busy: number | null; discount_pct: number; gst_rate: number | null;
+  p1?: string | null; p2?: string | null; p3?: string | null; tag_price?: number | null; labels?: number | null };
 type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string; notes?: string | null; valid_days?: number | null };
 type Cust = { code: number | null; name: string; mobile: string | null };
 type V = { k: "list" } | { k: "party"; edit?: Doc & { lines: Line[] } } | { k: "entry"; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null } | { k: "view"; id: string };
@@ -71,39 +120,46 @@ const paise = (n: number) => "₹" + n.toLocaleString("en-IN", { minimumFraction
 const num = (s: string) => { const n = Number(s.replace(/[^\d.]/g, "")); return Number.isFinite(n) ? n : 0; };
 const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, ""));
 
-export function QuotesFlow({ lang, shop, allowed, start, onFull }: { lang: Lang; shop: string; allowed: boolean; start?: { party: Party; n: number } | null; onFull: (on: boolean) => void }) {
+export function QuotesFlow({ lang, shop, allowed, start, onFull, kind = "quotation", onBack }: { lang: Lang; shop: string; allowed: boolean; start?: { party: Party; n: number } | null; onFull: (on: boolean) => void; kind?: Kind; onBack?: () => void }) {
   const [v, setV] = useState<V>({ k: "list" });
   useEffect(() => { if (start) setV({ k: "entry", cust: { code: start.party.code, name: start.party.name, mobile: phoneOf(start.party) }, date: todayIso(), lines: [] }); }, [start]);
   useEffect(() => { onFull(v.k === "entry" || v.k === "party"); return () => onFull(false); }, [v.k, onFull]);
-  const s = T[lang];
+  const s = words_(kind, lang);
   if (!allowed) return <View style={{ flex: 1, backgroundColor: c.page }}><Header label={s.label} title={s.title} lang={lang} /><Empty title={s.noPack} sub={s.noPackSub} lang={lang} /></View>;
-  if (v.k === "party") return <PartyStep lang={lang} edit={v.edit} onBack={() => setV(v.edit ? { k: "view", id: v.edit.id } : { k: "list" })}
+  if (v.k === "party") return <PartyStep kind={kind} lang={lang} edit={v.edit} onBack={() => setV(v.edit ? { k: "view", id: v.edit.id } : { k: "list" })}
     onNext={(cust, date) => setV({ k: "entry", cust, date, lines: v.edit?.lines ?? [], id: v.edit?.id || undefined, no: v.edit?.app_no, notes: v.edit?.notes })} />;
-  if (v.k === "entry") return <Entry lang={lang} init={v} onBack={() => setV(v.id ? { k: "view", id: v.id } : { k: "list" })}
+  if (v.k === "entry") return <Entry kind={kind} shop={shop} lang={lang} init={v} onBack={() => setV(v.id ? { k: "view", id: v.id } : { k: "list" })}
     onParty={(lines, notes) => setV({ k: "party", edit: { id: v.id ?? "", app_no: v.no ?? null, party_code: v.cust.code, party_name: v.cust.name, party_mobile: v.cust.mobile, doc_date: v.date, status: "draft", total: null, created_at: "", notes, lines } })}
     onSaved={(id) => setV({ k: "view", id })} />;
-  if (v.k === "view") return <Slide key={v.id}><QuoteView id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
+  if (v.k === "view") return <Slide key={v.id}><QuoteView kind={kind} id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
     onEdit={(d) => setV({ k: "entry", cust: { code: d.party_code, name: d.party_name, mobile: d.party_mobile }, date: d.doc_date, lines: d.lines, id: d.id, no: d.app_no, notes: d.notes })} /></Slide>;
-  return <QuoteList lang={lang} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} />;
+  return <QuoteList kind={kind} lang={lang} onBack={onBack} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} />;
 }
 
-function QuoteList({ lang, onNew, onOpen }: { lang: Lang; onNew: () => void; onOpen: (id: string) => void }) {
-  const s = T[lang]; const pb = useBarSpace();
+function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: Lang; onNew: () => void; onOpen: (id: string) => void; onBack?: () => void }) {
+  const s = words_(kind, lang); const pb = useBarSpace();
   const [q, setQ] = useState(""); const [rows, setRows] = useState<Doc[] | null>(null); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
-    let r = supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at").eq("kind", "quotation");
+    let r = supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at").eq("kind", kind);
     for (const w of words(q)) r = r.or(`party_name.ilike.%${w}%,app_no.ilike.%${w}%`);
     const { data } = await r.order("created_at", { ascending: false }).limit(60);
     setRows((data ?? []) as Doc[]);
-  }, [q]);
+  }, [q, kind]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
-  const status = (d: Doc) => d.status === "cancelled" ? <Chip text={s.cancelled} tone="grey" lang={lang} /> : d.status === "draft" ? <Chip text={s.draft} tone="orange" lang={lang} /> : <Chip text={s.inBusy} tone="teal" lang={lang} />;
+  const status = (d: Doc) => d.status === "cancelled" ? <Chip text={s.cancelled} tone="grey" lang={lang} /> : d.status === "draft" ? <Chip text={s.draft} tone="orange" lang={lang} />
+    : d.status === "queued" && s.queued ? <Chip text={s.queued} tone="teal" lang={lang} /> : <Chip text={s.inBusy} tone="teal" lang={lang} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={s.label} title={s.title} lang={lang}>
+      {onBack ? <>
+        <BackHeader label={s.label} title={s.title} onBack={onBack} lang={lang} />
+        <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 16, marginTop: -6 }}>
+          <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
+          <Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} style={{ marginTop: 12 }} />
+        </View>
+      </> : <Header label={s.label} title={s.title} lang={lang}>
         <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
         <Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} style={{ marginTop: 12 }} />
-      </Header>
+      </Header>}
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(d) => d.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}
@@ -122,16 +178,17 @@ function QuoteList({ lang, onNew, onOpen }: { lang: Lang; onNew: () => void; onO
   );
 }
 
-function PartyStep({ lang, edit, onBack, onNext }: { lang: Lang; edit?: Doc & { lines: Line[] }; onBack: () => void; onNext: (cust: Cust, date: string) => void }) {
-  const s = T[lang];
+function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lang; edit?: Doc & { lines: Line[] }; onBack: () => void; onNext: (cust: Cust, date: string) => void }) {
+  const s = words_(kind, lang); const buy = kind === "purchase";
   const [q, setQ] = useState(""); const [rows, setRows] = useState<Party[]>([]);
   const [cust, setCust] = useState<Cust | null>(edit ? { code: edit.party_code, name: edit.party_name, mobile: edit.party_mobile } : null);
   const [mobile, setMobile] = useState(edit?.party_mobile ?? ""); const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(async () => {
       if (!q.trim()) { setRows([]); return; }
-      const groups = await customerGroups();
-      let r = supabase.from("busy_dues").select("code,name,group_name,mobile,whatsapp,station,balance,last_date").in("group_name", groups);
+      // suppliers: any Busy account (most are under Sundry Creditors); customers: the customer groups with their dues
+      let r = buy ? supabase.from("busy_accounts").select("code,name,group_name,mobile,whatsapp,station").not("retired", "is", true)
+        : supabase.from("busy_dues").select("code,name,group_name,mobile,whatsapp,station,balance,last_date").in("group_name", await customerGroups());
       for (const w of words(q)) { const d = w.replace(/\D/g, ""); r = d.length >= 4 && d.length === w.length ? r.or(`mobile.ilike.%${d}%,whatsapp.ilike.%${d}%`) : r.or(`name.ilike.%${w}%,station.ilike.%${w}%`); }
       const { data } = await r.order("name").limit(25);
       setRows((data ?? []) as Party[]);
@@ -140,6 +197,7 @@ function PartyStep({ lang, edit, onBack, onNext }: { lang: Lang; edit?: Doc & { 
   }, [q]);
   function next() {
     if (!cust) return;
+    if (buy) { onNext({ ...cust, mobile: mobile.trim() || null }, edit?.doc_date || todayIso()); return; }
     const m = mobile.trim() ? cleanMobile(mobile) : null;
     if (mobile.trim() && !m) { setErr(lang === "hi" ? "10 अंक का मोबाइल नंबर डालें।" : "Enter a 10-digit mobile number."); return; }
     onNext({ ...cust, mobile: m }, edit?.doc_date || todayIso());
@@ -155,7 +213,7 @@ function PartyStep({ lang, edit, onBack, onNext }: { lang: Lang; edit?: Doc & { 
               <Pressable accessibilityLabel="Change" onPress={() => setCust(null)} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={18} /></Pressable>
             </View>
             <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang, 800) }}>{s.mobile}</Text>
-            <TextInput value={mobile} onChangeText={(x) => { setMobile(x); setErr(null); }} keyboardType="phone-pad" maxLength={14} placeholderTextColor={c.muted} placeholder="98xxxxxxxx"
+            <TextInput value={mobile} onChangeText={(x) => { setMobile(x); setErr(null); }} keyboardType={buy ? "default" : "phone-pad"} maxLength={buy ? 30 : 14} placeholderTextColor={c.muted} placeholder={buy ? "e.g. 1452" : "98xxxxxxxx"}
               style={{ height: 50, borderRadius: 12, borderWidth: 1, borderColor: c.borderTeal, backgroundColor: c.white, paddingHorizontal: 14, fontSize: 18, color: c.ink, fontFamily: font("en", 700), outlineWidth: 0 }} />
             <ErrorLine text={err} lang={lang} />
             <Btn text={s.next} onPress={next} lang={lang} />
@@ -174,13 +232,13 @@ function PartyStep({ lang, edit, onBack, onNext }: { lang: Lang; edit?: Doc & { 
             {rows.length ? (
               <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: c.border, backgroundColor: c.white }}>
                 {rows.map((p, i) => (
-                  <Pressable key={p.code} onPress={() => { setCust({ code: p.code, name: p.name, mobile: phoneOf(p) }); setMobile(phoneOf(p) ?? ""); }}
+                  <Pressable key={p.code} onPress={() => { setCust({ code: p.code, name: p.name, mobile: buy ? null : phoneOf(p) }); setMobile(buy ? "" : phoneOf(p) ?? ""); }}
                     style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.hairline, backgroundColor: pressed ? c.page : c.white, flexDirection: "row", alignItems: "center", gap: 10 })}>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{p.name}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{[p.station, phoneOf(p)].filter(Boolean).join(" · ")}</Text>
                     </View>
-                    {Number(p.balance) > 0.99 ? <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 700) }}>{lakh(Number(p.balance))}</Text> : null}
+                    {!buy && Number(p.balance) > 0.99 ? <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 700) }}>{lakh(Number(p.balance))}</Text> : null}
                   </Pressable>
                 ))}
               </View>
@@ -192,8 +250,32 @@ function PartyStep({ lang, edit, onBack, onNext }: { lang: Lang; edit?: Doc & { 
   );
 }
 
-type Item = { code: number; name: string; alias: string | null; unit: string | null; sale_rate: number | null; mrp: number | null; gst_rate: number | null; stock?: number };
-type Step = "item" | "qty" | "rate" | "disc";
+type Item = { code: number; name: string; alias: string | null; unit: string | null; sale_rate: number | null; mrp: number | null; gst_rate: number | null; purchase_rate?: number | null; stock?: number };
+type Step = "item" | "qty" | "rate" | "disc" | "p1" | "p2" | "p3";
+
+// What the shop printer gets. Built the same way for the first print and for "Print again".
+const PAY_L: Record<string, Record<Lang, string>> = { cash: { en: "Cash", hi: "नकद" }, upi: { en: "UPI", hi: "UPI" }, card: { en: "Card", hi: "कार्ड" }, credit: { en: "Credit", hi: "उधार" } };
+async function shopDetails(fallback: string) {
+  const { data } = await supabase.from("client_settings").select("shop_name,address").maybeSingle();
+  const st = (data ?? {}) as { shop_name?: string | null; address?: string | null };
+  return { name: st.shop_name || fallback, address: st.address || null };
+}
+async function printPayload(kind: Kind, shop: string, d: { app_no: string | null; doc_date: string; party_name: string; party_mobile: string | null; pay_mode?: string | null }, lines: Line[], copy = false) {
+  const sh = await shopDetails(shop);
+  if (kind === "purchase") {
+    const code = (d.app_no ?? "").replace(/[^0-9A-Z]/gi, "");
+    return { shop: sh.name, shop_short: sh.name.slice(0, 24),
+      labels: lines.map((l, i) => ({ bcn: `${code}-${i + 1}`, name: l.item_name, p1: l.p1 ?? null, p2: l.p2 ?? null, p3: l.p3 ?? null, price: l.tag_price ?? null, count: Math.max(1, Math.round(l.labels ?? l.qty)) })) };
+  }
+  const { data: me } = await supabase.rpc("my_profile");
+  const now = new Date();
+  return { copy, shop: sh, made_by: (me as { name?: string } | null)?.name ?? null,
+    doc: { app_no: d.app_no, date_text: `${day(d.doc_date, true)}, ${now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`, party_name: d.party_name, party_mobile: d.party_mobile,
+      total: totalOf(lines), tax_total: gstOf(lines), pay_mode: d.pay_mode ?? null, pay_mode_text: d.pay_mode ? PAY_L[d.pay_mode]?.en ?? d.pay_mode : null },
+    lines: lines.map((l) => ({ item_name: l.item_name, qty: l.qty, unit: l.unit, rate: l.rate, discount_pct: l.discount_pct })) };
+}
+// the print job of a document just saved, so its screen can show "Printed" / "Didn't print"
+const lastJob = new Map<string, number>();
 
 // Keyboard height, worked out so it is right whether or not the window itself shrank for the keyboard.
 function useKeyboardPad() {
@@ -215,8 +297,11 @@ function useKeyboardPad() {
   return { pad, onLayout };
 }
 
-function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[], notes: string | null) => void }) {
-  const s = T[lang]; const { bottom } = useSafeAreaInsets();
+function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kind; shop: string; lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[], notes: string | null) => void }) {
+  const s = words_(kind, lang); const { bottom } = useSafeAreaInsets();
+  const buy = kind === "purchase"; const sale = kind === "invoice";
+  const [p1, setP1] = useState(""); const [p2, setP2] = useState(""); const [p3, setP3] = useState("");
+  const [paying, setPaying] = useState(false);
   const [notes, setNotes] = useState(init.notes ?? ""); const [noteOpen, setNoteOpen] = useState(!!init.notes);
   const [rateFrom, setRateFrom] = useState<string | null>(null);
   useBack(true, onBack);
@@ -239,7 +324,7 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
     const ws = words(text);
     if (!ws.length) { setFound([]); return; }
     const t = setTimeout(async () => {
-      let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate").not("retired", "is", true);
+      let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate,purchase_rate").not("retired", "is", true);
       for (const w of ws) r = r.or(`name.ilike.%${w}%,alias.ilike.%${w}%,print_name.ilike.%${w}%`);
       const { data } = await r.order("name").limit(12);
       const its = (data ?? []) as Item[];
@@ -256,6 +341,13 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
   const focus = () => setTimeout(() => input.current?.focus(), 30);
   async function pickItem(it: Item) {
     setItem(it); setFound([]); setStep("qty"); setText(""); setQty(""); setHint(null);
+    if (buy) {
+      // purchase: cost from Busy's purchase rate, tag price from its sale rate / MRP
+      const cost = it.purchase_rate ?? null; setBusyRate(cost);
+      setRate(cost ? String(cost) : ""); setRateFrom(cost ? s.rateBusy : null);
+      const tag = it.sale_rate ?? it.mrp ?? null; setDisc(tag ? String(tag) : "");
+      setP1(""); setP2(""); setP3(""); focus(); return;
+    }
     const base = it.sale_rate ?? it.mrp ?? null; setBusyRate(base);
     setRate(base ? String(base) : ""); setDisc(""); setRateFrom(base ? s.rateBusy : null);
     focus();
@@ -272,12 +364,13 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
     const n = text.trim(); if (!n) return;
     pickItem({ code: 0, name: n, alias: null, unit: null, sale_rate: null, mrp: null, gst_rate: null });
   }
-  function reset() { setBoxErr(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setHint(null); setEditAt(null); setFound([]); focus(); }
+  function reset() { setBoxErr(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setP1(""); setP2(""); setP3(""); setHint(null); setEditAt(null); setFound([]); focus(); }
   function commit() {
     if (!item) return;
     if (!(num(rate) > 0)) { setStep("rate"); setBoxErr(s.needRate); focus(); return; }
-    const q = num(qty) || 1; const r = num(rate); const d = Math.min(100, num(disc));
-    const ln: Line = { item_code: item.code || null, item_name: item.name, unit: item.unit, qty: q, rate: r, rate_from_busy: busyRate, discount_pct: d, gst_rate: item.gst_rate };
+    const q = num(qty) || 1; const r = num(rate); const d = buy ? 0 : Math.min(100, num(disc));
+    const ln: Line = { item_code: item.code || null, item_name: item.name, unit: item.unit, qty: q, rate: r, rate_from_busy: busyRate, discount_pct: d, gst_rate: item.gst_rate,
+      ...(buy ? { tag_price: num(disc) || null, p1: p1.trim() || null, p2: p2.trim() || null, p3: p3.trim() || null, labels: Math.max(1, Math.round(q)) } : {}) };
     setLines((ls) => editAt != null ? ls.map((x, i) => (i === editAt ? ln : x)) : [...ls, ln]);
     reset();
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
@@ -286,31 +379,51 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
     if (step === "item") { if (found[0]) void pickItem(found[0]); else freeItem(); return; }
     if (step === "qty") { if (!num(qty)) setQty("1"); setStep("rate"); return; }
     if (step === "rate") { if (!(num(rate) > 0)) { setBoxErr(s.needRate); return; } setStep("disc"); return; }
+    if (buy && step === "disc") { setStep("p1"); return; }
+    if (step === "p1") { setStep("p2"); return; }
+    if (step === "p2") { setStep("p3"); return; }
     commit();
   }
   function editLine(i: number) {
     const l = lines[i];
     setItem({ code: l.item_code ?? 0, name: l.item_name, alias: null, unit: l.unit, sale_rate: l.rate_from_busy, mrp: null, gst_rate: l.gst_rate });
-    setBusyRate(l.rate_from_busy); setQty(fmtQty(l.qty)); setRate(String(l.rate)); setDisc(l.discount_pct ? String(l.discount_pct) : "");
+    setBusyRate(l.rate_from_busy); setQty(fmtQty(l.qty)); setRate(String(l.rate));
+    if (buy) { setDisc(l.tag_price ? String(l.tag_price) : ""); setP1(l.p1 ?? ""); setP2(l.p2 ?? ""); setP3(l.p3 ?? ""); } else setDisc(l.discount_pct ? String(l.discount_pct) : "");
     setEditAt(i); setStep("qty"); setHint(null); focus();
   }
-  async function save() {
+  async function save(payMode?: string) {
     Keyboard.dismiss();
     if (!lines.length) { setErr(s.needLine); return; }
-    setSaving(true); setErr(null);
-    const { data, error } = await supabase.rpc("save_document", {
-      p_doc: { id: init.id ?? null, company_id: cidRef.current, kind: "quotation", party_code: init.cust.code, party_name: init.cust.name, party_mobile: init.cust.mobile, doc_date: init.date, notes: notes.trim() || null, valid_days: VALID_DAYS },
-      p_lines: lines,
-    });
+    if (sale && !payMode) { setPaying(true); return; }
+    if (payMode === "credit" && init.cust.code == null) { setErr(s.creditNeedsBusy ?? null); return; }
+    setSaving(true); setErr(null); setPaying(false);
+    const doc = { id: init.id ?? null, company_id: cidRef.current, kind, party_code: init.cust.code, party_name: init.cust.name,
+      party_mobile: buy ? null : init.cust.mobile, doc_date: init.date, notes: notes.trim() || null, valid_days: VALID_DAYS };
+    const { data, error } = await supabase.rpc("save_document", { p_doc: doc, p_lines: lines });
+    if (error || !data) { setSaving(false); setErr(s.net); return; }
+    const saved = data as { id: string; app_no: string };
+    if (kind !== "quotation") {
+      // invoice / purchase: the extra fields, then lock it and send the print at once
+      await supabase.rpc("save_doc_extra", { p_id: saved.id, p_doc: { pay_mode: payMode ?? null, supplier_bill_no: buy ? init.cust.mobile : null }, p_lines: lines });
+      const pl = await printPayload(kind, shop, { app_no: saved.app_no, doc_date: init.date, party_name: init.cust.name, party_mobile: buy ? null : init.cust.mobile, pay_mode: payMode }, lines);
+      const fin = await supabase.rpc("finish_document", { p_id: saved.id, p_print: pl });
+      const job = (fin.data as { print_job?: number } | null)?.print_job;
+      if (job) lastJob.set(saved.id, job);
+    }
     setSaving(false);
-    if (error || !data) { setErr(s.net); return; }
-    onSaved((data as { id: string }).id);
+    onSaved(saved.id);
   }
   const total = totalOf(lines);
-  const val = { item: text, qty, rate, disc }[step];
-  const setVal = { item: setText, qty: setQty, rate: setRate, disc: setDisc }[step];
-  const steps: [Step, string, string, string][] = [["item", s.stepItem, item?.name ?? "", s.hintItem], ["qty", s.stepQty, qty, s.hintQty], ["rate", s.stepRate, rate ? "₹" + rate : "", s.hintRate], ["disc", s.stepDisc, disc ? disc + "%" : "", s.hintDisc]];
-  const lineAmt = item ? Math.round((num(qty) || 1) * num(rate) * (1 - Math.min(100, num(disc)) / 100)) : 0;
+  const pv = { p1, p2, p3 }[step as "p1"];
+  const val = step === "p1" || step === "p2" || step === "p3" ? pv : { item: text, qty, rate, disc }[step as "item"];
+  const setVal = { item: setText, qty: setQty, rate: setRate, disc: setDisc, p1: setP1, p2: setP2, p3: setP3 }[step];
+  const pText = [p1, p2, p3].filter((x) => x.trim()).join(" · ");
+  const steps: [Step, string, string, string][] = buy
+    ? [["item", s.stepItem, item?.name ?? "", s.hintItem], ["qty", s.stepQty, qty, s.hintQty], ["rate", s.stepRate, rate ? "₹" + rate : "", s.hintRate], ["disc", s.stepDisc, disc ? "₹" + disc : "", s.hintDisc], ["p1", s.more ?? "", pText, "—"]]
+    : [["item", s.stepItem, item?.name ?? "", s.hintItem], ["qty", s.stepQty, qty, s.hintQty], ["rate", s.stepRate, rate ? "₹" + rate : "", s.hintRate], ["disc", s.stepDisc, disc ? disc + "%" : "", s.hintDisc]];
+  const isP = step === "p1" || step === "p2" || step === "p3";
+  const lastStep = buy ? step === "p3" : step === "disc";
+  const lineAmt = item ? Math.round((num(qty) || 1) * num(rate) * (1 - (buy ? 0 : Math.min(100, num(disc))) / 100)) : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }} onLayout={(e) => onLayout(e.nativeEvent.layout.height)}>
@@ -319,7 +432,7 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
         <Pressable onPress={() => onParty(lines, notes.trim() || null)} style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{(init.id ? s.editing : s.entry)}{init.no ? " · " + init.no : ""}</Text>
           <Text numberOfLines={1} style={{ fontSize: 17, color: c.white, fontFamily: font(lang, 800) }}>{init.cust.name}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 12, color: c.tealPale, marginTop: 1, fontFamily: font(lang) }}>{[init.cust.mobile, day(init.date), s.validTill(day(plusDays(init.date, VALID_DAYS)))].filter(Boolean).join(" · ")}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 12, color: c.tealPale, marginTop: 1, fontFamily: font(lang) }}>{(buy ? [init.cust.mobile ? `Bill ${init.cust.mobile}` : null, day(init.date)] : [init.cust.mobile, day(init.date), kind === "quotation" ? s.validTill(day(plusDays(init.date, VALID_DAYS))) : null]).filter(Boolean).join(" · ")}</Text>
         </Pressable>
         <Pressable onPress={() => onParty(lines, notes.trim() || null)} hitSlop={8}><Text style={{ fontSize: 12, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{s.change}</Text></Pressable>
       </View>
@@ -332,7 +445,8 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
                 <Text style={{ width: 20, fontSize: 12, color: c.muted, fontFamily: font("en", 700) }}>{i + 1}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{l.item_name}</Text>
-                  <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 400) }}>{fmtQty(l.qty)}{l.unit ? " " + l.unit : ""} × {rupees(l.rate)}{l.discount_pct ? ` · ${l.discount_pct}% off` : ""}{l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}</Text>
+                  <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 400) }}>{fmtQty(l.qty)}{l.unit ? " " + l.unit : ""} × {rupees(l.rate)}{l.discount_pct ? ` · ${l.discount_pct}% off` : ""}{buy && l.tag_price ? ` · tag ${rupees(l.tag_price)}` : ""}{!buy && l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}</Text>
+                  {buy && (l.p1 || l.p2 || l.p3) ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
                 </View>
                 <Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{rupees(amountOf(l))}</Text>
                 {editAt === i ? <Pressable accessibilityLabel={s.removeLine} onPress={() => { setLines((ls) => ls.filter((_, j) => j !== i)); reset(); }} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><IconX color={c.warn} size={18} /></Pressable> : null}
@@ -360,7 +474,7 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
             <Text onPress={() => setNoteOpen(true)} style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.note} · <Text style={{ color: c.teal, fontFamily: font(lang, 800) }}>{s.addNote}</Text></Text>
           )}
         </View>
-        {lines.length ? <Text style={{ marginTop: 8, fontSize: 12, color: c.muted, textAlign: "center", fontFamily: font(lang) }}>{s.tapToEdit} · {s.gstNote}</Text> : null}
+        {lines.length ? <Text style={{ marginTop: 8, fontSize: 12, color: c.muted, textAlign: "center", fontFamily: font(lang) }}>{s.tapToEdit}{buy ? "" : " · " + s.gstNote}</Text> : null}
         <ErrorLine text={err} lang={lang} />
       </ScrollView>
 
@@ -388,7 +502,7 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
       <View style={{ backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.border, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 + (pad || bottom), elevation: 12 }}>
         <View style={{ flexDirection: "row", gap: 6 }}>
           {steps.map(([k, label, v, ph]) => {
-            const on = k === step; const ok = k === "item" || !!item;
+            const on = k === step || (k === "p1" && isP); const ok = k === "item" || !!item;
             return (
               <Pressable key={k} disabled={!ok} onPress={() => { setStep(k); focus(); }}
                 style={{ flex: k === "item" ? 1.6 : 1, minHeight: 44, borderRadius: 10, paddingHorizontal: 8, justifyContent: "center", backgroundColor: on ? c.teal : c.page, borderWidth: 1, borderColor: on ? c.teal : c.border, opacity: ok ? 1 : 0.5 }}>
@@ -400,53 +514,100 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
         </View>
         {boxErr ? <Text style={{ marginTop: 6, fontSize: 12, color: c.warn, fontFamily: font(lang, 700) }}>{boxErr}</Text>
           : hint && step !== "item" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{hint}</Text>
+          : isP ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{{ p1: s.brand, p2: s.style, p3: s.design }[step as "p1"]} · {lang === "hi" ? "खाली छोड़ सकते हैं" : "can be left empty"}</Text>
           : step === "rate" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{rate && rateFrom ? rateFrom : s.rateTyped}{busyRate && rateFrom !== s.rateBusy ? ` · ${s.busyRate} ${rupees(busyRate)}` : ""}</Text> : null}
+        {paying ? (
+          <View style={{ marginTop: 8, gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Text style={{ flex: 1, fontSize: 14, color: c.ink, fontFamily: font(lang, 800) }}>{s.howPaid} · {rupees(total)}</Text>
+              <Pressable accessibilityLabel="Cancel" onPress={() => setPaying(false)} hitSlop={8}><IconX color={c.muted} size={20} /></Pressable>
+            </View>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {(["cash", "upi", "card", "credit"] as const).map((m) => (
+                <Pressable key={m} accessibilityRole="button" onPress={() => void save(m)} disabled={saving}
+                  style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 12, backgroundColor: m === "credit" ? c.white : c.deepOrange, borderWidth: m === "credit" ? 1.5 : 0, borderColor: c.deepOrange,
+                    alignItems: "center", justifyContent: "center", opacity: saving ? 0.6 : pressed ? 0.85 : 1 })}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 14, color: m === "credit" ? c.deepOrange : c.white, fontFamily: font(lang, 800) }}>{s[m] as string}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {saving ? <Text style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{s.saving}</Text> : null}
+          </View>
+        ) : (
         <View style={{ flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center" }}>
           <TextInput ref={input} value={val} onChangeText={(x) => { setVal(x); setErr(null); setBoxErr(null); if (step === "rate") setRateFrom(null); }} autoFocus={!init.lines.length}
-            placeholder={step === "item" ? s.typeItem : { qty: s.stepQty, rate: s.stepRate, disc: "0" }[step]} placeholderTextColor={c.muted}
-            keyboardType={step === "item" ? "default" : "decimal-pad"} returnKeyType={step === "disc" ? "done" : "next"}
-            blurOnSubmit={false} submitBehavior="submit" onSubmitEditing={submit} autoCorrect={false} selectTextOnFocus={step !== "item"}
-            style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 12, borderWidth: 2, borderColor: c.orange, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 0, fontSize: val ? 17 : 15, color: c.ink, fontFamily: font(step === "item" ? lang : "en", val ? 700 : 400), outlineWidth: 0 }} />
+            placeholder={step === "item" ? s.typeItem : isP ? { p1: s.brand, p2: s.style, p3: s.design }[step as "p1"] : { qty: s.stepQty, rate: s.stepRate, disc: buy ? "₹" : "0" }[step as "qty"]} placeholderTextColor={c.muted}
+            keyboardType={step === "item" || isP ? "default" : "decimal-pad"} returnKeyType={lastStep ? "done" : "next"}
+            blurOnSubmit={false} submitBehavior="submit" onSubmitEditing={submit} autoCorrect={false} selectTextOnFocus={step !== "item" && !isP}
+            style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 12, borderWidth: 2, borderColor: c.orange, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 0, fontSize: val ? 17 : 15, color: c.ink, fontFamily: font(step === "item" || isP ? lang : "en", val ? 700 : 400), outlineWidth: 0 }} />
           {item ? (
-            <Pressable accessibilityRole="button" onPress={step === "disc" ? commit : submit}
+            <Pressable accessibilityRole="button" onPress={lastStep ? commit : submit}
               style={({ pressed }) => ({ height: 48, minWidth: 86, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
-              <Text style={{ fontSize: 14, color: c.white, fontFamily: font(lang, 800) }}>{step === "disc" ? (editAt != null ? s.update : s.addLine) : s.nextStep}</Text>
+              <Text style={{ fontSize: 14, color: c.white, fontFamily: font(lang, 800) }}>{lastStep ? (editAt != null ? s.update : s.addLine) : s.nextStep}</Text>
               {lineAmt > 0 ? <Text style={{ fontSize: 11, color: c.white, fontFamily: font("en", 700) }}>{rupees(lineAmt)}</Text> : null}
             </Pressable>
           ) : null}
           {item ? <Pressable accessibilityLabel="Cancel" onPress={reset} style={{ width: 40, height: 48, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={20} /></Pressable> : null}
           {!item && !text.trim() && lines.length ? (
-            <Pressable accessibilityRole="button" onPress={save} disabled={saving}
+            <Pressable accessibilityRole="button" onPress={() => void save()} disabled={saving}
               style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: saving ? 0.6 : pressed ? 0.85 : 1 })}>
               <Text style={{ fontSize: 14, color: c.white, fontFamily: font(lang, 800) }}>{saving ? s.saving : s.saveQ(rupees(total))}</Text>
             </Pressable>
           ) : null}
         </View>
+        )}
       </View>
     </View>
   );
 }
 
-function QuoteView({ id, lang, shop, onBack, onNew, onEdit }: { id: string; lang: Lang; shop: string; onBack: () => void; onNew: () => void; onEdit: (d: Doc & { lines: Line[] }) => void }) {
-  const s = T[lang];
+function QuoteView({ kind, id, lang, shop, onBack, onNew, onEdit }: { kind: Kind; id: string; lang: Lang; shop: string; onBack: () => void; onNew: () => void; onEdit: (d: Doc & { lines: Line[] }) => void }) {
+  const s = words_(kind, lang); const quote = kind === "quotation"; const buy = kind === "purchase";
+  const [job, setJob] = useState<number | null>(lastJob.get(id) ?? null);
+  const [ps, setPs] = useState<{ status: string; error?: string | null; tool_seen?: string | null } | null>(null);
+  const [extra, setExtra] = useState<{ pay_mode?: string | null; supplier_bill_no?: string | null }>({});
+  // follow the print: queued → printing → done / failed (checks every 3 s for 2 minutes)
+  useEffect(() => {
+    if (!job) return;
+    let n = 0; let stop = false;
+    const tick = async () => {
+      const { data } = await supabase.rpc("print_status", { p_job: job });
+      if (stop) return;
+      const st = data as { status: string; error?: string | null; tool_seen?: string | null } | null;
+      setPs(st);
+      if (st && (st.status === "done" || st.status === "failed")) return;
+      if (++n < 40) setTimeout(() => void tick(), 3000);
+    };
+    void tick();
+    return () => { stop = true; };
+  }, [job]);
   const [d, setD] = useState<(Doc & { lines: Line[] }) | null>(null); const [pdfBusy, setPdfBusy] = useState(false);
   useEffect(() => {
     void (async () => {
       let a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes,valid_days").eq("id", id).maybeSingle();
       if (a.error) a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes").eq("id", id).maybeSingle() as typeof a;
-      const b = await supabase.from("document_lines").select("item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no").eq("document_id", id).order("line_no");
-      if (a.data) setD({ ...(a.data as Doc), lines: ((b.data ?? []) as (Line & { line_no: number })[]).map(({ line_no: _n, ...l }) => ({ ...l, qty: Number(l.qty), rate: Number(l.rate), discount_pct: Number(l.discount_pct) })) });
+      const b = await supabase.from("document_lines").select(quote ? "item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no" : "item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no,p1,p2,p3,tag_price,labels").eq("document_id", id).order("line_no");
+      if (!quote) { const x = await supabase.from("documents").select("pay_mode,supplier_bill_no").eq("id", id).maybeSingle(); if (x.data) setExtra(x.data as typeof extra); }
+      if (a.data) setD({ ...(a.data as Doc), lines: ((b.data ?? []) as unknown as (Line & { line_no: number })[]).map(({ line_no: _n, ...l }) => ({ ...l, qty: Number(l.qty), rate: Number(l.rate), discount_pct: Number(l.discount_pct), tag_price: l.tag_price != null ? Number(l.tag_price) : null, labels: l.labels != null ? Number(l.labels) : null })) });
     })();
   }, [id]);
   if (!d) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.view} title="" onBack={onBack} lang={lang} /><Loading /></View>;
   const total = totalOf(d.lines); const gst = gstOf(d.lines);
   const valid = plusDays(d.doc_date, d.valid_days ?? VALID_DAYS);
+  async function printAgain() {
+    if (!d) return;
+    const pl = await printPayload(kind, shop, { ...d, pay_mode: extra.pay_mode }, d.lines, true);
+    const { data } = await supabase.rpc("reprint_document", { p_id: d.id, p_print: pl });
+    const j = (data as { print_job?: number } | null)?.print_job; if (j) { setPs(null); setJob(j); }
+  }
+  const pState = ps?.status === "done" ? s.printed : ps?.status === "failed" ? `${s.printFail}${ps.error ? ": " + ps.error : ""}`
+    : ps && ps.tool_seen && Date.now() - new Date(ps.tool_seen).getTime() > 5 * 60000 ? s.printWait : s.printing;
   const lineText = (l: Line) => `${fmtQty(l.qty)}${l.unit ? " " + l.unit : ""} × ${rupees(l.rate)}${l.discount_pct ? ` · ${l.discount_pct}% off` : ""}`;
   function share() {
     if (!d) return;
     const out = [s.waHead(shop, d.app_no ?? "", day(d.doc_date, true)), s.waTo(d.party_name), "",
       ...d.lines.map((l, i) => `${i + 1}. ${l.item_name}\n${lineText(l)} = *${rupees(amountOf(l))}*`),
-      "", s.waTotal(rupees(total)), ...(d.notes ? [d.notes] : []), s.waValid(day(valid, true)), s.waEnd];
+      "", s.waTotal(rupees(total)), ...(d.notes ? [d.notes] : []), ...(quote ? [s.waValid(day(valid, true))] : []), s.waEnd];
     void whatsapp(cleanMobile(d.party_mobile), out.join("\n"));
   }
   async function pdf() {
@@ -454,31 +615,41 @@ function QuoteView({ id, lang, shop, onBack, onNew, onEdit }: { id: string; lang
     setPdfBusy(true);
     const rows = d.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.item_name)}</td><td class="r">${esc(fmtQty(l.qty))}${l.unit ? " " + esc(l.unit) : ""}</td><td class="r">${esc(rupees(l.rate))}</td><td class="r">${l.discount_pct ? esc(l.discount_pct) + "%" : ""}</td><td class="r">${l.gst_rate ? esc(Number(l.gst_rate)) + "%" : ""}</td><td class="r b">${esc(rupees(amountOf(l)))}</td></tr>`).join("");
     const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
-      <div class="top"><div class="shop">${esc(shop)}</div><div class="kind">Quotation</div></div>
+      <div class="top"><div class="shop">${esc(shop)}</div><div class="kind">${quote ? "Quotation" : buy ? "Purchase" : "Invoice"}</div></div>
       <div class="box"><div><div class="muted">To</div><div class="b" style="font-size:12pt">${esc(d.party_name)}</div>${d.party_mobile ? `<div>${esc(d.party_mobile)}</div>` : ""}</div>
-        <div style="text-align:right"><div><span class="muted">No.</span> <b>${esc(d.app_no ?? "")}</b></div><div><span class="muted">Date</span> ${esc(day(d.doc_date, true))}</div><div><span class="muted">Valid till</span> ${esc(day(valid, true))}</div></div></div>
+        <div style="text-align:right"><div><span class="muted">No.</span> <b>${esc(d.app_no ?? "")}</b></div><div><span class="muted">Date</span> ${esc(day(d.doc_date, true))}</div>${quote ? `<div><span class="muted">Valid till</span> ${esc(day(valid, true))}</div>` : ""}</div></div>
       <table><thead><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Disc</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>${rows}
         ${gst > 0 ? `<tr><td></td><td colspan="5" class="r muted">Before GST</td><td class="r">${esc(paise(total - gst))}</td></tr><tr><td></td><td colspan="5" class="r muted">GST</td><td class="r">${esc(paise(gst))}</td></tr>` : ""}
         <tr class="tot"><td></td><td colspan="5" class="r">Total (rates include GST)</td><td class="r">${esc(rupees(total))}</td></tr></tbody></table>
-      ${d.notes ? `<div class="foot"><b>Note:</b> ${esc(d.notes)}</div>` : ""}<div class="foot">Thank you for your enquiry.</div></body></html>`;
+      ${d.notes ? `<div class="foot"><b>Note:</b> ${esc(d.notes)}</div>` : ""}<div class="foot">${quote ? "Thank you for your enquiry." : "Thank you."}</div></body></html>`;
     try { await sharePdf(html, s.pdfTitle(d.app_no ?? "")); } finally { setPdfBusy(false); }
   }
   return (
     <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={`${s.view} · ${d.app_no ?? ""}`} title={d.party_name} sub={[d.party_mobile, day(d.doc_date, true), s.validTill(day(valid, true))].filter(Boolean).join(" · ")} onBack={onBack} lang={lang} />
+      <BackHeader label={`${s.view} · ${d.app_no ?? ""}`} title={d.party_name} sub={[d.party_mobile, extra.supplier_bill_no ? `Bill ${extra.supplier_bill_no}` : null, day(d.doc_date, true), quote ? s.validTill(day(valid, true)) : null, extra.pay_mode ? PAY_L[extra.pay_mode]?.[lang] : null].filter(Boolean).join(" · ")} onBack={onBack} lang={lang} />
       <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6 }}>
         <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.total.toUpperCase()} · {s.items(d.lines.length).toUpperCase()}</Text>
         <Text style={{ fontSize: 32, color: c.white, fontFamily: font("en", 900) }}>{rupees(total)}</Text>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-          <Btn text={s.share} icon={<IconChat size={18} />} onPress={share} lang={lang} style={{ flex: 1.2 }} />
+          {!buy ? <Btn text={s.share} icon={<IconChat size={18} />} onPress={share} lang={lang} style={{ flex: 1.2 }} /> : null}
           <Btn tone="onTeal" text={s.pdf} icon={<IconDoc size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
           {d.status === "draft" ? <Btn tone="onTeal" text={s.edit} onPress={() => onEdit(d)} lang={lang} style={{ flex: 1 }} /> : null}
         </View>
       </View>
+      {!quote ? (
+        <View style={{ marginHorizontal: 16, marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: c.white, borderWidth: 1, borderColor: ps?.status === "failed" ? c.warn : c.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ps?.status === "done" ? "#1D9E75" : ps?.status === "failed" ? c.warn : c.orange }} />
+          <Text style={{ flex: 1, fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{job ? pState : buy ? s.tags?.(d.lines.reduce((a, l) => a + Math.max(1, Math.round(l.labels ?? l.qty)), 0)) : s.queued}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void printAgain()} style={({ pressed }) => ({ paddingHorizontal: 12, height: 38, borderRadius: 10, borderWidth: 1, borderColor: c.borderTeal, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+            <Text style={{ fontSize: 13, color: c.teal, fontFamily: font(lang, 800) }}>{s.printAgain}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {buy ? <Text style={{ marginHorizontal: 16, marginTop: 8, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{s.testTags}</Text> : null}
       <Card>
         <CardHead title={s.items(d.lines.length)} lang={lang} />
         {d.lines.map((l, i) => (
-          <Row key={i} lang={lang} title={l.item_name} sub={`${lineText(l)}${l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}`}
+          <Row key={i} lang={lang} title={l.item_name} sub={`${lineText(l)}${buy && l.tag_price ? ` · tag ${rupees(l.tag_price)}` : ""}${buy && (l.p1 || l.p2 || l.p3) ? ` · ${[l.p1, l.p2, l.p3].filter(Boolean).join(" ")}` : ""}${!buy && l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}`}
             right={<Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{rupees(amountOf(l))}</Text>} />
         ))}
         {gst > 0 ? <Row lang={lang} title={s.beforeGst} right={<Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(total - gst)}</Text>} /> : null}
@@ -486,7 +657,7 @@ function QuoteView({ id, lang, shop, onBack, onNew, onEdit }: { id: string; lang
         <Row lang={lang} title={s.total} right={<Text style={{ fontSize: 16, color: c.ink, fontFamily: font("en", 900) }}>{rupees(total)}</Text>} />
       </Card>
       {d.notes ? <Card><CardHead title={s.note} lang={lang} /><Text style={{ paddingHorizontal: 14, paddingBottom: 14, fontSize: 14, color: c.ink, fontFamily: font(lang) }}>{d.notes}</Text></Card> : null}
-      <Text style={{ marginHorizontal: 16, marginTop: 8, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{s.gstNote}</Text>
+      {!buy ? <Text style={{ marginHorizontal: 16, marginTop: 8, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{s.gstNote}</Text> : null}
       <Btn tone="line" text={s.another} icon={<IconDoc size={18} color={c.teal} />} onPress={onNew} lang={lang} style={{ marginHorizontal: 16, marginTop: 14 }} />
     </PageScroll>
   );

@@ -18,7 +18,7 @@ import { TeamFlow } from "./Team";
 import { PacksPage, ProfilePage, WhatsNew } from "./Account";
 
 type MorePage = "profile" | "team" | "packs" | "whatsnew" | null;
-type HomeSub = "stock" | "garment" | "scan" | null;
+type HomeSub = "stock" | "garment" | "scan" | "invoice" | "purchase" | null;
 const W = {
   en: { today: "Today's follow-ups", todaySub: "Due today · promises due", all: "Payment follow-ups", allSub: "Everyone owing · by account group", rem: "Follow-up remarks", remSub: "Notes your team left to act on",
     assign: "Assign customers", assignSub: "Owner only · groups and customers to staff", profile: "Profile ›", team: "Team", teamSub: "Add staff, give them packs", packs: "Packs and plan", packsSub: "Essentials · Garment · Barcode · Billing",
@@ -66,22 +66,24 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
   }
   const openFu = (v: FuView) => { setSheet(null); setFuView(v); setTab("followups"); setOpenFollow(null); };
   const openMore = (p: MorePage) => { setSheet(null); setMore(p); setTab("more"); };
-  const go = (k: "followups" | "orders" | "customers" | "stock" | "garment" | "scan") => {
+  const go = (k: "followups" | "orders" | "customers" | "stock" | "garment" | "scan" | "invoice" | "purchase") => {
     if (k === "followups") openFu("today");
-    else if (k === "stock" || k === "garment" || k === "scan") { setTab("home"); setHomeSub(k); }
+    else if (k === "stock" || k === "garment" || k === "scan" || k === "invoice" || k === "purchase") { setTab("home"); setHomeSub(k); }
     else setTab(k);
   };
 
   let body: React.ReactNode;
   let key = tab;
-  if (tab === "home" && homeSub === "garment") body = <GarmentFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
+  if (tab === "home" && (homeSub === "invoice" || homeSub === "purchase"))
+    body = <QuotesFlow key={homeSub} kind={homeSub} lang={lang} shop={shop} allowed={has(homeSub === "invoice" ? "billing" : "barcode")} onFull={onFull} onBack={() => setHomeSub(null)} />;
+  else if (tab === "home" && homeSub === "garment") body = <GarmentFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
   else if (tab === "home" && homeSub === "scan") body = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan startScan onBack={() => setHomeSub(null)} />
     : <StockFlow lang={lang} owner={owner} canScan startScan onBack={() => setHomeSub(null)} />;
   else if (tab === "home" && homeSub === "stock") body = <StockFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
   else if (tab === "home") body = owner
-    ? <OwnerHome shop={shop} name={user.name} lang={lang} onLang={onLang} onGo={go} garment={has("garment")} canFollow={has("collections")} canQuote={has("sales")}
+    ? <OwnerHome shop={shop} name={user.name} lang={lang} onLang={onLang} onGo={go} garment={has("garment")} canFollow={has("collections")} canQuote={has("sales")} canBill={has("billing")} canBuy={has("barcode")}
         onCustomer={(code) => { setOpenCust({ code, n: Date.now() }); setTab("customers"); }} />
-    : <StaffHome shop={shop} name={user.name} meId={meId} lang={lang} onLang={onLang} onGo={go} garment={has("garment")} canScan={has("barcode")} canFollow={has("collections")} canQuote={has("sales")}
+    : <StaffHome shop={shop} name={user.name} meId={meId} lang={lang} onLang={onLang} onGo={go} garment={has("garment")} canScan={has("barcode")} canFollow={has("collections")} canQuote={has("sales")} canBill={has("billing")} canBuy={has("barcode")}
         onCustomer={(code) => { setOpenCust({ code, n: Date.now() }); setTab("customers"); }} />;
   else if (tab === "scan") body = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan startScan onBack={goHome} /> : <StockFlow lang={lang} owner={owner} canScan startScan />;
   else if (tab === "stock") body = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan={has("barcode")} /> : <StockFlow lang={lang} owner={owner} canScan={has("barcode")} />;
@@ -124,7 +126,7 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
         <SheetItem icon={<IconLock color={c.teal} size={20} />} title={w.lock} onPress={() => { setSheet(null); onLock(); }} lang={lang}
           right={<Text onPress={() => { setSheet(null); signOutAsk(); }} suppressHighlighting style={{ fontSize: 14, color: c.warn, fontFamily: font(lang, 800), paddingVertical: 8, paddingLeft: 12 }}>{w.signOut}</Text>} />
       </BarSheet>
-      {full && tab === "orders" ? null : <BottomBar tabs={tabs} tab={shownTab} onTab={pressTab} lang={lang} />}
+      {full && (tab === "orders" || (tab === "home" && (homeSub === "invoice" || homeSub === "purchase"))) ? null : <BottomBar tabs={tabs} tab={shownTab} onTab={pressTab} lang={lang} />}
     </View>
   );
 }

@@ -21,7 +21,7 @@ const H = {
     vsWeek: (n: number) => `${n} invoice${n === 1 ? "" : "s"} today`, lastWeek: (v: string) => `Same day last week ${v}`,
     noneToday: "No invoices in Busy yet today", lastInv: (d: string) => `Last invoice in Busy: ${d}`,
     month: (v: string) => `This month so far ${v}`, lastMonth: (v: string) => `Last month same days ${v}`,
-    payCallsSub: (n: number) => `${n} customers owe`, quoteSub: "Make one in a minute", stock: "Stock", stockSub: "Find any item", garment: "Tagged stock", garmentSub: "Scan a tag, brand-wise, old stock",
+    payCallsSub: (n: number) => `${n} customers owe`, quoteSub: "Make one in a minute", invoice: "New invoice", invoiceSub: "Prints at once", purchase: "Purchase entry", purchaseSub: "Prints barcode tags", stock: "Stock", stockSub: "Find any item", garment: "Tagged stock", garmentSub: "Scan a tag, brand-wise, old stock",
     customers: "Customers", customersSub: "Ledger, dues, WhatsApp", old: (v: string) => `${v} over 40 days`,
     receipts: (n: number) => `${n} receipt${n === 1 ? "" : "s"}`, lastBill: "Last invoice", topDues: "Biggest dues", noInvoice: "No invoice this year",
     findTag: "Item, design or tag no.", findItem: "Find an item", scan: "Scan", myCalls: "My calls today", callNext: "Call next", callsDue: "Calls due today", myCallsSub: (n: number, p: number) => `${n} due${p ? ` · ${p} promised` : ""}`,
@@ -32,7 +32,7 @@ const H = {
     vsWeek: (n: number) => `आज ${n} इनवॉइस`, lastWeek: (v: string) => `पिछले हफ़्ते इसी दिन ${v}`,
     noneToday: "आज Busy में अभी कोई इनवॉइस नहीं", lastInv: (d: string) => `Busy में आख़िरी इनवॉइस: ${d}`,
     month: (v: string) => `इस महीने अब तक ${v}`, lastMonth: (v: string) => `पिछले महीने इन्हीं दिनों ${v}`,
-    payCallsSub: (n: number) => `${n} ग्राहकों का बकाया`, quoteSub: "एक मिनट में बनाएँ", stock: "स्टॉक", stockSub: "कोई भी आइटम खोजें", garment: "टैग वाला स्टॉक", garmentSub: "टैग स्कैन, ब्रांड वार, पुराना स्टॉक",
+    payCallsSub: (n: number) => `${n} ग्राहकों का बकाया`, quoteSub: "एक मिनट में बनाएँ", invoice: "नया बिल", invoiceSub: "तुरंत छपेगा", purchase: "ख़रीद एंट्री", purchaseSub: "बारकोड टैग छापे", stock: "स्टॉक", stockSub: "कोई भी आइटम खोजें", garment: "टैग वाला स्टॉक", garmentSub: "टैग स्कैन, ब्रांड वार, पुराना स्टॉक",
     customers: "ग्राहक", customersSub: "लेजर, बकाया, WhatsApp", old: (v: string) => `${v} · 40 दिन से पुराना`,
     receipts: (n: number) => `${n} रसीदें`, lastBill: "आख़िरी इनवॉइस", topDues: "सबसे बड़े बकाया", noInvoice: "इस साल कोई इनवॉइस नहीं",
     findTag: "आइटम, डिज़ाइन या टैग नंबर", findItem: "आइटम खोजें", scan: "स्कैन", myCalls: "आज मेरी कॉल", callNext: "अगली कॉल", callsDue: "आज की कॉल", myCallsSub: (n: number, p: number) => `${n} बाकी${p ? ` · ${p} वादे` : ""}`,
@@ -48,9 +48,9 @@ type HomeData = {
   top_dues: { code: number; name: string; station: string | null; balance: number; last_date: string | null }[];
 };
 
-export type HomeGo = "followups" | "orders" | "customers" | "stock" | "garment" | "scan";
+export type HomeGo = "followups" | "orders" | "customers" | "stock" | "garment" | "scan" | "invoice" | "purchase";
 
-export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment, canFollow = true, canQuote = true }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void; garment?: boolean; canFollow?: boolean; canQuote?: boolean }) {
+export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment, canFollow = true, canQuote = true, canBill = false, canBuy = false }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void; garment?: boolean; canFollow?: boolean; canQuote?: boolean; canBill?: boolean; canBuy?: boolean }) {
   const s = t(lang); const h = H[lang];
   const [d, setD] = useState<HomeData | null>(null); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
@@ -88,6 +88,10 @@ export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment,
         {canFollow ? <Tile tone="teal" title={s.payCalls} sub={d ? h.payCallsSub(d.owing_count) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} /> : null}
         {canQuote ? <Tile tone="orange" title={s.newQuote} sub={h.quoteSub} icon={<IconDoc />} lang={lang} onPress={() => onGo("orders")} /> : null}
       </View>
+      {canBill || canBuy ? <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
+        {canBill ? <Tile tone="orange" title={h.invoice} sub={h.invoiceSub} icon={<IconDoc />} lang={lang} onPress={() => onGo("invoice")} /> : null}
+        {canBuy ? <Tile tone="teal" title={h.purchase} sub={h.purchaseSub} icon={<IconTag />} lang={lang} onPress={() => onGo("purchase")} /> : null}
+      </View> : null}
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
         <Tile tone="white" title={h.customers} sub={h.customersSub} icon={<IconSend color={c.teal} size={18} />} lang={lang} onPress={() => onGo("customers")} />
         <Tile tone="white" title={h.stock} sub={h.stockSub} icon={<IconBox color="#B35E0C" size={18} />} lang={lang} onPress={() => onGo("stock")} />
@@ -121,9 +125,9 @@ export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment,
 }
 
 // Staff home: their own calls and look-ups. Never shop-wide totals (sales, stock value, piece counts).
-export function StaffHome({ shop, name, meId, lang, onLang, onGo, onCustomer, garment, canScan, canFollow, canQuote }: {
+export function StaffHome({ shop, name, meId, lang, onLang, onGo, onCustomer, garment, canScan, canFollow, canQuote, canBill = false, canBuy = false }: {
   shop: string; name: string; meId: string | null; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void;
-  garment?: boolean; canScan: boolean; canFollow: boolean; canQuote: boolean;
+  garment?: boolean; canScan: boolean; canFollow: boolean; canQuote: boolean; canBill?: boolean; canBuy?: boolean;
 }) {
   const s = t(lang); const h = H[lang];
   const [calls, setCalls] = useState<FuItem[] | null>(null); const [mineOnly, setMineOnly] = useState(true);
@@ -160,6 +164,10 @@ export function StaffHome({ shop, name, meId, lang, onLang, onGo, onCustomer, ga
           {canQuote ? <Tile tone="orange" title={s.newQuote} sub={h.forCustomer} icon={<IconDoc />} lang={lang} onPress={() => onGo("orders")} /> : null}
         </View>
       ) : null}
+      {canBill || canBuy ? <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
+        {canBill ? <Tile tone="orange" title={h.invoice} sub={h.invoiceSub} icon={<IconDoc />} lang={lang} onPress={() => onGo("invoice")} /> : null}
+        {canBuy ? <Tile tone="teal" title={h.purchase} sub={h.purchaseSub} icon={<IconTag />} lang={lang} onPress={() => onGo("purchase")} /> : null}
+      </View> : null}
       {recent.length ? (
         <Card>
           <CardHead title={h.lastLooked} right={h.clear} onRight={() => { clearRecent(); setRecent([]); }} lang={lang} />
