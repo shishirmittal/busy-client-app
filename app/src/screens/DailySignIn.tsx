@@ -1,8 +1,8 @@
 // L1 · Daily sign-in: remembered person, PIN dots, own keypad (no phone keyboard), fingerprint.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
-import { pinAuth, supabase, type LastUser } from "../api";
+import { pinAuth, supabase, within, type LastUser } from "../api";
 import { whyText } from "../messages";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
@@ -18,6 +18,7 @@ export function DailySignIn(p: { user: LastUser; lang: Lang; onLang: () => void;
   const greet = h < 12 ? s.greetMorning : h < 17 ? s.greetAfternoon : s.greetEvening;
   const initials = p.user.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
+  const typed = useRef(false); // once the PIN is being typed, a late fingerprint answer is ignored
   async function send(full: string) {
     setBusy(true); setErr(null);
     const a = await pinAuth({ action: "signin", mobile: p.user.mobile, pin: full });
@@ -27,6 +28,7 @@ export function DailySignIn(p: { user: LastUser; lang: Lang; onLang: () => void;
   }
   function press(k: string) {
     if (busy) return;
+    if (!typed.current) { typed.current = true; void LocalAuthentication.cancelAuthenticate().catch(() => undefined); }
     if (k === "del") { setPin(pin.slice(0, -1)); return; }
     const next = (pin + k).slice(0, 4);
     setPin(next);
@@ -35,12 +37,17 @@ export function DailySignIn(p: { user: LastUser; lang: Lang; onLang: () => void;
   async function finger() {
     // Fingerprint opens the session already kept on this phone. If there is none
     // (first use, "Not you?", or it ran out), the PIN is needed once.
-    const { data: cur } = await supabase.auth.getSession();
-    if (!cur.session) { setErr(s.needPinOnce); return; }
-    const ok = await LocalAuthentication.authenticateAsync({ promptMessage: s.fingerprint });
-    if (!ok.success) return;
-    const { data } = await supabase.auth.refreshSession();
-    if (data.session) p.onDone(p.user.role, p.user.name); else setErr(s.needPinOnce);
+    typed.current = false;
+    const cur = await within(supabase.auth.getSession().then((x) => x.data.session), 10000, null);
+    if (typed.current) return;
+    if (!cur) { setErr(s.needPinOnce); return; }
+    const ok = await LocalAuthentication.authenticateAsync({ promptMessage: s.fingerprint }).catch(() => ({ success: false }));
+    if (!ok.success || typed.current) return;
+    setBusy(true);
+    const fresh = await within(supabase.auth.refreshSession().then((x) => x.data.session), 15000, null);
+    setBusy(false);
+    if (typed.current) return;
+    if (fresh) p.onDone(p.user.role, p.user.name); else setErr(s.needPinOnce);
   }
   async function forgot() {
     await pinAuth({ action: "forgot", mobile: p.user.mobile });

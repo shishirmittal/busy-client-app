@@ -4,7 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts, Inter_400Regular, Inter_700Bold, Inter_800ExtraBold, Inter_900Black } from "@expo-google-fonts/inter";
 import { Mukta_400Regular, Mukta_700Bold } from "@expo-google-fonts/mukta";
-import { lastUser, supabase, type LastUser } from "./api";
+import { lastUser, supabase, within, type LastUser } from "./api";
 import { c, font, type Lang } from "./theme";
 import { DailySignIn } from "./screens/DailySignIn";
 import { FirstSignIn } from "./screens/FirstSignIn";
@@ -21,6 +21,7 @@ export default function App() {
   const [sc, setSc] = useState<Screen>({ k: "loading" });
   const [update, setUpdate] = useState(false);
   const lockOff = useRef(false);
+  const signedAt = useRef(0); // never lock again in the first 30 s after a sign-in
   const flip = () => setLang(lang === "en" ? "hi" : "en");
 
   useEffect(() => {
@@ -29,10 +30,13 @@ export default function App() {
       try {
         if (!__DEV__ && Updates.isEnabled) {
           const u = await Promise.race([Updates.checkForUpdateAsync(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
-          if (u && u.isAvailable) { await Updates.fetchUpdateAsync(); await Updates.reloadAsync(); return; }
+          if (u && u.isAvailable) {
+            const got = await Promise.race([Updates.fetchUpdateAsync().then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 20000))]);
+            if (got) { await Updates.reloadAsync(); return; }
+          }
         }
       } catch { /* no network: carry on with what's installed */ }
-      const u = await lastUser.get();
+      const u = await within(lastUser.get().catch(() => null), 6000, null);
       setSc(u ? { k: "daily", u } : { k: "first" });
     })();
   }, []);
@@ -58,7 +62,7 @@ export default function App() {
       if (s === "background") away = Date.now();
       else if (s === "active" && away) {
         const cur = scRef.current; const gone = Date.now() - away; away = 0;
-        if (cur.k !== "home" || lockOff.current) return;
+        if (cur.k !== "home" || lockOff.current || Date.now() - signedAt.current < 30000) return;
         if (onTrip()) { endTrip(); return; }
         if (gone > GRACE_MS) setSc({ k: "daily", u: cur.u });
       }
@@ -66,7 +70,7 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
-  async function signedIn(u: LastUser) { await lastUser.set(u); setSc({ k: "home", u }); }
+  async function signedIn(u: LastUser) { signedAt.current = Date.now(); setSc({ k: "home", u }); void lastUser.set(u).catch(() => undefined); }
   async function notYou() { await supabase.auth.signOut({ scope: "local" }); await lastUser.clear(); setSc({ k: "first" }); }
 
   let body: React.ReactNode;

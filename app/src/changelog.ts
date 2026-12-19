@@ -1,6 +1,11 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.1", date: "2026-12-20",
+    en: ["Sign-in can no longer get stuck: every step has a time limit, and typing the PIN closes the fingerprint window."],
+    hi: ["साइन-इन अब अटकेगा नहीं: हर कदम की समय-सीमा है, और PIN टाइप करते ही फिंगरप्रिंट वाली खिड़की बंद हो जाती है।"],
+  },
   {
     v: "0.2.0", date: "2026-12-20",
     en: [
