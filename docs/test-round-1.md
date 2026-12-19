@@ -35,7 +35,11 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
 26. Control panel Busy company line: show the company name (Roopvarsha Sarees 2026-27), not only "0001 · MS Access".
 27. App packs page: shows only packs in the plan; add the packs NOT in the plan with a Request button (today requests exist only in Busy Link). "renews —" tile shows a bare dash: show trial end date or "Not set".
 28. More page is almost empty (Team and packs, Lock app): becomes the slide-up card (#5) with profile, PIN, sign out, version, What's new.
-29. PACK NAMES AND DESCRIPTIONS: Shishir never approved the current wording. He will send his rough idea; Claude sculpts it; apply everywhere (app, Busy Link, control panel, database). Wait for his prompt.
+29. PACKS — decided 20 Dec 2026 (apply everywhere: app, Busy Link, control panel, database; Hindi too). Only these four are listed; all others hidden from shops until each is ready (data kept):
+   - Essentials — "Your Busy, on your phone": today's sales and collections, stock with prices, customer cards with ledger and outstanding, payment follow-ups, quotations (made in the app).
+   - Billing — "Bill from your phone": sales orders and sales invoices from the phone into Busy, own series.
+   - Barcode — "Print tags, scan to find": print barcode labels, scan any tag to see item, stock, price. Sold on its own.
+   - Garment — "Made for saree and garment shops": every piece by brand/style/design, scan a tag, cost and sold status, old stock, supplier sell-through, purchase entry with tags. Includes Barcode. Billing from the phone needs the Billing pack too.
 13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
