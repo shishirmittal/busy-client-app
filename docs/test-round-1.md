@@ -58,3 +58,9 @@ Quotation with items:
 WhatsApp text:
 - First item line indented differently from the second (stray spaces); lines not aligned.
 - No shop phone / GST note / validity; plain "Thank you."; offer a PDF copy like HQ.
+
+## Mock-ups (20 Dec 2026, 02:30)
+- Mock-up 1 approved EXCEPT the selected-tab look (pill behind the icon only looks bad) — options A/B/C/D drawn (icon + name highlighted together); waiting for his pick.
+- Mock-up 2 approved as drawn: staff home (search + scan, my calls, last scanned, no shop totals), profile page, packs page with prices, cleaned-up quotation (customer/phone/date/validity on top, one line per item, totals add up exactly, Save fixed at bottom with PDF + WhatsApp).
+- Auto-lock: owner can switch it off for himself only (staff always locked).
+- Quotation validity: 7 days.
