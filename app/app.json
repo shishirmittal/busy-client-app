@@ -3,7 +3,7 @@
     "name": "Busy client app",
     "slug": "busy-client-app",
     "owner": "saarthielite",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#0B4A43",
@@ -28,7 +28,9 @@
           "cameraPermission": "The camera is used to scan barcodes on tags.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sharing",
+      "./plugins/high-refresh"
     ],
     "extra": {
       "supabaseUrl": "https://tpqpjkmooffmtwktvopn.supabase.co",

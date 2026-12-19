@@ -5,7 +5,10 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
 import { Card, CardHead, PageScroll, Row } from "../blocks";
 import { Empty, Loading, SearchBox } from "../kit";
-import { useBarSpace } from "../nav";
+import { Slide, useBarSpace } from "../nav";
+import { IconScan } from "../icons";
+import { Scanner } from "../scanner";
+import { pushRecent } from "../recent";
 import { companyId, dayOf, rupees, words } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { BackHeader } from "./Team";
@@ -16,14 +19,14 @@ const T = {
     notLinked: "Busy isn't linked yet", notLinkedSub: "Items appear here once Busy Link sends your Busy data.", start: "Type to find an item",
     startSub: "Every word you type must be in the name — any order.", inStock: "in stock", out: "Out of stock",
     item: "ITEM", godowns: "Stock by godown", total: "Total", rates: "Rates", sale: "Sale rate", mrp: "MRP", purchase: "Purchase rate",
-    margin: "Margin", gst: "GST", hsn: "HSN", unit: "Unit", alias: "Alias", code: "Busy code", synced: "From Busy", noStock: "No stock entry in Busy",
+    margin: "Margin", lastRate: "Last sold at", scan: "Scan a barcode", notFoundCode: (b: string) => `No item with barcode ${b}`, gst: "GST", hsn: "HSN", unit: "Unit", alias: "Alias", code: "Busy code", synced: "From Busy", noStock: "No stock entry in Busy",
   },
   hi: {
     label: "स्टॉक", title: "स्टॉक", search: "आइटम का नाम, कोड या alias खोजें", none: "कोई आइटम नहीं मिला", noneSub: "कम अक्षर या नाम का कोई और शब्द डालें।",
     notLinked: "Busy अभी जुड़ा नहीं", notLinkedSub: "Busy Link से डेटा आते ही आइटम यहाँ दिखेंगे।", start: "आइटम खोजने के लिए लिखें",
     startSub: "जो भी शब्द लिखें, वो नाम में होने चाहिए — किसी भी क्रम में।", inStock: "स्टॉक में", out: "स्टॉक ख़त्म",
     item: "आइटम", godowns: "गोदाम वार स्टॉक", total: "कुल", rates: "रेट", sale: "बिक्री रेट", mrp: "MRP", purchase: "ख़रीद रेट",
-    margin: "मार्जिन", gst: "GST", hsn: "HSN", unit: "यूनिट", alias: "Alias", code: "Busy कोड", synced: "Busy से", noStock: "Busy में स्टॉक एंट्री नहीं",
+    margin: "मार्जिन", lastRate: "आख़िरी बिक्री रेट", scan: "बारकोड स्कैन करें", notFoundCode: (b: string) => `बारकोड ${b} का कोई आइटम नहीं`, gst: "GST", hsn: "HSN", unit: "यूनिट", alias: "Alias", code: "Busy कोड", synced: "Busy से", noStock: "Busy में स्टॉक एंट्री नहीं",
   },
 };
 
@@ -37,17 +40,38 @@ const totalOf = (rows: StockRow[]) => {
   return all ? Number(all.qty) : rows.reduce((a, r) => a + Number(r.qty), 0);
 };
 
-export function StockFlow({ lang, owner, onBack }: { lang: Lang; owner: boolean; onBack: () => void }) {
+export function StockFlow({ lang, owner, onBack, canScan, startScan }: { lang: Lang; owner: boolean; onBack?: () => void; canScan: boolean; startScan?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
-  if (open != null) return <ItemCard code={open} lang={lang} owner={owner} onBack={() => setOpen(null)} />;
-  return <StockList lang={lang} onBack={onBack} onOpen={setOpen} />;
+  if (open != null) return <Slide key={open}><ItemCard code={open} lang={lang} owner={owner} onBack={() => setOpen(null)} /></Slide>;
+  return <StockList lang={lang} onBack={onBack} onOpen={setOpen} canScan={canScan} startScan={startScan} />;
 }
 
-function StockList({ lang, onBack, onOpen }: { lang: Lang; onBack: () => void; onOpen: (code: number) => void }) {
+// A scanned code: the item whose alias, print name or name is exactly that code.
+export async function itemByCode(code: string): Promise<number | null> {
+  const cid = await companyId(); const t = code.trim();
+  if (!cid || !t) return null;
+  const clean = t.replace(/[,()%*\\"]/g, "");
+  const { data } = await supabase.from("busy_items").select("code").eq("company_id", cid)
+    .or(`alias.eq.${clean},print_name.eq.${clean},name.eq.${clean}`).limit(1);
+  if (data?.[0]) return Number(data[0].code);
+  if (/^\d+$/.test(clean)) {
+    const r = await supabase.from("busy_items").select("code").eq("company_id", cid).eq("code", Number(clean)).limit(1);
+    if (r.data?.[0]) return Number(r.data[0].code);
+  }
+  return null;
+}
+
+function StockList({ lang, onBack, onOpen, canScan, startScan }: { lang: Lang; onBack?: () => void; onOpen: (code: number) => void; canScan: boolean; startScan?: boolean }) {
   const s = T[lang]; const pb = useBarSpace();
   const [q, setQ] = useState(""); const [rows, setRows] = useState<(Item & { stock: number | null })[] | null>([]);
   const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
+  const [scan, setScan] = useState(!!startScan && canScan); const [miss, setMiss] = useState<string | null>(null);
+  async function scanned(code: string) {
+    setScan(false); setMiss(null);
+    const it = await itemByCode(code);
+    if (it != null) onOpen(it); else { setQ(code); setMiss(code); }
+  }
   const load = useCallback(async () => {
     const my = ++seq.current;
     const ws = words(q);
@@ -70,9 +94,12 @@ function StockList({ lang, onBack, onOpen }: { lang: Lang; onBack: () => void; o
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <BackHeader label={s.label} title={s.title} lang={lang} onBack={onBack} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6 }}>
-        <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} autoFocus />
+      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6, flexDirection: "row", gap: 10, alignItems: "flex-end" }}>
+        <View style={{ flex: 1 }}><SearchBox value={q} onChange={(v) => { setQ(v); setMiss(null); }} placeholder={s.search} lang={lang} autoFocus={!startScan} onSubmit={() => q.trim() && void scanned(q)} /></View>
+        {canScan ? <Pressable accessibilityLabel={s.scan} onPress={() => setScan(true)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable> : null}
       </View>
+      {miss ? <Text style={{ marginHorizontal: 16, marginTop: 10, color: c.warn, fontSize: 13, fontFamily: font(lang, 700) }}>{s.notFoundCode(miss)}</Text> : null}
+      <Scanner open={scan} lang={lang} onClose={() => setScan(false)} onCode={(code) => void scanned(code)} />
       {rows === null ? <Loading /> : !linked ? <Empty title={s.notLinked} sub={s.notLinkedSub} lang={lang} />
         : !typed ? <Empty title={s.start} sub={s.startSub} lang={lang} /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.code)} keyboardShouldPersistTaps="handled"
@@ -90,7 +117,7 @@ function StockList({ lang, onBack, onOpen }: { lang: Lang; onBack: () => void; o
                   </Text> : null}
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  {r.stock == null ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang, 700) }}>—</Text>
+                  {r.stock == null ? null
                     : out ? <Text style={{ fontSize: 12, color: c.warn, fontFamily: font(lang, 800) }}>{s.out}</Text>
                     : <><Text style={{ fontSize: 16, color: c.ink, fontFamily: font("en", 800) }}>{qtyText(r.stock)}</Text>
                       <Text style={{ fontSize: 11, color: c.muted, fontFamily: font(lang, 700) }}>{r.unit || s.inStock}</Text></>}
@@ -107,6 +134,7 @@ function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; own
   const s = T[lang];
   const [it, setIt] = useState<Item | null>(null); const [st, setSt] = useState<StockRow[]>([]);
   const [names, setNames] = useState<Map<number, string>>(new Map()); const [cost, setCost] = useState<number | null>(null);
+  const [last, setLast] = useState<number | null>(null);
   useEffect(() => {
     void (async () => {
       const cid = await companyId(); if (!cid) return;
@@ -116,8 +144,12 @@ function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; own
         supabase.from("busy_groups").select("code,name").eq("company_id", cid).eq("kind", "godown"),
       ]);
       setIt((a.data as Item) ?? null);
+      if (a.data) { const x = a.data as Item; void pushRecent({ kind: "item", key: String(x.code), title: x.name, sub: x.alias ?? "", price: x.sale_rate ?? x.mrp ?? null }); }
       setSt([...new Map(((b.data ?? []) as StockRow[]).map((x) => [x.godown_code, x])).values()]);
       setNames(new Map(((g.data ?? []) as { code: number; name: string }[]).map((x) => [x.code, x.name])));
+      const lr = await supabase.rpc("last_sale_rate", { p_company: cid, p_item: code });
+      const lv = typeof lr.data === "number" ? lr.data : Number((lr.data as { rate?: number } | null)?.rate ?? 0);
+      setLast(lv > 0 ? lv : null);
       if (owner) {
         const { data } = await supabase.rpc("item_costs", { p_company: cid, p_codes: [code] });
         const v = (data as Record<string, number> | null)?.[String(code)];
@@ -129,6 +161,8 @@ function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; own
   const godowns = st.filter((r) => r.godown_code !== 0).sort((x, y) => Number(y.qty) - Number(x.qty));
   const total = st.length ? totalOf(st) : null;
   const rate = Number(it.sale_rate ?? 0);
+  const mrp = Number(it.mrp ?? 0);
+  const top: [number, string] | null = rate ? [rate, s.sale] : mrp ? [mrp, s.mrp] : last ? [last, s.lastRate] : null;
   const margin = owner && cost && rate ? Math.round(((rate - cost) / rate) * 1000) / 10 : null;
   const val = (v: string) => <Text style={{ fontFamily: font("en", 800), color: c.ink, fontSize: 14 }}>{v}</Text>;
   return (
@@ -140,8 +174,8 @@ function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; own
           <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{total == null ? s.noStock : `${it.unit ?? ""} ${s.inStock}`.trim()}</Text>
         </View>
         <View style={{ flex: 1, backgroundColor: c.white, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14 }}>
-          <Text style={{ fontSize: 24, color: c.teal, fontFamily: font("en", 900) }}>{rate ? rupees(rate) : "—"}</Text>
-          <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.sale}</Text>
+          <Text style={{ fontSize: 24, color: c.teal, fontFamily: font("en", 900) }}>{top ? rupees(top[0]) : "—"}</Text>
+          <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{top ? top[1] : s.sale}</Text>
         </View>
       </View>
       {godowns.length > 1 || (godowns.length === 1 && names.size > 1) ? (
@@ -152,11 +186,12 @@ function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; own
       ) : null}
       <Card>
         <CardHead title={s.rates} lang={lang} />
-        <Row lang={lang} title={s.sale} right={val(rate ? rupees(rate) : "—")} />
-        <Row lang={lang} title={s.mrp} right={val(it.mrp ? rupees(it.mrp) : "—")} />
-        {owner ? <Row lang={lang} title={s.purchase} right={val(cost ? rupees(cost) : "—")} /> : null}
+        {rate ? <Row lang={lang} title={s.sale} right={val(rupees(rate))} /> : null}
+        {mrp ? <Row lang={lang} title={s.mrp} right={val(rupees(mrp))} /> : null}
+        {last ? <Row lang={lang} title={s.lastRate} right={val(rupees(last))} /> : null}
+        {owner && cost ? <Row lang={lang} title={s.purchase} right={val(rupees(cost))} /> : null}
         {margin != null ? <Row lang={lang} title={s.margin} right={<Text style={{ fontFamily: font("en", 800), color: margin < 0 ? c.warn : c.good, fontSize: 14 }}>{margin}%</Text>} /> : null}
-        <Row lang={lang} title={s.gst} right={val(it.gst_rate != null ? `${Number(it.gst_rate)}%` : "—")} />
+        {it.gst_rate != null && Number(it.gst_rate) > 0 ? <Row lang={lang} title={s.gst} right={val(`${Number(it.gst_rate)}%`)} /> : null}
         {it.hsn ? <Row lang={lang} title={s.hsn} right={val(it.hsn)} /> : null}
         <Row lang={lang} title={s.code} right={val(String(it.code))} />
         {it.synced_at ? <Row lang={lang} title={s.synced} right={<Text style={{ fontFamily: font(lang), color: c.muted, fontSize: 13 }}>{dayOf(it.synced_at)}</Text>} /> : null}

@@ -108,7 +108,7 @@ $$;
 alter table users add column if not exists lock_off boolean not null default false;
 
 create or replace function public.my_profile() returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('name', u.name, 'mobile', u.mobile, 'role', u.role, 'shop', c.name,
+  select jsonb_build_object('id', u.id, 'name', u.name, 'mobile', u.mobile, 'role', u.role, 'shop', c.name,
     'lock_off', u.role = 'owner' and u.lock_off,
     'company', (select b.company_name from client_busy_companies b where b.client_id = c.id order by b.created_at limit 1),
     'renews_on', c.renews_on, 'trial_ends', c.trial_ends)

@@ -4,7 +4,9 @@ import { Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
 import { companyId, day, lakh, rupees } from "../shop";
 import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile, PageScroll } from "../blocks";
-import { IconBox, IconCheck, IconDoc, IconPhone, IconSend, IconTag } from "../icons";
+import { IconBox, IconDoc, IconPhone, IconScan, IconSearch, IconSend, IconTag } from "../icons";
+import { stateOf, type FuItem } from "./Followups";
+import { clearRecent, recentList, type Recent } from "../recent";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
 import { LangButton } from "../ui";
@@ -22,6 +24,9 @@ const H = {
     payCallsSub: (n: number) => `${n} customers owe`, quoteSub: "Make one in a minute", stock: "Stock", stockSub: "Find any item", garment: "Tagged stock", garmentSub: "Scan a tag, brand-wise, old stock",
     customers: "Customers", customersSub: "Ledger, dues, WhatsApp", old: (v: string) => `${v} over 40 days`,
     receipts: (n: number) => `${n} receipt${n === 1 ? "" : "s"}`, lastBill: "Last invoice", topDues: "Biggest dues", noInvoice: "No invoice this year",
+    findTag: "Item, design or tag no.", findItem: "Find an item", scan: "Scan", myCalls: "My calls today", callNext: "Call next", callsDue: "Calls due today", myCallsSub: (n: number, p: number) => `${n} due${p ? ` · ${p} promised` : ""}`,
+    forCustomer: "For a customer", lastLooked: "Last looked up", clear: "Clear", inStock: "In stock", notInStock: "Not in stock", soldOn: (d: string) => `Sold ${d}`,
+    noCalls: "No calls due today.", promise: (a: string, d: string) => `Promised ${a} by ${d}`, days: (n: number) => `${n} days`, garmentStaffSub: "Find any piece by brand or design",
   },
   hi: {
     vsWeek: (n: number) => `आज ${n} इनवॉइस`, lastWeek: (v: string) => `पिछले हफ़्ते इसी दिन ${v}`,
@@ -30,6 +35,9 @@ const H = {
     payCallsSub: (n: number) => `${n} ग्राहकों का बकाया`, quoteSub: "एक मिनट में बनाएँ", stock: "स्टॉक", stockSub: "कोई भी आइटम खोजें", garment: "टैग वाला स्टॉक", garmentSub: "टैग स्कैन, ब्रांड वार, पुराना स्टॉक",
     customers: "ग्राहक", customersSub: "लेजर, बकाया, WhatsApp", old: (v: string) => `${v} · 40 दिन से पुराना`,
     receipts: (n: number) => `${n} रसीदें`, lastBill: "आख़िरी इनवॉइस", topDues: "सबसे बड़े बकाया", noInvoice: "इस साल कोई इनवॉइस नहीं",
+    findTag: "आइटम, डिज़ाइन या टैग नंबर", findItem: "आइटम खोजें", scan: "स्कैन", myCalls: "आज मेरी कॉल", callNext: "अगली कॉल", callsDue: "आज की कॉल", myCallsSub: (n: number, p: number) => `${n} बाकी${p ? ` · ${p} वादे` : ""}`,
+    forCustomer: "ग्राहक के लिए", lastLooked: "हाल में देखे", clear: "हटाएँ", inStock: "स्टॉक में", notInStock: "स्टॉक में नहीं", soldOn: (d: string) => `${d} को बिका`,
+    noCalls: "आज कोई कॉल बाकी नहीं।", promise: (a: string, d: string) => `${d} तक ${a} का वादा`, days: (n: number) => `${n} दिन`, garmentStaffSub: "ब्रांड या डिज़ाइन से कोई भी पीस",
   },
 };
 
@@ -40,9 +48,9 @@ type HomeData = {
   top_dues: { code: number; name: string; station: string | null; balance: number; last_date: string | null }[];
 };
 
-export type HomeGo = "followups" | "orders" | "customers" | "stock" | "garment";
+export type HomeGo = "followups" | "orders" | "customers" | "stock" | "garment" | "scan";
 
-export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void; garment?: boolean }) {
+export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment, canFollow = true, canQuote = true }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void; garment?: boolean; canFollow?: boolean; canQuote?: boolean }) {
   const s = t(lang); const h = H[lang];
   const [d, setD] = useState<HomeData | null>(null); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
@@ -77,8 +85,8 @@ export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment 
       </Header>
       <SectionTitle text={s.shopWork} lang={lang} />
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        <Tile tone="teal" title={s.payCalls} sub={d ? h.payCallsSub(d.owing_count) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} />
-        <Tile tone="orange" title={s.newQuote} sub={h.quoteSub} icon={<IconDoc />} lang={lang} onPress={() => onGo("orders")} />
+        {canFollow ? <Tile tone="teal" title={s.payCalls} sub={d ? h.payCallsSub(d.owing_count) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} /> : null}
+        {canQuote ? <Tile tone="orange" title={s.newQuote} sub={h.quoteSub} icon={<IconDoc />} lang={lang} onPress={() => onGo("orders")} /> : null}
       </View>
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
         <Tile tone="white" title={h.customers} sub={h.customersSub} icon={<IconSend color={c.teal} size={18} />} lang={lang} onPress={() => onGo("customers")} />
@@ -112,39 +120,80 @@ export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment 
   );
 }
 
-export function StaffHome({ shop, name, lang, onLang, onGo, garment }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; garment?: boolean }) {
+// Staff home: their own calls and look-ups. Never shop-wide totals (sales, stock value, piece counts).
+export function StaffHome({ shop, name, meId, lang, onLang, onGo, onCustomer, garment, canScan, canFollow, canQuote }: {
+  shop: string; name: string; meId: string | null; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void;
+  garment?: boolean; canScan: boolean; canFollow: boolean; canQuote: boolean;
+}) {
   const s = t(lang); const h = H[lang];
-  const call = (n: string, g: string, a: string, d: string) => (
-    <Row key={n} lang={lang} title={n} sub={g} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <View style={{ alignItems: "flex-end" }}><Text style={{ fontFamily: font("en", 800), color: c.ink }}>{a}</Text><Text style={{ fontSize: 11, color: c.warn, fontFamily: font(lang, 700) }}>{d}</Text></View>
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center" }}><IconPhone size={18} /></View></View>} />
-  );
+  const [calls, setCalls] = useState<FuItem[] | null>(null); const [mineOnly, setMineOnly] = useState(true);
+  const [recent, setRecent] = useState<Recent[]>([]); const [refreshing, setRefreshing] = useState(false);
+  const load = useCallback(async () => {
+    setRecent([...(await recentList())]);
+    if (!canFollow) { setCalls([]); return; }
+    const cid = await companyId(); if (!cid) { setCalls([]); return; }
+    const { data } = await supabase.rpc("fu_list", { p_company: cid });
+    const all = (data ?? []) as FuItem[];
+    const mine = all.filter((i) => i.owner_id === meId);
+    setMineOnly(mine.length > 0);
+    setCalls((mine.length ? mine : all).filter((i) => { const x = stateOf(i); return x.due && (x.promise || x.asked || i.o20 > 0.99); }));
+  }, [canFollow, meId]);
+  useEffect(() => { void load(); }, [load]);
+  const hr = new Date().getHours();
+  const hello = lang === "hi" ? "नमस्ते" : hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : hr < 21 ? "Good evening" : "Good night";
+  const promised = (calls ?? []).filter((i) => stateOf(i).promise).length;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={`${s.staff.toUpperCase()} · ${shop.toUpperCase()}`} title={name} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
-        <Text style={{ marginTop: 18, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.yourCalls}</Text>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-          <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>7</Text>
-          <Text style={{ fontSize: 16, color: c.tealPale, fontFamily: font(lang, 700) }}>{s.ofDone}</Text>
+    <PageScroll style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
+      <Header label={`${s.staff.toUpperCase()} · ${shop.toUpperCase()}`} title={`${hello}, ${name.split(" ")[0]}`} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+          <Pressable onPress={() => onGo(garment ? "garment" : "stock")} style={{ flex: 1, marginTop: 14, height: 46, borderRadius: 12, backgroundColor: c.white, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 8 }}>
+            <IconSearch color={c.muted} size={18} />
+            <Text style={{ fontSize: 15, color: c.muted, fontFamily: font(lang, 700) }}>{garment ? h.findTag : h.findItem}</Text>
+          </Pressable>
+          {canScan ? <Pressable accessibilityLabel={h.scan} onPress={() => onGo("scan")} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable> : null}
         </View>
-        <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: "28%", height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
-        <Text style={{ fontSize: 12, color: c.tealTint, marginTop: 6, fontFamily: font(lang) }}>{s.callsLeft}</Text>
-        <SampleBar lang={lang} />
       </Header>
-      <SectionTitle text={s.myWork} lang={lang} />
-      <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        <Tile tone="teal" title={s.myTasks} sub={s.myTasksSub} icon={<IconCheck />} lang={lang} />
-        <Tile tone="orange" title={h.stock} sub={h.stockSub} icon={<IconBox />} lang={lang} onPress={() => onGo("stock")} />
+      {canFollow || canQuote ? (
+        <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
+          {canFollow ? <Tile tone="teal" title={h.myCalls} sub={calls ? h.myCallsSub(calls.length, promised) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} /> : null}
+          {canQuote ? <Tile tone="orange" title={s.newQuote} sub={h.forCustomer} icon={<IconDoc />} lang={lang} onPress={() => onGo("orders")} /> : null}
+        </View>
+      ) : null}
+      {recent.length ? (
+        <Card>
+          <CardHead title={h.lastLooked} right={h.clear} onRight={() => { clearRecent(); setRecent([]); }} lang={lang} />
+          {recent.slice(0, 4).map((r) => (
+            <Row key={r.kind + r.key} lang={lang} title={r.title} sub={r.sub || undefined}
+              right={<View style={{ alignItems: "flex-end" }}>
+                {r.price ? <Text style={{ fontFamily: font("en", 800), color: c.ink }}>{rupees(r.price)}</Text> : null}
+                {r.state ? <Text style={{ fontSize: 11, color: r.state === "in" ? c.good : c.warn, fontFamily: font(lang, 700) }}>{r.state === "in" ? h.inStock : r.state.startsWith("sold:") ? h.soldOn(day(r.state.slice(5))) : h.notInStock}</Text> : null}
+              </View>} />
+          ))}
+        </Card>
+      ) : null}
+      {canFollow ? (
+        <Card>
+          <CardHead title={mineOnly ? h.callNext : h.callsDue} right={calls && calls.length > 3 ? s.seeAll : undefined} onRight={() => onGo("followups")} lang={lang} />
+          {calls === null ? <View style={{ padding: 16 }}><Text style={{ color: c.muted, fontFamily: font(lang) }}>…</Text></View>
+            : calls.length === 0 ? <Text style={{ paddingHorizontal: 14, paddingBottom: 14, color: c.muted, fontSize: 13, fontFamily: font(lang) }}>{h.noCalls}</Text>
+            : calls.slice(0, 3).map((i) => {
+              const x = stateOf(i); const old = i.oldest ? Math.floor((Date.now() - new Date(i.oldest + "T00:00:00").getTime()) / 864e5) : null;
+              return (
+                <Row key={i.code} lang={lang} title={i.name} onPress={() => onCustomer(i.code)}
+                  sub={x.promise && i.last?.promised_amount ? h.promise(rupees(i.last.promised_amount), day(x.promiseDate)) : [i.group_name, i.station].filter(Boolean).join(" · ")}
+                  right={<View style={{ alignItems: "flex-end" }}>
+                    <Text style={{ fontFamily: font("en", 800), color: c.ink }}>{rupees(i.balance)}</Text>
+                    {old != null ? <Text style={{ fontSize: 11, color: old > 40 ? c.warn : c.muted, fontFamily: font(lang, 700) }}>{h.days(old)}</Text> : null}
+                  </View>} />
+              );
+            })}
+        </Card>
+      ) : null}
+      <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 12 }}>
+        <Tile tone="white" title={h.customers} sub={h.customersSub} icon={<IconSend color={c.teal} size={18} />} lang={lang} onPress={() => onGo("customers")} />
+        <Tile tone="white" title={garment ? h.garment : h.stock} sub={garment ? h.garmentStaffSub : h.stockSub} icon={garment ? <IconTag color={c.teal} size={18} /> : <IconBox color="#B35E0C" size={18} />} lang={lang} onPress={() => onGo(garment ? "garment" : "stock")} />
       </View>
-      {garment ? <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
-        <Tile tone="white" title={h.garment} sub={h.garmentSub} icon={<IconTag color={c.teal} size={18} />} lang={lang} onPress={() => onGo("garment")} />
-      </View> : null}
-      <Card>
-        <CardHead title={s.callNext} right={s.all18} lang={lang} />
-        {call("Verma Traders", "Jaora route · last call 9 Dec", "₹84,200", "52 days")}
-        {call("Gupta Electricals", "Retail · promised today", "₹46,750", "44 days")}
-        {call("Shree Ram Hardware", "Neemuch route", "₹31,900", "41 days")}
-      </Card>
     </PageScroll>
   );
 }

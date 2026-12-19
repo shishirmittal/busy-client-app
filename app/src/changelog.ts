@@ -1,0 +1,42 @@
+// What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
+export const VERSION = "0.2.0";
+export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.0", date: "2026-12-20",
+    en: [
+      "New bottom bar: the selected tab is a light tile with its icon and name, and it slides to the tab you tap.",
+      "Follow-ups and More open as cards that slide up from the bar.",
+      "Follow-ups like JCM HQ: Today's follow-ups, Payment follow-ups by account group, Follow-up remarks, filters, search, Not picked up, rest days.",
+      "Owner can give account groups or single customers to staff for follow-up.",
+      "A promise shows under Promised straight away.",
+      "Profile page: change your PIN, auto-lock, sign out of this phone.",
+      "The app locks after 15 seconds away; open it with your fingerprint or PIN.",
+      "Back button goes one step back; on Home press it twice to leave.",
+      "Staff home shows their own calls and scans, never shop totals.",
+      "Scan a barcode from Stock and from the Scan tab (Barcode pack).",
+      "Item card hides empty boxes and shows MRP or last rate when there is no sale rate.",
+      "Packs page lists Essentials, Garment, Barcode and Billing with prices; ask for one with Request.",
+      "Ledger: Download PDF next to Send on WhatsApp.",
+      "Quotation screen cleaned up: date, validity, GST, note, totals that always add up, PDF.",
+      "A bar tells you when a new version is ready.",
+    ],
+    hi: [
+      "नया नीचे का बार: चुना हुआ टैब आइकन और नाम के साथ हल्के डिब्बे में, टैप करने पर खिसकता है।",
+      "फॉलो-अप और 'और' नीचे से ऊपर खुलने वाले कार्ड में।",
+      "JCM HQ जैसे फॉलो-अप: आज के फॉलो-अप, ग्रुप वार पेमेंट फॉलो-अप, टिप्पणियाँ, फ़िल्टर, खोज, फ़ोन नहीं उठाया, आराम के दिन।",
+      "मालिक ग्रुप या ग्राहक स्टाफ़ को फॉलो-अप के लिए दे सकते हैं।",
+      "वादा तुरंत 'वादे' में दिखता है।",
+      "प्रोफ़ाइल: PIN बदलें, अपने-आप लॉक, इस फ़ोन से साइन आउट।",
+      "15 सेकंड बाहर रहने पर ऐप लॉक; फिंगरप्रिंट या PIN से खोलें।",
+      "बैक बटन एक कदम पीछे; होम पर दो बार दबाकर बाहर।",
+      "स्टाफ़ होम पर उनकी अपनी कॉल और स्कैन, दुकान के कुल आँकड़े नहीं।",
+      "स्टॉक और स्कैन टैब से बारकोड स्कैन (बारकोड पैक)।",
+      "आइटम कार्ड पर खाली डिब्बे नहीं; बिक्री रेट न हो तो MRP या आख़िरी रेट।",
+      "पैक पेज पर Essentials, Garment, Barcode, Billing दाम के साथ; Request से माँगें।",
+      "लेजर: WhatsApp के साथ PDF डाउनलोड।",
+      "कोटेशन स्क्रीन साफ़: तारीख, वैधता, GST, नोट, सही जोड़, PDF।",
+      "नया वर्ज़न आने पर बार दिखता है।",
+    ],
+  },
+  { v: "0.1.0", date: "2026-12-19", en: ["First test version: owner home, customers, ledger, follow-ups, quotations, stock, tagged stock."], hi: ["पहला टेस्ट वर्ज़न।"] },
+];

@@ -6,7 +6,9 @@ import { supabase } from "../api";
 import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
 import { IconBack, IconChat, IconDoc, IconPlus, IconX } from "../icons";
 import { Btn, Empty, Loading, SearchBox } from "../kit";
-import { useBarSpace } from "../nav";
+import { Slide, useBack, useBarSpace } from "../nav";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { esc, PDF_CSS, sharePdf } from "../pdf";
 import { cleanMobile, companyId, customerGroups, day, lakh, phoneOf, rupees, todayIso, whatsapp, words, type Party } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { ErrorLine } from "../ui";
@@ -24,9 +26,13 @@ const T = {
     stock: "Stock", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "Their last rate" : "Last sold at"} ${r}${d}`, busyRate: "Busy rate",
     needRate: "Enter the rate for this item.", nextStep: "Next ›", addLine: "Add", update: "Update", save: "Save quotation", saving: "Saving…", needLine: "Add at least one item.", net: "Couldn't save. Check the internet and try again.",
     tapToEdit: "Tap an item to change it", removeLine: "Remove", noLines: "Items you add show here.",
-    view: "QUOTATION", share: "Send on WhatsApp", edit: "Edit", another: "New quotation", gstNote: "Rates as typed (Busy list rates).",
-    waHead: (shop: string, no: string, d: string) => `*${shop}*\nQuotation ${no} · ${d}`, waTo: (n: string) => `To: ${n}`, waTotal: (t: string) => `*Total: ${t}*`, waEnd: "Thank you.",
-    disc: "disc", qty: "Qty", rate: "Rate", amount: "Amount", back: "Back",
+    view: "QUOTATION", share: "WhatsApp", pdf: "PDF", edit: "Edit", another: "New quotation", gstNote: "Rates include GST.",
+    waHead: (shop: string, no: string, d: string) => `*${shop}*\nQuotation ${no} · ${d}`, waTo: (n: string) => `To: ${n}`, waTotal: (t: string) => `*Total: ${t}* (incl. GST)`,
+    waValid: (d: string) => `Valid till ${d}.`, waEnd: "Thank you for your enquiry.",
+    disc: "disc", qty: "Qty", rate: "Rate", amount: "Amount", back: "Back", change: "Change", validTill: (d: string) => `valid till ${d}`,
+    hintItem: "Pick item", hintQty: "1", hintRate: "₹", hintDisc: "0%", beforeGst: "Before GST", gst: (r: string) => `GST${r}`, saveQ: (t: string) => `Save ${t}`,
+    note: "Note for customer", addNote: "Add", notePh: "e.g. Delivery in 3 days, prices for cash", rateTheirs: "Rate: their last rate", rateLast: "Rate: last sold at", rateBusy: "Rate: Busy sale rate", rateTyped: "Rate: typed by you",
+    incl: (g: string) => `GST ${g}% incl.`, pdfTitle: (n: string) => `Quotation ${n}`,
   },
   hi: {
     label: "कोटेशन", title: "कोटेशन", search: "ग्राहक या नंबर खोजें", newQ: "नया कोटेशन", none: "अभी कोई कोटेशन नहीं",
@@ -39,18 +45,29 @@ const T = {
     stock: "स्टॉक", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "इनका पिछला रेट" : "पिछली बिक्री"} ${r}${d}`, busyRate: "Busy रेट",
     needRate: "इस आइटम का रेट डालें।", nextStep: "आगे ›", addLine: "जोड़ें", update: "बदलें", save: "कोटेशन सेव करें", saving: "सेव हो रहा…", needLine: "कम से कम एक आइटम जोड़ें।", net: "सेव नहीं हुआ। इंटरनेट देखें और फिर कोशिश करें।",
     tapToEdit: "बदलने के लिए आइटम पर टैप करें", removeLine: "हटाएँ", noLines: "जोड़े गए आइटम यहाँ दिखेंगे।",
-    view: "कोटेशन", share: "WhatsApp पर भेजें", edit: "बदलें", another: "नया कोटेशन", gstNote: "रेट जैसे लिखे (Busy लिस्ट रेट)।",
-    waHead: (shop: string, no: string, d: string) => `*${shop}*\nकोटेशन ${no} · ${d}`, waTo: (n: string) => `प्रति: ${n}`, waTotal: (t: string) => `*कुल: ${t}*`, waEnd: "धन्यवाद।",
-    disc: "छूट", qty: "मात्रा", rate: "रेट", amount: "रकम", back: "वापस",
+    view: "कोटेशन", share: "WhatsApp", pdf: "PDF", edit: "बदलें", another: "नया कोटेशन", gstNote: "रेट में GST शामिल है।",
+    waHead: (shop: string, no: string, d: string) => `*${shop}*\nकोटेशन ${no} · ${d}`, waTo: (n: string) => `प्रति: ${n}`, waTotal: (t: string) => `*कुल: ${t}* (GST सहित)`,
+    waValid: (d: string) => `${d} तक मान्य।`, waEnd: "पूछताछ के लिए धन्यवाद।",
+    disc: "छूट", qty: "मात्रा", rate: "रेट", amount: "रकम", back: "वापस", change: "बदलें", validTill: (d: string) => `${d} तक मान्य`,
+    hintItem: "आइटम चुनें", hintQty: "1", hintRate: "₹", hintDisc: "0%", beforeGst: "GST से पहले", gst: (r: string) => `GST${r}`, saveQ: (t: string) => `सेव ${t}`,
+    note: "ग्राहक के लिए नोट", addNote: "जोड़ें", notePh: "जैसे 3 दिन में डिलीवरी, नकद के दाम", rateTheirs: "रेट: इनका पिछला रेट", rateLast: "रेट: पिछली बिक्री", rateBusy: "रेट: Busy बिक्री रेट", rateTyped: "रेट: आपने लिखा",
+    incl: (g: string) => `GST ${g}% सहित`, pdfTitle: (n: string) => `कोटेशन ${n}`,
   },
 };
 
 export type Line = { item_code: number | null; item_name: string; unit: string | null; qty: number; rate: number; rate_from_busy: number | null; discount_pct: number; gst_rate: number | null };
-type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string };
+type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string; notes?: string | null; valid_days?: number | null };
 type Cust = { code: number | null; name: string; mobile: string | null };
-type V = { k: "list" } | { k: "party"; edit?: Doc & { lines: Line[] } } | { k: "entry"; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null } | { k: "view"; id: string };
+type V = { k: "list" } | { k: "party"; edit?: Doc & { lines: Line[] } } | { k: "entry"; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null } | { k: "view"; id: string };
 
-const amountOf = (l: Line) => Math.round(l.qty * l.rate * (1 - l.discount_pct / 100) * 100) / 100;
+// Each line is rounded to whole rupees and the total is the sum of the lines, so they always agree (the server does the same).
+const amountOf = (l: Line) => Math.round(l.qty * l.rate * (1 - l.discount_pct / 100));
+const totalOf = (ls: Line[]) => ls.reduce((a, l) => a + amountOf(l), 0);
+// Rates include GST: the part that is GST, line by line.
+const gstOf = (ls: Line[]) => Math.round(ls.reduce((a, l) => a + (l.gst_rate ? amountOf(l) - amountOf(l) / (1 + Number(l.gst_rate) / 100) : 0), 0) * 100) / 100;
+const VALID_DAYS = 7;
+const plusDays = (iso: string, n: number) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const paise = (n: number) => "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (s: string) => { const n = Number(s.replace(/[^\d.]/g, "")); return Number.isFinite(n) ? n : 0; };
 const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, ""));
 
@@ -61,12 +78,12 @@ export function QuotesFlow({ lang, shop, allowed, start, onFull }: { lang: Lang;
   const s = T[lang];
   if (!allowed) return <View style={{ flex: 1, backgroundColor: c.page }}><Header label={s.label} title={s.title} lang={lang} /><Empty title={s.noPack} sub={s.noPackSub} lang={lang} /></View>;
   if (v.k === "party") return <PartyStep lang={lang} edit={v.edit} onBack={() => setV(v.edit ? { k: "view", id: v.edit.id } : { k: "list" })}
-    onNext={(cust, date) => setV({ k: "entry", cust, date, lines: v.edit?.lines ?? [], id: v.edit?.id, no: v.edit?.app_no })} />;
+    onNext={(cust, date) => setV({ k: "entry", cust, date, lines: v.edit?.lines ?? [], id: v.edit?.id || undefined, no: v.edit?.app_no, notes: v.edit?.notes })} />;
   if (v.k === "entry") return <Entry lang={lang} init={v} onBack={() => setV(v.id ? { k: "view", id: v.id } : { k: "list" })}
-    onParty={(lines) => setV({ k: "party", edit: { id: v.id ?? "", app_no: v.no ?? null, party_code: v.cust.code, party_name: v.cust.name, party_mobile: v.cust.mobile, doc_date: v.date, status: "draft", total: null, created_at: "", lines } })}
+    onParty={(lines, notes) => setV({ k: "party", edit: { id: v.id ?? "", app_no: v.no ?? null, party_code: v.cust.code, party_name: v.cust.name, party_mobile: v.cust.mobile, doc_date: v.date, status: "draft", total: null, created_at: "", notes, lines } })}
     onSaved={(id) => setV({ k: "view", id })} />;
-  if (v.k === "view") return <QuoteView id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
-    onEdit={(d) => setV({ k: "entry", cust: { code: d.party_code, name: d.party_name, mobile: d.party_mobile }, date: d.doc_date, lines: d.lines, id: d.id, no: d.app_no })} />;
+  if (v.k === "view") return <Slide key={v.id}><QuoteView id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
+    onEdit={(d) => setV({ k: "entry", cust: { code: d.party_code, name: d.party_name, mobile: d.party_mobile }, date: d.doc_date, lines: d.lines, id: d.id, no: d.app_no, notes: d.notes })} /></Slide>;
   return <QuoteList lang={lang} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} />;
 }
 
@@ -192,8 +209,11 @@ function useKeyboardPad() {
   return { pad, onLayout };
 }
 
-function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[]) => void }) {
-  const s = T[lang];
+function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[], notes: string | null) => void }) {
+  const s = T[lang]; const { bottom } = useSafeAreaInsets();
+  const [notes, setNotes] = useState(init.notes ?? ""); const [noteOpen, setNoteOpen] = useState(!!init.notes);
+  const [rateFrom, setRateFrom] = useState<string | null>(null);
+  useBack(true, onBack);
   const [lines, setLines] = useState<Line[]>(init.lines);
   const [step, setStep] = useState<Step>("item");
   const [text, setText] = useState("");
@@ -231,13 +251,13 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
   async function pickItem(it: Item) {
     setItem(it); setFound([]); setStep("qty"); setText(""); setQty(""); setHint(null);
     const base = it.sale_rate ?? it.mrp ?? null; setBusyRate(base);
-    setRate(base ? String(base) : ""); setDisc("");
+    setRate(base ? String(base) : ""); setDisc(""); setRateFrom(base ? s.rateBusy : null);
     focus();
     if (cidRef.current) {
       const { data } = await supabase.rpc("last_sale_rate", { p_company: cidRef.current, p_item: it.code, p_party: init.cust.code });
       const lr = data as { rate?: number; disc?: number; date?: string; mine?: boolean } | null;
       if (lr && lr.rate) {
-        setRate(String(lr.rate)); setDisc(lr.disc ? String(lr.disc) : "");
+        setRate(String(lr.rate)); setDisc(lr.disc ? String(lr.disc) : ""); setRateFrom(lr.mine ? s.rateTheirs : s.rateLast);
         setHint(s.lastRate(rupees(lr.rate), lr.disc ? ` − ${lr.disc}%` : "", !!lr.mine) + ` · ${day(lr.date)}`);
       }
     }
@@ -273,31 +293,29 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
     if (!lines.length) { setErr(s.needLine); return; }
     setSaving(true); setErr(null);
     const { data, error } = await supabase.rpc("save_document", {
-      p_doc: { id: init.id ?? null, company_id: cidRef.current, kind: "quotation", party_code: init.cust.code, party_name: init.cust.name, party_mobile: init.cust.mobile, doc_date: init.date },
+      p_doc: { id: init.id ?? null, company_id: cidRef.current, kind: "quotation", party_code: init.cust.code, party_name: init.cust.name, party_mobile: init.cust.mobile, doc_date: init.date, notes: notes.trim() || null, valid_days: VALID_DAYS },
       p_lines: lines,
     });
     setSaving(false);
     if (error || !data) { setErr(s.net); return; }
     onSaved((data as { id: string }).id);
   }
-  const total = lines.reduce((a, l) => a + amountOf(l), 0);
+  const total = totalOf(lines);
   const val = { item: text, qty, rate, disc }[step];
   const setVal = { item: setText, qty: setQty, rate: setRate, disc: setDisc }[step];
-  const steps: [Step, string, string][] = [["item", s.stepItem, item?.name ?? ""], ["qty", s.stepQty, qty], ["rate", s.stepRate, rate ? "₹" + rate : ""], ["disc", s.stepDisc, disc ? disc + "%" : ""]];
+  const steps: [Step, string, string, string][] = [["item", s.stepItem, item?.name ?? "", s.hintItem], ["qty", s.stepQty, qty, s.hintQty], ["rate", s.stepRate, rate ? "₹" + rate : "", s.hintRate], ["disc", s.stepDisc, disc ? disc + "%" : "", s.hintDisc]];
   const lineAmt = item ? Math.round((num(qty) || 1) * num(rate) * (1 - Math.min(100, num(disc)) / 100)) : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }} onLayout={(e) => onLayout(e.nativeEvent.layout.height)}>
       <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable accessibilityLabel={s.back} onPress={onBack} style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}><IconBack /></Pressable>
-        <Pressable onPress={() => onParty(lines)} style={{ flex: 1, minWidth: 0 }}>
+        <Pressable onPress={() => onParty(lines, notes.trim() || null)} style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{(init.id ? s.editing : s.entry)}{init.no ? " · " + init.no : ""}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 16, color: c.white, fontFamily: font(lang, 800) }}>{init.cust.name}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 17, color: c.white, fontFamily: font(lang, 800) }}>{init.cust.name}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 12, color: c.tealPale, marginTop: 1, fontFamily: font(lang) }}>{[init.cust.mobile, day(init.date), s.validTill(day(plusDays(init.date, VALID_DAYS)))].filter(Boolean).join(" · ")}</Text>
         </Pressable>
-        <View style={{ alignItems: "flex-end" }}>
-          <Text style={{ fontSize: 11, color: c.tealPale, fontFamily: font(lang, 700) }}>{s.items(lines.length)}</Text>
-          <Text style={{ fontSize: 17, color: c.white, fontFamily: font("en", 900) }}>{rupees(total)}</Text>
-        </View>
+        <Pressable onPress={() => onParty(lines, notes.trim() || null)} hitSlop={8}><Text style={{ fontSize: 12, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{s.change}</Text></Pressable>
       </View>
 
       <ScrollView ref={listRef} style={{ flex: 1 }} keyboardShouldPersistTaps="always" contentContainerStyle={{ paddingVertical: 10 }}>
@@ -308,7 +326,7 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
                 <Text style={{ width: 20, fontSize: 12, color: c.muted, fontFamily: font("en", 700) }}>{i + 1}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{l.item_name}</Text>
-                  <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 400) }}>{fmtQty(l.qty)}{l.unit ? " " + l.unit : ""} × {rupees(l.rate)}{l.discount_pct ? ` − ${l.discount_pct}%` : ""}</Text>
+                  <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 400) }}>{fmtQty(l.qty)}{l.unit ? " " + l.unit : ""} × {rupees(l.rate)}{l.discount_pct ? ` · ${l.discount_pct}% off` : ""}{l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}</Text>
                 </View>
                 <Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{rupees(amountOf(l))}</Text>
                 {editAt === i ? <Pressable accessibilityLabel={s.removeLine} onPress={() => { setLines((ls) => ls.filter((_, j) => j !== i)); reset(); }} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><IconX color={c.warn} size={18} /></Pressable> : null}
@@ -316,9 +334,28 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
             ))}
           </View>
         )}
+        {lines.length ? (
+          <View style={{ marginHorizontal: 12, marginTop: 10, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.white, paddingVertical: 4 }}>
+            {gstOf(lines) > 0 ? <>
+              <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ flex: 1, fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.beforeGst}</Text><Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(total - gstOf(lines))}</Text></View>
+              <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ flex: 1, fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.gst("")}</Text><Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(gstOf(lines))}</Text></View>
+            </> : null}
+            <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: gstOf(lines) > 0 ? 1 : 0, borderTopColor: c.hairline }}>
+              <Text style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: font(lang, 800) }}>{s.total} · {s.items(lines.length)}</Text>
+              <Text style={{ fontSize: 17, color: c.ink, fontFamily: font("en", 900) }}>{rupees(total)}</Text>
+            </View>
+          </View>
+        ) : null}
+        <View style={{ marginHorizontal: 12, marginTop: 10, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.white, paddingHorizontal: 12, paddingVertical: noteOpen ? 8 : 12 }}>
+          {noteOpen ? (
+            <TextInput value={notes} onChangeText={setNotes} placeholder={s.notePh} placeholderTextColor={c.muted} multiline
+              style={{ minHeight: 40, fontSize: 14, color: c.ink, fontFamily: font(lang), outlineWidth: 0, textAlignVertical: "top" }} />
+          ) : (
+            <Text onPress={() => setNoteOpen(true)} style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.note} · <Text style={{ color: c.teal, fontFamily: font(lang, 800) }}>{s.addNote}</Text></Text>
+          )}
+        </View>
         {lines.length ? <Text style={{ marginTop: 8, fontSize: 12, color: c.muted, textAlign: "center", fontFamily: font(lang) }}>{s.tapToEdit} · {s.gstNote}</Text> : null}
         <ErrorLine text={err} lang={lang} />
-        {lines.length && step === "item" && !text ? <Btn text={saving ? s.saving : s.save} busy={saving} onPress={save} lang={lang} style={{ marginHorizontal: 12, marginTop: 12 }} /> : null}
       </ScrollView>
 
       {/* item suggestions sit just above the entry box */}
@@ -342,36 +379,42 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
       ) : null}
 
       {/* the one fixed entry box, pinned above the keyboard */}
-      <View style={{ backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.border, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 + pad, elevation: 12 }}>
+      <View style={{ backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.border, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 + (pad || bottom), elevation: 12 }}>
         <View style={{ flexDirection: "row", gap: 6 }}>
-          {steps.map(([k, label, v]) => {
+          {steps.map(([k, label, v, ph]) => {
             const on = k === step; const ok = k === "item" || !!item;
             return (
               <Pressable key={k} disabled={!ok} onPress={() => { setStep(k); focus(); }}
                 style={{ flex: k === "item" ? 1.6 : 1, minHeight: 44, borderRadius: 10, paddingHorizontal: 8, justifyContent: "center", backgroundColor: on ? c.teal : c.page, borderWidth: 1, borderColor: on ? c.teal : c.border, opacity: ok ? 1 : 0.5 }}>
                 <Text style={{ fontSize: 10, color: on ? c.tealPale : c.muted, fontFamily: font(lang, 800) }}>{label}</Text>
-                <Text numberOfLines={1} style={{ fontSize: 12, color: on ? c.white : c.ink, fontFamily: font("en", 700) }}>{v || "—"}</Text>
+                <Text numberOfLines={1} style={{ fontSize: 12, color: v ? (on ? c.white : c.ink) : on ? c.tealPale : c.muted, fontFamily: font(v ? "en" : lang, v ? 700 : 400) }}>{v || ph}</Text>
               </Pressable>
             );
           })}
         </View>
         {boxErr ? <Text style={{ marginTop: 6, fontSize: 12, color: c.warn, fontFamily: font(lang, 700) }}>{boxErr}</Text>
           : hint && step !== "item" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{hint}</Text>
-          : busyRate && step === "rate" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{s.busyRate} {rupees(busyRate)}</Text> : null}
+          : step === "rate" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{rate && rateFrom ? rateFrom : s.rateTyped}{busyRate && rateFrom !== s.rateBusy ? ` · ${s.busyRate} ${rupees(busyRate)}` : ""}</Text> : null}
         <View style={{ flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center" }}>
-          <TextInput ref={input} value={val} onChangeText={(x) => { setVal(x); setErr(null); setBoxErr(null); }} autoFocus={!init.lines.length}
+          <TextInput ref={input} value={val} onChangeText={(x) => { setVal(x); setErr(null); setBoxErr(null); if (step === "rate") setRateFrom(null); }} autoFocus={!init.lines.length}
             placeholder={step === "item" ? s.typeItem : { qty: s.stepQty, rate: s.stepRate, disc: "0" }[step]} placeholderTextColor={c.muted}
             keyboardType={step === "item" ? "default" : "decimal-pad"} returnKeyType={step === "disc" ? "done" : "next"}
             blurOnSubmit={false} submitBehavior="submit" onSubmitEditing={submit} autoCorrect={false} selectTextOnFocus={step !== "item"}
-            style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 12, borderWidth: 2, borderColor: c.orange, backgroundColor: c.white, paddingHorizontal: 14, fontSize: 18, color: c.ink, fontFamily: font(step === "item" ? lang : "en", 700), outlineWidth: 0 }} />
+            style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 12, borderWidth: 2, borderColor: c.orange, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 0, fontSize: val ? 17 : 15, color: c.ink, fontFamily: font(step === "item" ? lang : "en", val ? 700 : 400), outlineWidth: 0 }} />
           {item ? (
             <Pressable accessibilityRole="button" onPress={step === "disc" ? commit : submit}
-              style={({ pressed }) => ({ height: 52, minWidth: 86, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+              style={({ pressed }) => ({ height: 48, minWidth: 86, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
               <Text style={{ fontSize: 14, color: c.white, fontFamily: font(lang, 800) }}>{step === "disc" ? (editAt != null ? s.update : s.addLine) : s.nextStep}</Text>
               {lineAmt > 0 ? <Text style={{ fontSize: 11, color: c.white, fontFamily: font("en", 700) }}>{rupees(lineAmt)}</Text> : null}
             </Pressable>
           ) : null}
-          {item ? <Pressable accessibilityLabel="Cancel" onPress={reset} style={{ width: 40, height: 52, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={20} /></Pressable> : null}
+          {item ? <Pressable accessibilityLabel="Cancel" onPress={reset} style={{ width: 40, height: 48, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={20} /></Pressable> : null}
+          {!item && !text.trim() && lines.length ? (
+            <Pressable accessibilityRole="button" onPress={save} disabled={saving}
+              style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: saving ? 0.6 : pressed ? 0.85 : 1 })}>
+              <Text style={{ fontSize: 14, color: c.white, fontFamily: font(lang, 800) }}>{saving ? s.saving : s.saveQ(rupees(total))}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </View>
@@ -380,43 +423,63 @@ function Entry({ lang, init, onBack, onSaved, onParty }: { lang: Lang; init: { c
 
 function QuoteView({ id, lang, shop, onBack, onNew, onEdit }: { id: string; lang: Lang; shop: string; onBack: () => void; onNew: () => void; onEdit: (d: Doc & { lines: Line[] }) => void }) {
   const s = T[lang];
-  const [d, setD] = useState<(Doc & { lines: Line[] }) | null>(null);
+  const [d, setD] = useState<(Doc & { lines: Line[] }) | null>(null); const [pdfBusy, setPdfBusy] = useState(false);
   useEffect(() => {
     void (async () => {
-      const [a, b] = await Promise.all([
-        supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at").eq("id", id).maybeSingle(),
-        supabase.from("document_lines").select("item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no").eq("document_id", id).order("line_no"),
-      ]);
+      let a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes,valid_days").eq("id", id).maybeSingle();
+      if (a.error) a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes").eq("id", id).maybeSingle() as typeof a;
+      const b = await supabase.from("document_lines").select("item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no").eq("document_id", id).order("line_no");
       if (a.data) setD({ ...(a.data as Doc), lines: ((b.data ?? []) as (Line & { line_no: number })[]).map(({ line_no: _n, ...l }) => ({ ...l, qty: Number(l.qty), rate: Number(l.rate), discount_pct: Number(l.discount_pct) })) });
     })();
   }, [id]);
   if (!d) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.view} title="" onBack={onBack} lang={lang} /><Loading /></View>;
+  const total = totalOf(d.lines); const gst = gstOf(d.lines);
+  const valid = plusDays(d.doc_date, d.valid_days ?? VALID_DAYS);
+  const lineText = (l: Line) => `${fmtQty(l.qty)}${l.unit ? " " + l.unit : ""} × ${rupees(l.rate)}${l.discount_pct ? ` · ${l.discount_pct}% off` : ""}`;
   function share() {
     if (!d) return;
     const out = [s.waHead(shop, d.app_no ?? "", day(d.doc_date, true)), s.waTo(d.party_name), "",
-      ...d.lines.map((l, i) => `${i + 1}. ${l.item_name}\n   ${fmtQty(l.qty)}${l.unit ? " " + l.unit : ""} × ${rupees(l.rate)}${l.discount_pct ? ` − ${l.discount_pct}%` : ""} = ${rupees(amountOf(l))}`),
-      "", s.waTotal(rupees(d.total ?? 0)), s.waEnd];
+      ...d.lines.map((l, i) => `${i + 1}. ${l.item_name}\n${lineText(l)} = *${rupees(amountOf(l))}*`),
+      "", s.waTotal(rupees(total)), ...(d.notes ? [d.notes] : []), s.waValid(day(valid, true)), s.waEnd];
     void whatsapp(cleanMobile(d.party_mobile), out.join("\n"));
+  }
+  async function pdf() {
+    if (!d) return;
+    setPdfBusy(true);
+    const rows = d.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.item_name)}</td><td class="r">${esc(fmtQty(l.qty))}${l.unit ? " " + esc(l.unit) : ""}</td><td class="r">${esc(rupees(l.rate))}</td><td class="r">${l.discount_pct ? esc(l.discount_pct) + "%" : ""}</td><td class="r">${l.gst_rate ? esc(Number(l.gst_rate)) + "%" : ""}</td><td class="r b">${esc(rupees(amountOf(l)))}</td></tr>`).join("");
+    const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
+      <div class="top"><div class="shop">${esc(shop)}</div><div class="kind">Quotation</div></div>
+      <div class="box"><div><div class="muted">To</div><div class="b" style="font-size:12pt">${esc(d.party_name)}</div>${d.party_mobile ? `<div>${esc(d.party_mobile)}</div>` : ""}</div>
+        <div style="text-align:right"><div><span class="muted">No.</span> <b>${esc(d.app_no ?? "")}</b></div><div><span class="muted">Date</span> ${esc(day(d.doc_date, true))}</div><div><span class="muted">Valid till</span> ${esc(day(valid, true))}</div></div></div>
+      <table><thead><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Disc</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>${rows}
+        ${gst > 0 ? `<tr><td></td><td colspan="5" class="r muted">Before GST</td><td class="r">${esc(paise(total - gst))}</td></tr><tr><td></td><td colspan="5" class="r muted">GST</td><td class="r">${esc(paise(gst))}</td></tr>` : ""}
+        <tr class="tot"><td></td><td colspan="5" class="r">Total (rates include GST)</td><td class="r">${esc(rupees(total))}</td></tr></tbody></table>
+      ${d.notes ? `<div class="foot"><b>Note:</b> ${esc(d.notes)}</div>` : ""}<div class="foot">Thank you for your enquiry.</div></body></html>`;
+    try { await sharePdf(html, s.pdfTitle(d.app_no ?? "")); } finally { setPdfBusy(false); }
   }
   return (
     <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={`${s.view} · ${d.app_no ?? ""}`} title={d.party_name} sub={`${day(d.doc_date, true)}${d.party_mobile ? " · " + d.party_mobile : ""}`} onBack={onBack} lang={lang} />
+      <BackHeader label={`${s.view} · ${d.app_no ?? ""}`} title={d.party_name} sub={[d.party_mobile, day(d.doc_date, true), s.validTill(day(valid, true))].filter(Boolean).join(" · ")} onBack={onBack} lang={lang} />
       <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6 }}>
         <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.total.toUpperCase()} · {s.items(d.lines.length).toUpperCase()}</Text>
-        <Text style={{ fontSize: 32, color: c.white, fontFamily: font("en", 900) }}>{rupees(d.total ?? 0)}</Text>
+        <Text style={{ fontSize: 32, color: c.white, fontFamily: font("en", 900) }}>{rupees(total)}</Text>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-          <Btn text={s.share} icon={<IconChat size={18} />} onPress={share} lang={lang} style={{ flex: 1.4 }} />
+          <Btn text={s.share} icon={<IconChat size={18} />} onPress={share} lang={lang} style={{ flex: 1.2 }} />
+          <Btn tone="onTeal" text={s.pdf} icon={<IconDoc size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
           {d.status === "draft" ? <Btn tone="onTeal" text={s.edit} onPress={() => onEdit(d)} lang={lang} style={{ flex: 1 }} /> : null}
         </View>
       </View>
       <Card>
         <CardHead title={s.items(d.lines.length)} lang={lang} />
         {d.lines.map((l, i) => (
-          <Row key={i} lang={lang} title={l.item_name} sub={`${fmtQty(l.qty)}${l.unit ? " " + l.unit : ""} × ${rupees(l.rate)}${l.discount_pct ? ` − ${l.discount_pct}%` : ""}`}
+          <Row key={i} lang={lang} title={l.item_name} sub={`${lineText(l)}${l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}`}
             right={<Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{rupees(amountOf(l))}</Text>} />
         ))}
-        <Row lang={lang} title={s.total} right={<Text style={{ fontSize: 16, color: c.ink, fontFamily: font("en", 900) }}>{rupees(d.total ?? 0)}</Text>} />
+        {gst > 0 ? <Row lang={lang} title={s.beforeGst} right={<Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(total - gst)}</Text>} /> : null}
+        {gst > 0 ? <Row lang={lang} title={s.gst("")} right={<Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(gst)}</Text>} /> : null}
+        <Row lang={lang} title={s.total} right={<Text style={{ fontSize: 16, color: c.ink, fontFamily: font("en", 900) }}>{rupees(total)}</Text>} />
       </Card>
+      {d.notes ? <Card><CardHead title={s.note} lang={lang} /><Text style={{ paddingHorizontal: 14, paddingBottom: 14, fontSize: 14, color: c.ink, fontFamily: font(lang) }}>{d.notes}</Text></Card> : null}
       <Text style={{ marginHorizontal: 16, marginTop: 8, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{s.gstNote}</Text>
       <Btn tone="line" text={s.another} icon={<IconDoc size={18} color={c.teal} />} onPress={onNew} lang={lang} style={{ marginHorizontal: 16, marginTop: 14 }} />
     </PageScroll>

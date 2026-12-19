@@ -9,6 +9,8 @@ import { useBarSpace } from "../nav";
 import { call, companyId, customerGroups, day, daysSince, lakh, phoneOf, rupees, VCH, whatsapp, words, type Ageing, type Ledger, type Party } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { BackHeader } from "./Team";
+import { esc, PDF_CSS, sharePdf } from "../pdf";
+import { Slide } from "../nav";
 
 const T = {
   en: {
@@ -19,7 +21,8 @@ const T = {
     ageing: "How old the dues are", d0: "0–30 days", d31: "31–60", d61: "61–90", d91: "90+ days", lastYear: "Part of this is from last year",
     callBtn: "Call", waBtn: "WhatsApp", ledgerBtn: "Ledger", followBtn: "Follow-up", quoteBtn: "New quotation",
     recent: "Recent invoices", noInv: "No invoices this year", details: "Details", mobile: "Mobile", gst: "GSTIN", town: "Town", group: "Group",
-    ledger: "LEDGER", opening: "Opening", closing: "Closing", shareLedger: "Send on WhatsApp", noRows: "No entries this year",
+    ledger: "LEDGER", opening: "Opening", closing: "Closing", shareLedger: "Send on WhatsApp", pdf: "Download PDF", pdfTitle: (n: string) => `Ledger · ${n}`, noRows: "No entries this year",
+    date: "Date", entry: "Entry", dr: "Debit", cr: "Credit", bal: "Balance", made: (d: string) => `Made on ${d} from Busy`,
     count: (n: number) => `${n} shown`, waDue: (n: string, a: string) => `Dear ${n},\nYour balance with us is ${a}. Kindly arrange payment at the earliest.\nThank you.`,
     waLedger: (n: string) => `Ledger of ${n}`,
   },
@@ -31,7 +34,8 @@ const T = {
     ageing: "बकाया कितना पुराना", d0: "0–30 दिन", d31: "31–60", d61: "61–90", d91: "90+ दिन", lastYear: "इसमें कुछ पिछले साल का है",
     callBtn: "कॉल", waBtn: "WhatsApp", ledgerBtn: "लेजर", followBtn: "फॉलो-अप", quoteBtn: "नया कोटेशन",
     recent: "हाल के इनवॉइस", noInv: "इस साल कोई इनवॉइस नहीं", details: "जानकारी", mobile: "मोबाइल", gst: "GSTIN", town: "शहर", group: "ग्रुप",
-    ledger: "लेजर", opening: "शुरुआती", closing: "आख़िरी", shareLedger: "WhatsApp पर भेजें", noRows: "इस साल कोई एंट्री नहीं",
+    ledger: "लेजर", opening: "शुरुआती", closing: "आख़िरी", shareLedger: "WhatsApp पर भेजें", pdf: "PDF डाउनलोड", pdfTitle: (n: string) => `लेजर · ${n}`, noRows: "इस साल कोई एंट्री नहीं",
+    date: "तारीख", entry: "एंट्री", dr: "नाम", cr: "जमा", bal: "बाकी", made: (d: string) => `${d} को Busy से बना`,
     count: (n: number) => `${n} दिख रहे`, waDue: (n: string, a: string) => `नमस्ते ${n},\nआपका बकाया ${a} है। कृपया जल्दी भुगतान करें।\nधन्यवाद।`,
     waLedger: (n: string) => `${n} का लेजर`,
   },
@@ -41,18 +45,18 @@ type Acc = { code: number; name: string; mobile: string | null; whatsapp: string
 type Inv = { vch_code: number; vch_no: string | null; vch_date: string; amount: number };
 type V = { k: "list" } | { k: "card"; code: number } | { k: "ledger"; code: number; name: string; phone: string | null };
 
-export function CustomersFlow({ lang, canFollow, canQuote, onFollow, onQuote, open }: {
-  lang: Lang; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void; open?: { code: number; n: number } | null;
+export function CustomersFlow({ lang, canFollow, canQuote, onFollow, onQuote, open, owner = true }: {
+  lang: Lang; owner?: boolean; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void; open?: { code: number; n: number } | null;
 }) {
   const [v, setV] = useState<V>({ k: "list" });
   useEffect(() => { if (open) setV({ k: "card", code: open.code }); }, [open]);
-  if (v.k === "card") return <CustomerCard code={v.code} lang={lang} onBack={() => setV({ k: "list" })} canFollow={canFollow} canQuote={canQuote} onFollow={onFollow} onQuote={onQuote}
-    onLedger={(name, phone) => setV({ k: "ledger", code: v.code, name, phone })} />;
-  if (v.k === "ledger") return <LedgerView code={v.code} name={v.name} phone={v.phone} lang={lang} onBack={() => setV({ k: "card", code: v.code })} />;
-  return <CustomerList lang={lang} onOpen={(code) => setV({ k: "card", code })} />;
+  if (v.k === "card") return <Slide key={`c${v.code}`}><CustomerCard code={v.code} lang={lang} onBack={() => setV({ k: "list" })} canFollow={canFollow} canQuote={canQuote} onFollow={onFollow} onQuote={onQuote}
+    onLedger={(name, phone) => setV({ k: "ledger", code: v.code, name, phone })} /></Slide>;
+  if (v.k === "ledger") return <Slide key={`l${v.code}`}><LedgerView code={v.code} name={v.name} phone={v.phone} lang={lang} onBack={() => setV({ k: "card", code: v.code })} /></Slide>;
+  return <CustomerList lang={lang} owner={owner} onOpen={(code) => setV({ k: "card", code })} />;
 }
 
-function CustomerList({ lang, onOpen }: { lang: Lang; onOpen: (code: number) => void }) {
+function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (code: number) => void; owner: boolean }) {
   const s = T[lang]; const pb = useBarSpace();
   const [q, setQ] = useState(""); const [mode, setMode] = useState<"all" | "owe">("owe");
   const [rows, setRows] = useState<Party[] | null>(null); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
@@ -77,7 +81,7 @@ function CustomerList({ lang, onOpen }: { lang: Lang; onOpen: (code: number) => 
   const total = (rows ?? []).reduce((a, r) => a + Math.max(0, Number(r.balance)), 0);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={s.label} title={s.title} lang={lang} sub={rows && rows.length && mode === "owe" && !q ? `${lakh(total)} · ${s.count(rows.length)}` : undefined}>
+      <Header label={s.label} title={s.title} lang={lang} sub={rows && rows.length && mode === "owe" && !q ? (owner ? `${lakh(total)} · ${s.count(rows.length)}` : s.count(rows.length)) : undefined}>
         <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
         <Seg items={[["owe", s.owe], ["all", s.all]]} value={mode} onChange={setMode} lang={lang} />
       </Header>
@@ -200,10 +204,29 @@ function LedgerView({ code, name, phone, lang, onBack }: { code: number; name: s
       `${s.closing}: ${rupees(led.closing, true)}`];
     void whatsapp(phone, lines.join("\n"));
   }
+  const [pdfBusy, setPdfBusy] = useState(false);
+  async function pdf() {
+    if (!led) return;
+    setPdfBusy(true);
+    const shopName = (await supabase.from("clients").select("name").limit(1)).data?.[0]?.name ?? "";
+    const rows = led.rows.map((r) => `<tr><td>${esc(day(r.date, true))}</td><td>${esc(VCH[r.type]?.en ?? "Entry")} ${esc(r.no ?? "")}</td><td class="r">${r.dr ? esc(rupees(r.dr)) : ""}</td><td class="r">${r.cr ? esc(rupees(r.cr)) : ""}</td><td class="r">${esc(rupees(r.bal, true))}</td></tr>`).join("");
+    const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
+      <div class="top"><div><div class="shop">${esc(shopName)}</div></div><div class="kind">Ledger</div></div>
+      <div class="box"><div><div class="muted">Account of</div><div class="b" style="font-size:12pt">${esc(name)}</div></div>
+        <div style="text-align:right"><div class="muted">Closing balance</div><div class="b" style="font-size:12pt">${esc(rupees(led.closing, true))}</div></div></div>
+      <table><thead><tr><th>Date</th><th>Entry</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody>
+        <tr><td></td><td class="b">Opening balance</td><td></td><td></td><td class="r b">${esc(rupees(led.opening, true))}</td></tr>${rows}
+        <tr class="tot"><td></td><td>Closing balance</td><td class="r">${esc(rupees(led.rows.reduce((a, r) => a + Number(r.dr), 0)))}</td><td class="r">${esc(rupees(led.rows.reduce((a, r) => a + Number(r.cr), 0)))}</td><td class="r">${esc(rupees(led.closing, true))}</td></tr>
+      </tbody></table><div class="foot">${esc(s.made(day(new Date().toISOString().slice(0, 10), true)))}</div></body></html>`;
+    try { await sharePdf(html, s.pdfTitle(name)); } finally { setPdfBusy(false); }
+  }
   return (
     <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
       <BackHeader label={s.ledger} title={name} onBack={onBack} lang={lang} sub={led ? `${s.opening} ${rupees(led.opening, true)} · ${s.closing} ${rupees(led.closing, true)}` : undefined} />
-      {led ? <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6 }}><Btn text={s.shareLedger} icon={<IconChat size={18} />} onPress={share} lang={lang} /></View> : null}
+      {led ? <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6, flexDirection: "row", gap: 8 }}>
+        <Btn text={s.shareLedger} icon={<IconChat size={18} />} onPress={share} lang={lang} style={{ flex: 1.3 }} />
+        <Btn text={s.pdf} tone="onTeal" icon={<IconDoc size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
+      </View> : null}
       {!led ? <Loading /> : led.rows.length === 0 ? <Empty title={s.noRows} lang={lang} /> : (
         <Card>
           <Row lang={lang} title={s.opening} right={<Text style={{ fontFamily: font("en", 800), color: c.ink }}>{rupees(led.opening, true)}</Text>} />

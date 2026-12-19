@@ -1,6 +1,7 @@
 // Shop data helpers shared by Customers, Follow-ups and Quotations.
 import { Linking } from "react-native";
 import { supabase } from "./api";
+import { allowTrip } from "./lock";
 
 export type Party = { code: number; name: string; group_name: string | null; mobile: string | null; whatsapp: string | null; station: string | null; balance: number; last_date: string | null };
 export type Ageing = { balance: number; buckets: { d0: number; d31: number; d61: number; d91: number }; oldest: string | null; from_last_year?: number };
@@ -61,6 +62,5 @@ export const cleanMobile = (m: string | null | undefined) => {
   return /^[6-9]\d{9}$/.test(t) ? t : null;
 };
 export const phoneOf = (p: { whatsapp?: string | null; mobile?: string | null }) => cleanMobile(p.whatsapp) ?? cleanMobile(p.mobile);
-export const call = (m: string) => Linking.openURL(`tel:${m}`);
-export const whatsapp = (m: string | null, text: string) =>
-  Linking.openURL(m ? `https://wa.me/91${m}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`);
+export const call = (m: string) => { allowTrip(); return Linking.openURL(`tel:${m}`); };
+export const whatsapp = (m: string | null, text: string) => { allowTrip(); return Linking.openURL(m ? `https://wa.me/91${m}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`); };

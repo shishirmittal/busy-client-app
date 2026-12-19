@@ -1,10 +1,13 @@
 // Garment pack: every tagged piece (barcode) — scan a tag, stock by Brand → Style → D.no., old stock, supplier sell-through.
 // Reads only through the garment_* server functions; cost comes back for the owner only.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Modal, Pressable, RefreshControl, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
 import { Card, CardHead, PageScroll, Row } from "../blocks";
-import { IconChevron, IconScan, IconX } from "../icons";
+import { IconChevron, IconScan } from "../icons";
+import { Scanner } from "../scanner";
+import { pushRecent } from "../recent";
+import { Slide } from "../nav";
 import { Empty, Loading, SearchBox, Seg } from "../kit";
 import { useBarSpace } from "../nav";
 import { companyId, day, daysSince, lakh, rupees } from "../shop";
@@ -45,28 +48,29 @@ type PieceFull = Piece & { in_type: number | null; godown: string | null; suppli
 type Filter = { p1?: string; p2?: string; p3?: string; old?: number; party?: number; title: string };
 type V = { k: "home" } | { k: "groups"; level: 1 | 2 | 3; p1?: string; p2?: string } | { k: "pieces"; f: Filter } | { k: "piece"; bcn: string } | { k: "old" } | { k: "suppliers" };
 
-export function GarmentFlow({ lang, onBack }: { lang: Lang; onBack: () => void }) {
+export function GarmentFlow({ lang, onBack, owner, canScan, startScan }: { lang: Lang; onBack?: () => void; owner: boolean; canScan: boolean; startScan?: boolean }) {
   const [stack, setStack] = useState<V[]>([{ k: "home" }]);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const go = (v: V) => setStack((s) => [...s, v]);
-  const back = () => (stack.length > 1 ? setStack((s) => s.slice(0, -1)) : onBack());
+  const back = () => (stack.length > 1 ? setStack((s) => s.slice(0, -1)) : onBack?.());
   const v = stack[stack.length - 1];
+  const key = `${stack.length}-${v.k}`;
   const L = (n: number) => labels[String(n)] || ["", "Brand", "Style", "D.no."][n];
-  if (v.k === "groups") return <Groups lang={lang} level={v.level} p1={v.p1} p2={v.p2} label={L} onBack={back}
+  if (v.k === "groups") return <Slide key={key}><Groups lang={lang} level={v.level} p1={v.p1} p2={v.p2} label={L} onBack={back}
     onOpen={(name) => v.level === 3 ? go({ k: "pieces", f: { p1: v.p1, p2: v.p2, p3: name, title: name } })
       : go({ k: "groups", level: (v.level + 1) as 2 | 3, p1: v.level === 1 ? name : v.p1, p2: v.level === 2 ? name : undefined })}
-    onAll={() => go({ k: "pieces", f: { p1: v.p1, p2: v.p2, title: [v.p1, v.p2].filter(Boolean).join(" · ") || T[lang].all } })} />;
-  if (v.k === "pieces") return <Pieces lang={lang} f={v.f} label={L} onBack={back} onOpen={(bcn) => go({ k: "piece", bcn })} />;
-  if (v.k === "piece") return <PieceCard lang={lang} bcn={v.bcn} label={L} onBack={back} />;
-  if (v.k === "old") return <OldStock lang={lang} onBack={back} onOpen={(party, days, name) => go({ k: "pieces", f: { party, old: days, title: name } })} />;
-  if (v.k === "suppliers") return <Suppliers lang={lang} onBack={back} />;
-  return <GarmentHome lang={lang} label={L} onLabels={setLabels} onBack={onBack} go={go} />;
+    onAll={() => go({ k: "pieces", f: { p1: v.p1, p2: v.p2, title: [v.p1, v.p2].filter(Boolean).join(" · ") || T[lang].all } })} /></Slide>;
+  if (v.k === "pieces") return <Slide key={key}><Pieces lang={lang} f={v.f} label={L} onBack={back} onOpen={(bcn) => go({ k: "piece", bcn })} /></Slide>;
+  if (v.k === "piece") return <Slide key={key}><PieceCard lang={lang} bcn={v.bcn} label={L} onBack={back} /></Slide>;
+  if (v.k === "old") return <Slide key={key}><OldStock lang={lang} onBack={back} onOpen={(party, days, name) => go({ k: "pieces", f: { party, old: days, title: name } })} /></Slide>;
+  if (v.k === "suppliers") return <Slide key={key}><Suppliers lang={lang} onBack={back} /></Slide>;
+  return <GarmentHome lang={lang} label={L} onLabels={setLabels} onBack={onBack} go={go} owner={owner} canScan={canScan} startScan={startScan} />;
 }
 
-function GarmentHome({ lang, label, onLabels, onBack, go }: { lang: Lang; label: (n: number) => string; onLabels: (l: Record<string, string>) => void; onBack: () => void; go: (v: V) => void }) {
+function GarmentHome({ lang, label, onLabels, onBack, go, owner, canScan, startScan }: { lang: Lang; label: (n: number) => string; onLabels: (l: Record<string, string>) => void; onBack?: () => void; go: (v: V) => void; owner: boolean; canScan: boolean; startScan?: boolean }) {
   const s = T[lang];
   const [h, setH] = useState<Home | null>(null); const [q, setQ] = useState(""); const [hits, setHits] = useState<Piece[] | null>(null);
-  const [scan, setScan] = useState(false); const [miss, setMiss] = useState<string | null>(null); const [refreshing, setRefreshing] = useState(false);
+  const [scan, setScan] = useState(!!startScan && canScan); const [miss, setMiss] = useState<string | null>(null); const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
   const load = useCallback(async () => {
     const cid = await companyId(); if (!cid) return;
@@ -104,7 +108,7 @@ function GarmentHome({ lang, label, onLabels, onBack, go }: { lang: Lang; label:
       <BackHeader label={s.label} title={s.title} lang={lang} onBack={onBack} />
       <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6, flexDirection: "row", gap: 10, alignItems: "flex-end" }}>
         <View style={{ flex: 1 }}><SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} onSubmit={() => void openCode(q)} /></View>
-        <Pressable accessibilityLabel={s.scan} onPress={() => setScan(true)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable>
+        {canScan ? <Pressable accessibilityLabel={s.scan} onPress={() => setScan(true)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable> : null}
       </View>
       {q.trim().length >= 2 ? (
         hits === null ? <Loading /> : <PieceList lang={lang} rows={hits} label={label} onOpen={(bcn) => go({ k: "piece", bcn })}
@@ -112,18 +116,18 @@ function GarmentHome({ lang, label, onLabels, onBack, go }: { lang: Lang; label:
       ) : (
         <PageScroll style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
           {!h ? <Loading /> : <>
-            <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
+            {owner ? <><View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
               <Stat value={h.pieces.toLocaleString("en-IN")} label={s.pieces} lang={lang} />
               <Stat value={lakh(h.tag_value)} label={s.tagValue} lang={lang} />
             </View>
             <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
               {h.cost_value != null ? <Stat value={lakh(h.cost_value)} label={s.costValue} sub={s.costNote} lang={lang} /> : null}
               <Stat value={h.sold30.toLocaleString("en-IN")} label={s.sold30} sub={h.sold30 ? lakh(h.sold30_value) : undefined} lang={lang} />
-            </View>
+            </View></> : null}
             <Card>
               {tile(s.by(label(1)), `${label(1)} → ${label(2)} → ${label(3)}`, () => go({ k: "groups", level: 1 }))}
-              {tile(s.old, `${s.over(90)}: ${s.pcs(h.old90)} · ${s.over(180)}: ${s.pcs(h.old180)}`, () => go({ k: "old" }))}
-              {tile(s.suppliers, s.suppliersSub, () => go({ k: "suppliers" }))}
+              {owner ? tile(s.old, `${s.over(90)}: ${s.pcs(h.old90)} · ${s.over(180)}: ${s.pcs(h.old180)}`, () => go({ k: "old" })) : null}
+              {owner ? tile(s.suppliers, s.suppliersSub, () => go({ k: "suppliers" })) : null}
             </Card>
           </>}
         </PageScroll>
@@ -237,7 +241,10 @@ function PieceCard({ lang, bcn, label, onBack }: { lang: Lang; bcn: string; labe
   useEffect(() => { void (async () => {
     const cid = await companyId(); if (!cid) return;
     const { data } = await supabase.rpc("garment_piece", { p_company: cid, p_bcn: bcn });
-    setP((data as PieceFull) ?? null);
+    const x = (data as PieceFull) ?? null;
+    setP(x);
+    if (x) void pushRecent({ kind: "piece", key: x.bcn, title: `${x.bcn}${x.item_name ? " · " + x.item_name : ""}`, sub: [x.p1, x.p2, x.p3].filter(Boolean).join(" · "), price: x.tag_price,
+      state: Number(x.qty) > 0 ? "in" : x.sold_date ? `sold:${x.sold_date}` : "out" });
   })(); }, [bcn]);
   if (p === undefined) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.label} title={bcn} lang={lang} onBack={onBack} /><Loading /></View>;
   if (p === null) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.label} title={bcn} lang={lang} onBack={onBack} /><Empty title={s.notFound(bcn)} lang={lang} /></View>;
@@ -355,40 +362,5 @@ function Suppliers({ lang, onBack }: { lang: Lang; onBack: () => void }) {
           }} />
       )}
     </View>
-  );
-}
-
-// Camera scanner. expo-camera is only in APKs from 0.2.0 on, so it is loaded carefully: older apps say "update the app".
-let cam: any = null;
-try { cam = require("expo-camera"); } catch { cam = null; }
-
-function Scanner({ open, lang, onClose, onCode }: { open: boolean; lang: Lang; onClose: () => void; onCode: (code: string) => void }) {
-  const s = T[lang];
-  const [ok, setOk] = useState<boolean | null>(null);
-  const done = useRef(false);
-  useEffect(() => {
-    if (!open) return; done.current = false;
-    if (!cam?.Camera?.getCameraPermissionsAsync) { setOk(null); return; }
-    void cam.Camera.getCameraPermissionsAsync().then((r: any) => (r.granted ? setOk(true) : cam.Camera.requestCameraPermissionsAsync().then((x: any) => setOk(!!x.granted)))).catch(() => setOk(false));
-  }, [open]);
-  const View2 = cam?.CameraView;
-  return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "#000" }}>
-        {View2 && ok ? (
-          <View2 style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["code128", "code39", "code93", "ean13", "ean8", "upc_a", "qr", "codabar", "itf14"] }}
-            onBarcodeScanned={(e: { data: string }) => { if (done.current || !e?.data) return; done.current = true; onCode(String(e.data)); }} />
-        ) : (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
-            <Text style={{ color: "#fff", fontSize: 16, textAlign: "center", fontFamily: font(lang, 700) }}>{!View2 ? s.camOld : ok === false ? s.camNo : ""}</Text>
-          </View>
-        )}
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 40, alignItems: "center", gap: 16 }}>
-          <Text style={{ color: "#fff", fontSize: 14, fontFamily: font(lang, 700) }}>{s.camHint}</Text>
-          <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><IconX size={24} /></Pressable>
-        </View>
-        <View pointerEvents="none" style={{ position: "absolute", top: "35%", left: "12%", right: "12%", height: 140, borderWidth: 2, borderColor: c.orange, borderRadius: 16 }} />
-      </View>
-    </Modal>
   );
 }

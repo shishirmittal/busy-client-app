@@ -7,21 +7,25 @@ import { IconBack, IconChevron, IconLock, IconTeam } from "../icons";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
 import { ErrorLine, MainButton } from "../ui";
+import { Slide, useBack } from "../nav";
 
 type Pack = { code: string; name: string; users: string[] };
 type User = { id: string; name: string; mobile: string; role: "owner" | "staff"; active: boolean; has_own_pin: boolean; pin_asked: boolean; packs: string[] };
-type Overview = { plan: { name: string | null; renews_on: string | null; user_limit: number } | null; packs: Pack[]; users: User[] };
+type Overview = { plan: { name: string | null; renews_on: string | null; trial_ends?: string | null; status?: string; user_limit: number } | null; packs: Pack[]; users: User[] };
 
-const PACK_HI: Record<string, string> = { base: "बेस", collections: "वसूली", whatsapp: "WhatsApp", sales: "फ़ोन पर बिक्री", owner_control: "मालिक कंट्रोल", warehouse: "वेयरहाउस", accounts_gst: "खाते और GST", leads: "लीड्स", portal: "ग्राहक पोर्टल", dms: "DMS", nexus: "असिस्टेंट", stock_tools: "स्टॉक टूल्स" };
+const PACK_HI: Record<string, string> = { base: "Essentials", garment: "गारमेंट", barcode: "बारकोड", billing: "बिलिंग", collections: "पेमेंट फॉलो-अप", whatsapp: "WhatsApp", sales: "कोटेशन", owner_control: "मालिक कंट्रोल", warehouse: "वेयरहाउस", accounts_gst: "खाते और GST", leads: "लीड्स", portal: "ग्राहक पोर्टल", dms: "DMS", nexus: "असिस्टेंट", stock_tools: "स्टॉक टूल्स" };
 const packName = (p: { code: string; name: string }, lang: Lang) => (lang === "hi" ? PACK_HI[p.code] ?? p.name : p.name);
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—");
 
-export function BackHeader({ label, title, sub, onBack, lang }: { label: string; title: string; sub?: string; onBack: () => void; lang: Lang }) {
+// Every screen with a back arrow also answers the phone's back button the same way (one step back).
+export function BackHeader({ label, title, sub, onBack, lang, right }: { label: string; title: string; sub?: string; onBack?: () => void; lang: Lang; right?: React.ReactNode }) {
+  useBack(!!onBack, () => onBack?.());
   return (
     <View style={{ backgroundColor: c.teal, padding: 16, paddingBottom: 18 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Pressable accessibilityLabel="Back" onPress={onBack} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}><IconBack /></Pressable>
-        <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{label}</Text>
+        {onBack ? <Pressable accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}><IconBack /></Pressable> : null}
+        <Text style={{ flex: 1, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{label}</Text>
+        {right}
       </View>
       <Text style={{ fontSize: 22, color: c.white, marginTop: 10, fontFamily: font(lang, 900) }}>{title}</Text>
       {sub ? <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 4, fontFamily: font(lang) }}>{sub}</Text> : null}
@@ -95,7 +99,7 @@ export function TeamFlow({ lang, onBack }: { lang: Lang; onBack: () => void }) {
     <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
       <BackHeader label={`${s.more.toUpperCase()} · ${s.team.toUpperCase()}`} title={s.yourPlan} onBack={onBack} lang={lang} />
       <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, flexDirection: "row", gap: 8, marginTop: -6 }}>
-        {[[String(ov.packs.length), s.packsInPlan], [`${active} / ${ov.plan?.user_limit ?? "—"}`, s.users], [fmtDate(ov.plan?.renews_on ?? null), s.renews]].map(([a, b]) => (
+        {[[String(ov.packs.length), s.packsInPlan], [`${active} / ${ov.plan?.user_limit ?? "—"}`, s.users], [ov.plan?.renews_on ? fmtDate(ov.plan.renews_on) : ov.plan?.trial_ends ? fmtDate(ov.plan.trial_ends) : lang === "hi" ? "तय नहीं" : "Not set", ov.plan?.renews_on || !ov.plan?.trial_ends ? s.renews : lang === "hi" ? "ट्रायल तक" : "trial till"]].map(([a, b]) => (
           <View key={b} style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 12, padding: 10 }}>
             <Text style={{ fontSize: 20, color: c.white, fontFamily: font("en", 900) }}>{a}</Text>
             <Text style={{ fontSize: 11, color: c.tealPale, fontFamily: font(lang) }}>{b}</Text>
@@ -163,8 +167,9 @@ function AddUser({ ov, lang, onBack, onAdded }: { ov: Overview; lang: Lang; onBa
           <Text style={{ fontSize: 13, color: c.ink, marginTop: 18, fontFamily: font(lang, 700) }}>{s.packsFor(first)}</Text>
         </View>
         <View style={{ marginHorizontal: 16, marginTop: -8, backgroundColor: c.white, borderWidth: 1, borderColor: c.border, borderRadius: 14, overflow: "hidden" }}>
+          <Check on locked label="Essentials" sub={s.always} lang={lang} />
           {ov.packs.map((p) => p.code === "base"
-            ? <Check key={p.code} on locked label={packName(p, lang)} sub={s.always} lang={lang} />
+            ? null
             : <Check key={p.code} on={packs.includes(p.code)} label={packName(p, lang)} lang={lang}
                 onPress={() => setPacks(packs.includes(p.code) ? packs.filter((x) => x !== p.code) : [...packs, p.code])} />)}
         </View>
@@ -202,8 +207,9 @@ function Person({ u, ov, lang, onBack, onPin }: { u: User; ov: Overview; lang: L
       <BackHeader label={s.teamTitle.toUpperCase()} title={u.name} sub={u.mobile} onBack={onBack} lang={lang} />
       <Card>
         <CardHead title={s.packsFor(u.name.split(" ")[0])} lang={lang} />
+        <Check on locked label="Essentials" sub={s.always} lang={lang} />
         {ov.packs.map((p) => p.code === "base"
-          ? <Check key={p.code} on locked label={packName(p, lang)} sub={s.always} lang={lang} />
+          ? null
           : <Check key={p.code} on={packs.includes(p.code)} label={packName(p, lang)} lang={lang}
               onPress={() => setPacks(packs.includes(p.code) ? packs.filter((x) => x !== p.code) : [...packs, p.code])} />)}
       </Card>
