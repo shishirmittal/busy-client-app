@@ -24,26 +24,30 @@ function randomPassword() {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-// Make (or refresh) the login behind a person and hand back a session.
+// Make the login behind a person (first time) and hand back a NEW session.
+// No password is changed on later sign-ins: a password change would sign the person out on their
+// other devices (phone and Busy Link would knock each other out). A one-time sign-in link is used instead.
 async function sessionFor(userId: string, clientId: string) {
   const { data: u, error } = await admin.from("users").select("auth_user_id").eq("id", userId).single();
   if (error) throw error;
-  const password = randomPassword();
   const email = `u-${userId}@users.invalid`;
   const meta = { app_metadata: { client_id: clientId, user_id: userId } };
   let authId = u.auth_user_id as string | null;
   if (!authId) {
-    const made = await admin.auth.admin.createUser({ email, password, email_confirm: true, ...meta });
+    const made = await admin.auth.admin.createUser({ email, password: randomPassword(), email_confirm: true, ...meta });
     if (made.error) throw made.error;
     authId = made.data.user.id;
     await admin.from("users").update({ auth_user_id: authId }).eq("id", userId);
   } else {
-    const upd = await admin.auth.admin.updateUserById(authId, { password, ...meta });
+    const upd = await admin.auth.admin.updateUserById(authId, meta);
     if (upd.error) throw upd.error;
   }
+  const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  if (link.error) throw link.error;
   const pub = createClient(URL, ANON, { auth: { persistSession: false } });
-  const s = await pub.auth.signInWithPassword({ email, password });
-  if (s.error) throw s.error;
+  let s = await pub.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: "email" });
+  if (s.error) s = await pub.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: "magiclink" });
+  if (s.error || !s.data.session) throw s.error ?? new Error("no_session");
   return s.data.session;
 }
 

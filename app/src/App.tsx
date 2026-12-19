@@ -35,7 +35,7 @@ export default function App() {
   }, []);
 
   async function signedIn(u: LastUser) { await lastUser.set(u); setSc({ k: "home", u }); }
-  async function notYou() { await supabase.auth.signOut(); await lastUser.clear(); setSc({ k: "first" }); }
+  async function notYou() { await supabase.auth.signOut({ scope: "local" }); await lastUser.clear(); setSc({ k: "first" }); }
 
   let body: React.ReactNode;
   if (!fontsOk || sc.k === "loading") body = <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={c.white} /></View>;
