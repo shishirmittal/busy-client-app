@@ -1,6 +1,6 @@
 -- "Client A reads Client B" test. Run in the Supabase SQL Editor of the busy-client-app project.
 -- It makes test rows, tries to cross the wall, then throws them all away (the final error undoes everything).
--- Pass = every "sees" is 0, every "writes"/"reads PIN" is "refused". Result on 19 Dec 2026 (owner home, stock, purchase rate owner-only): PASS.
+-- Pass = every "sees" is 0, every "writes"/"reads PIN"/"gives" is "refused", every "on B company" is 0 or {"off":true}. Result on 20 Dec 2026 (follow-ups, owners, remarks, profile, pack request): PASS.
 do $$
 declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int;
 begin
@@ -37,6 +37,15 @@ begin
   begin r := r || jsonb_build_object('A owner_home on B company', public.owner_home(cb)->>'owing_count'); exception when others then r := r || jsonb_build_object('A owner_home on B company','refused'); end;
   begin r := r || jsonb_build_object('A item_costs on B company', public.item_costs(cb, array[1,2,3])) || jsonb_build_object('A owner item_costs own (should be 40)', public.item_costs(ca, array[1])->>'1'); exception when others then r := r || jsonb_build_object('A item_costs on B company','refused'); end;
   r := r || jsonb_build_object('A garment_home on B company', public.garment_home(cb)) || jsonb_build_object('A garment pieces of B', jsonb_array_length(public.garment_pieces(cb, null, null, null, 'S')));
+  -- follow-ups (20 Dec 2026)
+  r := r || jsonb_build_object('A fu_list on B company', jsonb_array_length(public.fu_list(cb)));
+  r := r || jsonb_build_object('A fu_remarks on B company', jsonb_array_length(public.fu_remarks(cb, 'all')));
+  begin perform public.fu_assign(cb, 'group', 'Sundry Debtors', ub); r := r || jsonb_build_object('A gives B customers to B owner','ALLOWED');
+  exception when others then r := r || jsonb_build_object('A gives B customers to B owner','refused'); end;
+  begin perform public.fu_assign(ca, 'group', 'Sundry Debtors', ub); r := r || jsonb_build_object('A gives own customers to B owner','ALLOWED');
+  exception when others then r := r || jsonb_build_object('A gives own customers to B owner','refused'); end;
+  select count(*) into n from followup_owners where client_id = b; r := r || jsonb_build_object('A sees B follow-up owners', n);
+  r := r || jsonb_build_object('A my_profile is A (should be Owner A)', public.my_profile()->>'name');
   begin select count(*) into n from user_pins; r := r || jsonb_build_object('A reads PIN rows', n);
   exception when insufficient_privilege then r := r || jsonb_build_object('A reads PIN rows','refused'); end;
   begin select count(*) into n from client_payments; r := r || jsonb_build_object('A reads payments', n);
