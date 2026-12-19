@@ -78,3 +78,6 @@ Applied 20 Dec 02:58 after Shishir's yes:
 - Printed invoice = small 3-inch thermal receipt, printed by Busy Link on the shop PC.
 - First Busy to write into: Roopvarsha, MS Access.
 - Before code: reference vouchers typed by hand in Busy (sales cash, sales credit, purchase with tagged pieces) to copy field by field; learn how Busy numbers tagged pieces (barcodes).
+- Reference entries typed in Busy on JCM-Server with a copy of Roopvarsha's Access data.
+- Receipts tested on the A4 office printer for now (3-inch layout); real thermal printer later.
+- Tags printed on JCM's TVS LP 46 Neo (50 × 25 mm, one across) — same printer the Saarthi print agent uses on JCM-Server.
