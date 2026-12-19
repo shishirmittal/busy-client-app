@@ -33,6 +33,9 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
 24. Control panel log: staff added from the phone, owner sign-ins and "Busy company connected / first copy" are not in Recent activity — log them.
 25. Control panel People tile: shows only the owner; list staff too (name, mobile, packs, last seen) without opening Manage.
 26. Control panel Busy company line: show the company name (Roopvarsha Sarees 2026-27), not only "0001 · MS Access".
+27. App packs page: shows only packs in the plan; add the packs NOT in the plan with a Request button (today requests exist only in Busy Link). "renews —" tile shows a bare dash: show trial end date or "Not set".
+28. More page is almost empty (Team and packs, Lock app): becomes the slide-up card (#5) with profile, PIN, sign out, version, What's new.
+29. PACK NAMES AND DESCRIPTIONS: Shishir never approved the current wording. He will send his rough idea; Claude sculpts it; apply everywhere (app, Busy Link, control panel, database). Wait for his prompt.
 13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
