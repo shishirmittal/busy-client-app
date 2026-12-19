@@ -1,7 +1,7 @@
 // Quotations (Sales pack): list → S1 customer + date → S2–S5 one fixed entry box above the keyboard
 // stepping Item → Qty → Rate → Disc % (the keyboard never closes between steps) → saved quotation → share.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Keyboard, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Dimensions, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
 import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
 import { IconBack, IconChat, IconDoc, IconPlus, IconX } from "../icons";
@@ -200,7 +200,13 @@ function useKeyboardPad() {
   const [pad, setPad] = useState(0); const full = useRef(0); const now = useRef(0);
   useEffect(() => {
     const a = Keyboard.addListener("keyboardDidShow", (e) => {
-      setTimeout(() => { const shrank = full.current - now.current > 80; setPad(shrank ? 0 : e.endCoordinates.height); }, 30);
+      // The app draws to the very bottom of the screen (edge to edge), so measure from the keyboard's top edge
+      // to the bottom of the screen. Its reported height leaves out the phone's own button strip, which cut the box.
+      setTimeout(() => {
+        const shrank = full.current - now.current > 80;
+        const fromTop = Dimensions.get("screen").height - e.endCoordinates.screenY;
+        setPad(shrank ? 0 : Math.max(e.endCoordinates.height, fromTop));
+      }, 30);
     });
     const b = Keyboard.addListener("keyboardDidHide", () => setPad(0));
     return () => { a.remove(); b.remove(); };

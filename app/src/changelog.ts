@@ -3,8 +3,12 @@ export const VERSION = "0.2.1";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
   {
     v: "0.2.1", date: "2026-12-20",
-    en: ["Sign-in can no longer get stuck: every step has a time limit, and typing the PIN closes the fingerprint window."],
-    hi: ["साइन-इन अब अटकेगा नहीं: हर कदम की समय-सीमा है, और PIN टाइप करते ही फिंगरप्रिंट वाली खिड़की बंद हो जाती है।"],
+    en: ["Sign-in can no longer get stuck: every step has a time limit, and typing the PIN closes the fingerprint window.",
+         "Bottom bar: tab names sit clear of the light tile; pages end cleanly above the bar instead of showing through around it.",
+         "Quotation: the entry box sits fully above the keyboard."],
+    hi: ["साइन-इन अब अटकेगा नहीं: हर कदम की समय-सीमा है, और PIN टाइप करते ही फिंगरप्रिंट वाली खिड़की बंद हो जाती है।",
+         "नीचे की पट्टी: टैब के नाम हल्के बॉक्स से दूर; पेज पट्टी के ऊपर साफ़ ख़त्म होते हैं।",
+         "कोटेशन: एंट्री बॉक्स पूरा कीबोर्ड के ऊपर दिखता है।"],
   },
   {
     v: "0.2.0", date: "2026-12-20",

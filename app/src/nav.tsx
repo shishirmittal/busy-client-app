@@ -14,7 +14,7 @@ const LABELS: Record<Lang, Record<Tab, string>> = {
   hi: { home: "होम", customers: "ग्राहक", followups: "फॉलो-अप", orders: "कोटेशन", stock: "स्टॉक", scan: "स्कैन", more: "और" },
 };
 const ICON = { home: IconHome, customers: IconUser, followups: IconPhone, orders: IconDoc, stock: IconBox, scan: IconScan, more: IconMenu };
-const BAR_H = 66, GAP = 12, PAD = 5;
+const BAR_H = 64, GAP = 10, PAD = 4, SIDE = 10;
 
 // Which tabs this person gets: Home and Customers always, then what their packs allow, More last. Five at most.
 export function tabsFor(has: (p: string) => boolean): Tab[] {
@@ -29,7 +29,7 @@ export function tabsFor(has: (p: string) => boolean): Tab[] {
 // Space a scrolling page must leave at its end so nothing hides behind the bar.
 export function useBarSpace() {
   const { bottom } = useSafeAreaInsets();
-  return BAR_H + GAP + bottom + 20;
+  return BAR_H + GAP + bottom + 36;
 }
 export function useBarTop() {
   const { bottom } = useSafeAreaInsets();
@@ -47,12 +47,18 @@ export function BottomBar({ tabs, tab, onTab, lang }: { tabs: Tab[]; tab: Tab; o
   const cell = w > 0 ? (w - PAD * 2) / tabs.length : 0;
   return (
     <>
-      {bottom > 0 ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: bottom, backgroundColor: c.page, opacity: 0.96 }} /> : null}
-      <View pointerEvents="box-none" style={{ position: "absolute", left: 12, right: 12, bottom: GAP + bottom }}>
+      {/* A solid strip behind the bar down to the screen edge, with a soft fade above it,
+          so lists end cleanly above the bar instead of showing through around it. */}
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: BAR_H + GAP + bottom + 26 }}>
+        <View style={{ height: 8, backgroundColor: c.page, opacity: 0.35 }} />
+        <View style={{ height: 8, backgroundColor: c.page, opacity: 0.7 }} />
+        <View style={{ flex: 1, backgroundColor: c.page }} />
+      </View>
+      <View pointerEvents="box-none" style={{ position: "absolute", left: SIDE, right: SIDE, bottom: GAP + bottom }}>
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)}
           style={{ height: BAR_H, borderRadius: 22, backgroundColor: c.teal, flexDirection: "row", alignItems: "stretch", paddingHorizontal: PAD, elevation: 10, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
           {cell > 0 ? (
-            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: PAD + 3, width: cell - 6, borderRadius: 16, backgroundColor: c.page,
+            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 5, bottom: 5, left: PAD + 2, width: cell - 4, borderRadius: 16, backgroundColor: c.page,
               transform: [{ translateX: Animated.multiply(x, cell) }] }} />
           ) : null}
           {tabs.map((k) => {
@@ -61,9 +67,12 @@ export function BottomBar({ tabs, tab, onTab, lang }: { tabs: Tab[]; tab: Tab; o
               <Pressable key={k} accessibilityRole="tab" accessibilityLabel={LABELS[lang][k]} accessibilityState={{ selected: on }} onPress={() => onTab(k)}
                 android_ripple={{ color: "rgba(255,255,255,0.10)", borderless: true, radius: 34 }}
                 style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3 }}>
-                <Ic color={on ? c.teal : c.tealTint} size={21} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
-                  style={{ fontSize: lang === "hi" ? 11.5 : 11, lineHeight: 14, color: on ? c.teal : c.tealTint, fontFamily: font(lang, on ? 800 : 700), textAlign: "center", width: "100%", paddingHorizontal: 2 }}>{LABELS[lang][k]}</Text>
+                <Ic color={on ? c.teal : c.tealTint} size={20} />
+                {/* The name keeps clear of the tile's edges: fixed size (not the phone's large-text setting), shrinks only if it must. */}
+                <View style={{ width: Math.max(0, cell - 12), alignItems: "center" }}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} allowFontScaling={false}
+                    style={{ fontSize: lang === "hi" ? 10.5 : 10, lineHeight: 13, letterSpacing: -0.1, color: on ? c.teal : c.tealTint, fontFamily: font(lang, on ? 800 : 700), textAlign: "center" }}>{LABELS[lang][k]}</Text>
+                </View>
               </Pressable>
             );
           })}
@@ -134,7 +143,7 @@ export function BarSheet({ open, onClose, children, pointAt, count }: { open: bo
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
       </Animated.View>
       <Animated.View onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={{ position: "absolute", left: 12, right: 12, bottom: BAR_H + GAP + bottom + 10, borderRadius: 24, backgroundColor: c.white, paddingTop: 8, paddingBottom: 8, elevation: 14,
+        style={{ position: "absolute", left: SIDE, right: SIDE, bottom: BAR_H + GAP + bottom + 10, borderRadius: 24, backgroundColor: c.white, paddingTop: 8, paddingBottom: 8, elevation: 14,
           shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
           opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }}>
         <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.border, alignSelf: "center", marginBottom: 6 }} />
