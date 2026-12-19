@@ -20,6 +20,13 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
 10. Control panel: button to upload a new Busy Link installer (download link is stale).
 11. Phone back button: goes back one screen everywhere (sheet → screen → tab → home); only exits from Home (ask "Exit?" or double-back).
 12. Smooth on every screen refresh rate (60/90/120/144 Hz — ask Android for the highest mode, like HQ), and native sliding page animations between screens.
+14. Staff home: still SAMPLE figures (calls, tasks, Call next list, "Busy not linked yet") — wire to real data: their own follow-ups due, their tasks, call next from real dues.
+15. Staff must not see owner totals: Tagged stock home hides pieces count / value / sold totals for staff (keep search, scan, browse). Same rule anywhere a shop-wide total shows.
+16. Barcode / camera scan for everyone with the right pack, and on the normal Stock screen too (scan → item), not only Tagged stock.
+17. Later idea: with the barcode pack on, the shop's own customers can scan a tag to see that item's details (customer-facing — needs its own design and rules).
+18. BUG: staff with only Base + Garment still see Follow-ups and Quotes tabs — bottom bar must follow the person's packs.
+19. Item card: hide rows that are empty in Busy (Sale rate / MRP / GST showing "—"); top tile should show MRP or last sale rate when sale rate is blank.
+20. Bottom bar selected highlight is a sharp-cornered rectangle on inner screens but rounded on Home — same item as #4, make it one consistent animated style.
 13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
