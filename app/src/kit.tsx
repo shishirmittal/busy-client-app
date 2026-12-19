@@ -4,11 +4,11 @@ import { ActivityIndicator, Pressable, Text, TextInput, View, type ViewStyle } f
 import { IconSearch, IconX } from "./icons";
 import { c, font, type Lang } from "./theme";
 
-export function SearchBox({ value, onChange, placeholder, lang, autoFocus }: { value: string; onChange: (s: string) => void; placeholder: string; lang: Lang; autoFocus?: boolean }) {
+export function SearchBox({ value, onChange, placeholder, lang, autoFocus, onSubmit }: { value: string; onChange: (s: string) => void; placeholder: string; lang: Lang; autoFocus?: boolean; onSubmit?: () => void }) {
   return (
     <View style={{ marginTop: 14, height: 46, borderRadius: 12, backgroundColor: c.white, flexDirection: "row", alignItems: "center", paddingLeft: 12, gap: 8 }}>
       <IconSearch color={c.muted} size={18} />
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.muted} autoFocus={autoFocus} autoCorrect={false}
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.muted} autoFocus={autoFocus} autoCorrect={false} autoCapitalize="none" returnKeyType="search" onSubmitEditing={onSubmit}
         style={{ flex: 1, height: 46, fontSize: 15, color: c.ink, fontFamily: font(lang, 700), outlineWidth: 0 }} />
       {value ? <Pressable accessibilityLabel="Clear" onPress={() => onChange("")} style={{ width: 44, height: 46, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={18} /></Pressable> : null}
     </View>

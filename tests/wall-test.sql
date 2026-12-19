@@ -36,6 +36,7 @@ begin
   exception when insufficient_privilege then r := r || jsonb_build_object('Signed-in reads purchase rate directly','refused'); end;
   begin r := r || jsonb_build_object('A owner_home on B company', public.owner_home(cb)->>'owing_count'); exception when others then r := r || jsonb_build_object('A owner_home on B company','refused'); end;
   begin r := r || jsonb_build_object('A item_costs on B company', public.item_costs(cb, array[1,2,3])) || jsonb_build_object('A owner item_costs own (should be 40)', public.item_costs(ca, array[1])->>'1'); exception when others then r := r || jsonb_build_object('A item_costs on B company','refused'); end;
+  r := r || jsonb_build_object('A garment_home on B company', public.garment_home(cb)) || jsonb_build_object('A garment pieces of B', jsonb_array_length(public.garment_pieces(cb, null, null, null, 'S')));
   begin select count(*) into n from user_pins; r := r || jsonb_build_object('A reads PIN rows', n);
   exception when insufficient_privilege then r := r || jsonb_build_object('A reads PIN rows','refused'); end;
   begin select count(*) into n from client_payments; r := r || jsonb_build_object('A reads payments', n);

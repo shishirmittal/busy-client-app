@@ -109,4 +109,39 @@ async function readVouchers(r, heads, ctx) {
   });
 }
 
-module.exports = { readMasters, readHeads, readVouchers, hash };
+
+// Garment shops: every tagged piece (barcode) from ItemParamDet, rolled up to one row per barcode.
+// A row per movement: Value1 +in / -out, D1 the rate of that movement, D4 the tag (sales) price, CM1 the party,
+// MCCode the godown, C1..C3 the details (Brand, Style, D.no.). VchType 1 = opening, 2 purchase, 9 sale, 3 sales return.
+async function readPieces(r) {
+  let raw = [];
+  try { raw = await r.rows("ItemParamDet", ["Date", "VchType", "VchCode", "ItemCode", "MCCode", "CM1", "Value1", "D1", "D4", "C1", "C2", "C3", "BCN"]); } catch { raw = []; }
+  if (!raw || !raw.length) return { pieces: [], params: [] };
+  let params = [];
+  try {
+    const cfg = await r.rows("Config", ["RecType", "C1", "C2", "C3"], { RecType: [58] });
+    const c = (cfg || []).find((x) => str(x.C1) || str(x.C2) || str(x.C3));
+    if (c) params = [c.C1, c.C2, c.C3].map((n, i) => ({ kind: "param", code: i + 1, name: str(n), parent_code: null })).filter((x) => x.name);
+  } catch { params = []; }
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+  raw.sort((a, b) => String(day(a.Date)).localeCompare(String(day(b.Date))) || Number(b.Value1) - Number(a.Value1));
+  const by = new Map();
+  for (const x of raw) {
+    const bcn = str(x.BCN); if (!bcn) continue;
+    let p = by.get(bcn);
+    const q = Number(x.Value1 || 0), t = Number(x.VchType), d = day(x.Date);
+    if (!p) { p = { bcn, item_code: Number(x.ItemCode) || null, godown_code: Number(x.MCCode) || null, p1: str(x.C1), p2: str(x.C2), p3: str(x.C3),
+      tag_price: null, cost: null, qty: 0, in_date: null, in_type: null, in_party: null, sold_date: null, sold_rate: null, sold_party: null, sold_count: 0, last_date: null }; by.set(bcn, p); }
+    p.qty += q; p.last_date = d;
+    if (Number(x.D4) > 0) p.tag_price = num(x.D4);
+    if (x.MCCode) p.godown_code = Number(x.MCCode);
+    if (q > 0 && !p.in_date) { p.in_date = d; p.in_type = t; p.in_party = t === 2 ? Number(x.CM1) || null : null; }
+    if (q > 0 && t === 2) { p.cost = num(x.D1) || p.cost; p.in_party = Number(x.CM1) || p.in_party; if (p.in_type === 1) { p.in_type = 2; p.in_date = d; } }
+    if (q < 0 && t === 9) { p.sold_date = d; p.sold_rate = num(x.D1) || null; p.sold_party = Number(x.CM1) || null; p.sold_count += 1; }
+    if (q > 0 && t === 3 && p.sold_count > 0) p.sold_count -= 1;
+  }
+  const pieces = [...by.values()].map((p) => ({ ...p, qty: Math.round(p.qty * 1000) / 1000 }));
+  return { pieces, params };
+}
+
+module.exports = { readMasters, readHeads, readVouchers, readPieces, hash };

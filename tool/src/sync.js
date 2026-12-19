@@ -41,14 +41,16 @@ async function run(cfg, { full = false } = {}) {
     C.log(`reading ${co.name} (${co.fy}) from ${cfg.engine === "access" ? "MS Access" : "SQL Server"}`);
     C.setProgress({ stage: "reading", label: "Reading Busy" });
     const m = await busy.readMasters(db, co.fy);
+    const pc = await busy.readPieces(db);
+    m.groups.push(...pc.params); m.pieces = pc.pieces;
     // masters: send rows whose hash changed, and the keys that vanished
     for (const [table, rows, key] of [["groups", m.groups, (x) => `${x.kind}|${x.code}`], ["accounts", m.accounts, (x) => x.code], ["items", m.items, (x) => x.code],
-                                       ["stock", m.stock, (x) => `${x.item_code}|${x.godown_code}`], ["openings", m.openings, (x) => `${x.fy}|${x.account_code}`]]) {
+                                       ["stock", m.stock, (x) => `${x.item_code}|${x.godown_code}`], ["openings", m.openings, (x) => `${x.fy}|${x.account_code}`], ["pieces", m.pieces, (x) => x.bcn]]) {
       const before = st.masters[table] || {}; const now = {}; const changed = [];
       for (const r of rows) { const k = String(key(r)); const h = busy.hash(r); now[k] = h; if (before[k] !== h) changed.push(r); }
       const gone = Object.keys(before).filter((k) => !(k in now)).map((k) => {
         const p = k.split("|");
-        return table === "groups" ? { kind: p[0], code: Number(p[1]) } : table === "stock" ? { item_code: Number(p[0]), godown_code: Number(p[1]) } : table === "openings" ? { fy: p[0], account_code: Number(p[1]) } : { code: Number(p[0]) };
+        return table === "groups" ? { kind: p[0], code: Number(p[1]) } : table === "stock" ? { item_code: Number(p[0]), godown_code: Number(p[1]) } : table === "openings" ? { fy: p[0], account_code: Number(p[1]) } : table === "pieces" ? { bcn: k } : { code: Number(p[0]) };
       });
       for (let i = 0; i < changed.length; i += 1000) {
         C.setProgress({ stage: table, label: table[0].toUpperCase() + table.slice(1), done: i, total: changed.length, of: rows.length });

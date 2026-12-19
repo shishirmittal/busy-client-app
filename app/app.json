@@ -21,7 +21,14 @@
       "expo-secure-store",
       "expo-font",
       "expo-local-authentication",
-      "expo-updates"
+      "expo-updates",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera is used to scan barcodes on tags.",
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "extra": {
       "supabaseUrl": "https://tpqpjkmooffmtwktvopn.supabase.co",

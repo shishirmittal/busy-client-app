@@ -12,6 +12,7 @@ const MASTER: Record<string, { table: string; key: string[]; cols: string[] }> =
   items: { table: "busy_items", key: ["code"], cols: ["code", "name", "print_name", "alias", "unit", "group_code", "mrp", "sale_rate", "purchase_rate", "gst_rate", "hsn", "retired"] },
   stock: { table: "busy_stock", key: ["item_code", "godown_code"], cols: ["item_code", "godown_code", "qty"] },
   openings: { table: "busy_openings", key: ["fy", "account_code"], cols: ["fy", "account_code", "balance"] },
+  pieces: { table: "busy_pieces", key: ["bcn"], cols: ["bcn", "item_code", "godown_code", "p1", "p2", "p3", "tag_price", "cost", "qty", "in_date", "in_type", "in_party", "sold_date", "sold_rate", "sold_party", "sold_count", "last_date"] },
 };
 const VCH_COLS = ["vch_code", "vch_type", "series", "vch_no", "vch_date", "party_code", "amount", "made_by", "billing", "cancelled"];
 const LINE_COLS = ["line_no", "item_code", "qty", "unit", "rate", "discount_pct", "amount", "tax_amount"];
@@ -78,7 +79,7 @@ Deno.serve(async (req) => {
       case "masters": {
         const c = await company(b.company_id); const m = MASTER[b.table];
         if (!m) return json({ ok: false, why: "bad_table" }, 400);
-        const rows = (Array.isArray(b.rows) ? b.rows : []).map((r: any) => ({ ...pick(r, m.cols), client_id, company_id: c.id, ...(["busy_accounts", "busy_items", "busy_stock"].includes(m.table) ? { synced_at: new Date().toISOString() } : {}) }));
+        const rows = (Array.isArray(b.rows) ? b.rows : []).map((r: any) => ({ ...pick(r, m.cols), client_id, company_id: c.id, ...(["busy_accounts", "busy_items", "busy_stock", "busy_pieces"].includes(m.table) ? { synced_at: new Date().toISOString() } : {}) }));
         for (const part of chunks(rows, 500)) await must(admin.from(m.table).upsert(part, { onConflict: ["client_id", "company_id", ...m.key].join(",") }));
         // rows gone from Busy: each entry is an object with the key columns
         for (const g of (Array.isArray(b.gone) ? b.gone : [])) {
