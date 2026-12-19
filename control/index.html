@@ -260,6 +260,7 @@ const VERSION = "1.7";
 const NOTES = [
   { v: "1.7", d: "19 Dec 2026", t: ["Pack requests: when a shop presses \"Request this pack\" in Busy Link, it shows in the Today strip. Open it to see who asked, then mark it Done or Decline."] },
   { v: "1.6", d: "18 Dec 2026", t: ["A shop whose last Busy sync failed now shows a red \"Sync failed\" tag in the client list and in the Today strip, like shops that are offline for 3 hours."] },
+  { v: "1.6", d: "20 Dec 2026", t: ["Packs are Essentials, Garment, Barcode and Billing, with yearly prices.", "People tile lists the staff with their packs and last seen.", "Busy link tile shows the company name and the computer that sent the last copy.", "Recent activity shows staff added, owner sign-ins, Busy connected and the first copy.", "Busy link: Upload new installer replaces the download file for every shop."] },
   { v: "1.5", d: "18 Dec 2026", t: ["Busy link: make or cancel a connection key per office computer, download link for the Windows tool, the shop's Busy companies with counts, and the last syncs."] },
   { v: "1.4", d: "18 Dec 2026", t: ["Works on a phone browser: tabs at the bottom, client list first and the client opens full screen with a back button, pop-ups slide up from the bottom, tables become simple lists."] },
   { v: "1.3", d: "18 Dec 2026", t: ["New look: client list on the left, one client as six tiles on the right, nothing on the page scrolls.", "Today strip: trials ending, owner PIN requests, shops offline, renewals due, money this month.", "Edit client and owner details. Changing the owner's mobile makes a new starting PIN.", "Record payments: the trial ends, the plan starts, and the renewal date moves on by itself.", "People and phones for each client: new starting PIN, sign out a phone, turn a person off.", "Busy link and Writing into Busy tiles, Money and Log pages, version number, What's new and Refresh.", "A trial now ends by itself on its end date: the shop's phones stop showing data."] },
@@ -563,7 +564,8 @@ function drawList() {
 }
 const ACT = { client_added: "Client added", client_saved: "Details saved", client_updated: "Details saved", packs_set: "Packs changed", owner_starting_pin: "Starting PIN made", starting_pin: "Starting PIN made",
   writing_on: "Writing into Busy on", writing_off: "Writing into Busy off", payment: "Payment recorded", payment_cancelled: "Payment struck out", plan_saved: "Plan saved", plan_retired: "Plan retired",
-  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out", tool_key_made: "Connection key made", tool_key_cancelled: "Connection key cancelled", pack_requested: "Pack requested", pack_request_done: "Pack request done", pack_request_declined: "Pack request declined" };
+  user_on: "Person turned on", user_off: "Person turned off", phone_signed_out: "Phone signed out", tool_key_made: "Connection key made", tool_key_cancelled: "Connection key cancelled", pack_requested: "Pack requested", pack_request_done: "Pack request done", pack_request_declined: "Pack request declined",
+  user_added: "Staff added", signed_in: "Owner signed in", busy_connected: "Busy company connected", first_copy: "First copy of Busy done", pin_changed: "PIN changed by them", installer_uploaded: "New Busy Link installer uploaded" };
 function actDetail(a) { const x = a.details || {};
   if (a.action === "payment") return `${rs(x.amount)} · ${x.months} month${x.months > 1 ? "s" : ""}`;
   if (a.action === "payment_cancelled") return rs(x.amount);
@@ -574,6 +576,10 @@ function actDetail(a) { const x = a.details || {};
   if (a.action === "client_saved") return x.mobile_changed ? "owner mobile changed" : (x.status || "");
   if (a.action === "phone_signed_out" || a.action === "user_on" || a.action === "user_off") return x.user || "";
   if (a.action === "plan_saved") return x.name || "";
+  if (a.action === "user_added") return [x.name, x.mobile].filter(Boolean).join(" · ");
+  if (a.action === "busy_connected") return [x.company, x.engine === "access" ? "MS Access" : x.engine === "sqlserver" ? "SQL Server" : ""].filter(Boolean).join(" · ");
+  if (a.action === "first_copy") return [x.company, x.pc, x.rows != null ? `${Number(x.rows).toLocaleString("en-IN")} records` : ""].filter(Boolean).join(" · ");
+  if (a.action === "pack_requested") return [x.pack, x.by, x.via === "app" ? "from the app" : ""].filter(Boolean).join(" · ");
   return ""; }
 function drawCock() {
   const c = cur(); const d = S.data;
@@ -603,11 +609,13 @@ function drawCock() {
     ${o ? `<div class="prow"><span class="av" style="width:44px;height:44px">${esc(initials(o.name))}</span><span class="grow" style="min-width:0"><b style="display:block;font-size:16px">${esc(o.name)} <span style="font-size:12px;color:var(--muted);font-weight:600">· owner</span></b>
       <span style="display:block;font-size:14px;color:var(--muted)">${mob(o.mobile)} · ${o.has_own_pin ? (o.last_active ? "active " + ago(o.last_active) : "PIN set") : "not signed in yet"}</span></span></div>
       ${o.pin_asked ? `<div class="chip k-org" style="align-self:flex-start">Asked for a new PIN ${ago(o.pin_asked)}</div>` : ""}` : `<div class="note">No owner on this client.</div>`}
+    ${(c.staff_list || []).length ? `<div>${c.staff_list.map((u) => `<div class="prow" style="padding:6px 0"><span class="av" style="width:34px;height:34px;font-size:12px;background:var(--orange-deep,#B85A0C)">${esc(initials(u.name))}</span><span class="grow" style="min-width:0"><b style="display:block;font-size:14px">${esc(u.name)}</b>
+      <span style="display:block;font-size:13px;color:var(--muted)">${mob(u.mobile)} · ${u.last_active ? "active " + ago(u.last_active) : u.has_own_pin ? "PIN set" : "not signed in yet"}${(u.packs || []).length ? " · " + u.packs.map((k) => PART[k] || k).join(", ") : ""}</span></span></div>`).join("")}</div>` : ""}
     <div>${kv("Staff", c.staff ? `${c.staff} active` : "None added")}${kv("Phones signed in", c.phones)}</div><div class="grow"></div>
     ${o ? `<button class="btn ${o.pin_asked ? "bp" : "bo"} self" id="tPin">${o.pin_asked ? "Give owner a new PIN" : "New starting PIN for owner"}</button>` : ""}</section>
   <section class="tile panel"><div class="th"><span class="tt">Busy link</span><button class="tl" id="tLink">${c.tools.length ? "Manage" : "Set up"}</button></div>
     <div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${link.dot}"></span><span style="font-size:18px;font-weight:700">${link.t}</span></div>
-    <div>${kv("Busy company", comp ? `${esc(comp.code)} · ${comp.engine === "access" ? "MS Access" : "SQL Server"}` : "—")}${kv("Windows tool", tool ? `${esc(tool.pc || "PC")} · ${ago(tool.last_seen)}` : "Not installed")}
+    <div>${kv("Busy company", comp ? `${comp.name ? esc(comp.name) + " · " : ""}${esc(comp.code)} · ${comp.engine === "access" ? "MS Access" : "SQL Server"}` : "—")}${kv("Windows tool", tool ? `${esc(c.last_pc || tool.pc || "PC")} · ${ago(tool.last_seen)}${c.tools.length > 1 ? ` · ${c.tools.length} computers` : ""}` : "Not installed")}
     ${kv("Last sync", c.last_sync ? when(c.last_sync) : "—")}${kv("Busy version", comp?.version ? esc(comp.version) : "—")}</div>
     <div class="grow"></div>${c.tools.length ? `<div class="note">Busy Link on their Busy computer sends changes every 15 minutes.</div>` : `<button class="btn bp self" id="tKey">Make connection key</button>`}</section>
   <section class="tile panel"><div class="th"><span class="tt">Writing into Busy</span><button class="tl" id="tWrite">${w.on ? "Change" : "Set up"}</button></div>
@@ -628,6 +636,7 @@ function drawCock() {
       try { await navigator.clipboard.writeText(t); toast("Client details copied"); } catch { toast("Copy didn't work on this browser"); } } })[b.dataset.m](); });
 }
 const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+const PART = { collections: "Follow-ups", sales: "Quotations", garment: "Garment", barcode: "Barcode", billing: "Billing" };
 
 // ---------- add / edit client ----------
 function planOpts() { return S.data.plans.map((p) => ({ v: p.id, l: p.name, s: `${p.user_limit} users · ${p.packs.length} packs · ${p.price_month ? rs(p.price_month) + " a month" : "price not set"}` })); }
@@ -728,7 +737,7 @@ async function paymentsModal(c) {
 function packsModal(c) {
   const d = S.data;
   const m = modal({ title: "Change packs", sub: `${c.name} · only you switch these. Turning one off also takes it from the staff who had it.`, w: 720,
-    body: `<div class="g2" style="gap:0 24px">${d.packs.map((p) => `<div class="sw"><span class="t"><b>${esc(p.name)}${p.writes_busy ? `<span class="busy-tag">writes into Busy</span>` : ""}</b>${p.code === "base" ? `<small>Always on: every shop needs it</small>` : ""}</span>
+    body: `<div class="g2" style="gap:0 24px">${d.packs.map((p) => `<div class="sw"><span class="t"><b>${esc(p.name)}${p.writes_busy ? `<span class="busy-tag">writes into Busy</span>` : ""}</b><small>${esc(p.tagline || "")}${p.price_year ? ` · ${p.code === "base" ? "" : "+ "}${rs(p.price_year)} a year + GST` : ""}${p.code === "base" ? " · always on" : ""}</small></span>
       <button type="button" class="tog ${c.packs.includes(p.code) ? "on" : ""} ${p.code === "base" ? "lock" : ""}" data-pk="${p.code}" aria-label="${esc(p.name)}" aria-pressed="${c.packs.includes(p.code)}"></button></div>`).join("")}</div>`,
     foot: `<span class="note grow" id="pkN"></span><button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Save packs</button>` });
   const count = () => m.q("#pkN").textContent = `${$$(".tog.on[data-pk]", m.ov).length} of ${d.packs.length} on`; count();
@@ -789,8 +798,9 @@ function makeKey(c, after) {
 }
 async function linkModal(c) {
   const m = modal({ title: "Busy link", sub: c.name, w: 820, body: `<div class="note">Loading…</div>`,
-    foot: `<a class="btn bo" href="${DOWNLOAD}">Download Busy Link</a><button class="btn bp" id="nk">Make connection key</button><button class="btn bo" data-cancel>Close</button>` });
+    foot: `<a class="btn bo" href="${DOWNLOAD}">Download Busy Link</a><button class="btn bo" id="up">Upload new installer</button><button class="btn bp" id="nk">Make connection key</button><button class="btn bo" data-cancel>Close</button>` });
   m.q("#nk").onclick = () => makeKey(c, draw);
+  m.q("#up").onclick = () => uploadInstaller();
   async function draw() {
     const r = await rpc("ctl_busy_link", { p_client: c.id }); if (r.err) return m.msg(r.err);
     const d = r.data; const b = $(".dlg-b", m.ov);
@@ -811,6 +821,22 @@ async function linkModal(c) {
     });
   }
   draw();
+}
+
+// ---------- new Busy Link installer: replaces the file behind the download link for every shop ----------
+function uploadInstaller() {
+  const m = modal({ title: "Upload a new Busy Link installer", sub: "Every shop's download link gets this file. Pick BusyLinkSetup.exe from your computer.", w: 560,
+    body: `<label class="fld">Installer (.exe)<input class="inp" type="file" id="uf" accept=".exe"></label><div class="note" id="uinfo"></div>`,
+    foot: `<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Upload</button>` });
+  const f = () => m.q("#uf").files[0];
+  m.q("#uf").onchange = () => { const x = f(); m.q("#uinfo").textContent = x ? `${x.name} · ${(x.size / 1048576).toFixed(1)} MB` : ""; };
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const x = f(); if (!x) return m.msg("Pick the installer file first.");
+    if (!/\.exe$/i.test(x.name)) return m.msg("That isn't an .exe file.");
+    const { error } = await sb.storage.from("downloads").upload("BusyLinkSetup.exe", x, { upsert: true, contentType: "application/vnd.microsoft.portable-executable", cacheControl: "60" });
+    if (error) return m.msg("Upload didn't work: " + error.message);
+    m.close(); toast("New installer is live on the download link");
+  });
 }
 
 // ---------- writing into Busy ----------

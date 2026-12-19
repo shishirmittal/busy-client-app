@@ -287,7 +287,7 @@ $("#fsign").addEventListener("submit", async (e) => {
 
 // ---------- 3. plan ----------
 let PLAN = null;
-const PACK_IC = { base: "B", collections: "₹", sales: "Q", owner_control: "!", whatsapp: "W", portal: "P", warehouse: "D", accounts_gst: "G", leads: "L", stock_tools: "S", nexus: "A", dms: "M" };
+const PACK_IC = { garment: "G", barcode: "|||", billing: "₹", base: "E", collections: "₹", sales: "Q", owner_control: "!", whatsapp: "W", portal: "P", warehouse: "D", accounts_gst: "G", leads: "L", stock_tools: "S", nexus: "A", dms: "M" };
 async function loadPlan(force) { if (PLAN && !force) return PLAN; const r = await api("/api/plan"); if (r.ok) PLAN = r; return r; }
 function planLine(p) {
   const st = { trial: p.trial_ends ? `Free trial till ${new Date(p.trial_ends).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : "Free trial",
@@ -296,10 +296,11 @@ function planLine(p) {
 }
 function packCard(p) {
   return `<div class="pk ${p.on ? "on" : ""}"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="ic" style="background:${p.on ? "var(--soft)" : "#FBE9D6"};color:${p.on ? "var(--teal)" : "var(--dor)"}">${PACK_IC[p.code] || "•"}</div>
-    ${p.on ? `<span class="chip" style="background:#E1F5EE;color:#0F6E56">✓ ON</span>` : ""}</div><b>${esc(p.name)}</b><span>${esc(p.blurb || "")}</span>
+    ${p.on ? `<span class="chip" style="background:#E1F5EE;color:#0F6E56">✓ ON</span>` : ""}</div><b>${esc(p.name)}</b>${p.tagline ? `<span style="color:var(--teal);font-weight:700">${esc(p.tagline)}</span>` : ""}<span>${esc(p.blurb || "")}</span>
+    ${p.price ? `<span style="font-weight:800;color:var(--ink,#16211F)">${p.code === "base" ? "" : "+ "}₹${Number(p.price).toLocaleString("en-IN")} a year + GST</span>` : ""}
     ${p.on ? "" : `<button class="btn ${p.requested ? "bt" : "bo"} sm" data-req="${p.code}" ${p.requested ? "disabled" : ""}>${p.requested ? "✓ Requested" : "Request this pack"}</button>`}</div>`;
 }
-function packsHtml(p, cols = 4) {
+function packsHtml(p, cols = 2) {
   const on = p.packs.filter((x) => x.on), off = p.packs.filter((x) => !x.on);
   return `<div class="lbl">IN YOUR PLAN · ${on.length}</div><div class="grid" style="grid-template-columns:repeat(${cols},1fr)">${on.map(packCard).join("")}</div>
     ${off.length ? `<div class="lbl" style="margin-top:4px">ADD MORE</div><div class="grid" style="grid-template-columns:repeat(${cols},1fr)">${off.map(packCard).join("")}</div>` : ""}`;
@@ -308,7 +309,7 @@ function wireReq(root, after) {
   $$("[data-req]", root).forEach((b) => b.onclick = async () => {
     b.disabled = true; b.innerHTML = `<span class="spin s"></span>`;
     const r = await api("/api/request-pack", { pack: b.dataset.req });
-    if (r.ok) { PLAN.packs.find((x) => x.code === b.dataset.req).requested = true; toast("Request sent. You'll get a call about the price."); }
+    if (r.ok) { PLAN.packs.find((x) => x.code === b.dataset.req).requested = true; toast("Request sent. We'll call you to switch it on."); }
     else toast(r.error || "Couldn't send. Try again.");
     after();
   });
@@ -472,7 +473,7 @@ async function drawPage(first) {
     if (!PLAN || !PLAN.ok) { el.innerHTML = `<div class="center"><div class="note">Couldn't load your plan. Check the internet.</div></div>`; return; }
     const paint = () => { el.innerHTML = `<div style="display:flex;align-items:flex-end;gap:16px"><div style="flex:1;min-width:0"><div class="k d">Your plan</div><h2 style="margin-top:6px">${esc(PLAN.plan || "Plan")} plan</h2><div class="mut" style="margin-top:4px">${esc(planLine(PLAN))}</div></div>
         <span class="chip" style="background:${PLAN.status === "trial" ? "#FBE9D6;color:var(--warn)" : "#E1F5EE;color:#0F6E56"}">${PLAN.status === "trial" ? "TRIAL" : "ACTIVE"}</span></div>
-      <div class="scroll" style="flex:1;display:flex;flex-direction:column;gap:12px;padding-right:4px">${packsHtml(PLAN, 3)}</div>
+      <div class="scroll" style="flex:1;display:flex;flex-direction:column;gap:12px;padding-right:4px">${packsHtml(PLAN, 2)}</div>
       <div class="note">Requests go to your Busy client app contact, who will call you with the price.</div>`; wireReq(el, paint); };
     paint();
   } else if (curPage === "activity") {
