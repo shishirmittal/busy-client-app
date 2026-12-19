@@ -1,0 +1,36 @@
+# Test round 1 — 20 Dec 2026 (Roopvarsha sample, gaming PC + Shishir's phone)
+
+Rule for this round (Shishir): note everything, build nothing until the whole test is finished, then build in one go.
+
+## Fixed during the test (already live)
+- Screens showed zero: wall checks ran once per row → 8 s timeout. Now once per request (migration rls_speed).
+- Phone and Busy Link signed each other out (PIN sign-in changed the hidden password) → fingerprint failed, slow PIN. pin-auth now uses a one-time link; app sign-out is this phone only.
+- Busy Link: a copied company folder (db.bds + db12026.bds, no COMP folder) is now found.
+
+## To build after the test
+1. Ledger: Download PDF button next to Send on WhatsApp.
+2. "New version ready — Refresh" bar when a new build arrives (like HQ / Saarthi).
+3. App version number + What's new page (visible to all for now; hide from customers later).
+4. Bottom bar: no rectangle highlight — proper animated selected state, native Android feel.
+5. More: card slides up from inside the bottom bar instead of opening a page.
+6. Whole app must look and behave like a native Android app, not a web page.
+7. Follow-ups to HQ level: staff assigned by account group and by customer; Today's follow-ups (7/14-day rhythm, promises due, missed); Follow-up remarks (to act on, handled); filters (group, 20/40/60 days, person); clear search; Not picked up quick button; rest rules; history.
+8. Follow-ups button opens a slide-up card: Payment follow-ups · Today's follow-ups · Follow-up remarks.
+9. A promise shows under Promised straight away (today it only went to Done today).
+10. Control panel: button to upload a new Busy Link installer (download link is stale).
+
+## UI defects Claude found in the screenshots (fix with the build)
+Quotation entry (empty):
+- Step boxes show "—" when empty: looks unfinished. Show the hint inside (e.g. "Pick item", "0", "₹", "0%").
+- Item box placeholder is huge and bold; the typed-text box is too tall and its bottom border is cut by the keyboard edge.
+- Large empty grey area between header and entry box: show recent items / last quotation for this customer, or the item list while typing.
+Quotation with items:
+- Totals don't agree: lines ₹23,855 + ₹13,666 = ₹37,521, header says ₹37,520. Round each line and add the rounded lines (or show paise) so they always match.
+- "Save quotation" floats in the middle with empty space below; it should sit fixed above the entry bar / keyboard.
+- With the keyboard closed, the entry box sits on the gesture bar (no bottom safe-area padding).
+- Hint "Rates as typed (Busy list rates)" contradicts itself; say what the rate is (typed / Busy sale rate / last rate for this customer).
+- No GST line, no date, no way to change the customer or add a note before saving.
+- Header: customer name and total crowd each other on long names; stack total under item count with a fixed width.
+WhatsApp text:
+- First item line indented differently from the second (stray spaces); lines not aligned.
+- No shop phone / GST note / validity; plain "Thank you."; offer a PDF copy like HQ.
