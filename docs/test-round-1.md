@@ -18,6 +18,9 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
 8. Follow-ups button opens a slide-up card: Payment follow-ups · Today's follow-ups · Follow-up remarks.
 9. A promise shows under Promised straight away (today it only went to Done today).
 10. Control panel: button to upload a new Busy Link installer (download link is stale).
+11. Phone back button: goes back one screen everywhere (sheet → screen → tab → home); only exits from Home (ask "Exit?" or double-back).
+12. Smooth on every screen refresh rate (60/90/120/144 Hz — ask Android for the highest mode, like HQ), and native sliding page animations between screens.
+13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
 Quotation entry (empty):
