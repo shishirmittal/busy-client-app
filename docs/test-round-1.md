@@ -71,3 +71,10 @@ Applied to the database: 0012 round1 (packs + prices, follow-ups lists/owners/re
 Applied 20 Dec 02:58 after Shishir's yes:
 - 0013 quotation lines rounded to whole rupees + validity days
 - 0014 control panel (staff list, last PC, company name, shop activity, owner sign-ins logged, Change packs keeps follow-ups/quotations)
+
+## Next build — decided 20 Dec 2026, 3 am
+- Build sales invoice (Billing pack) AND purchase entry + barcode labels (Garment + Barcode) together.
+- Invoice prints at once with the app's own series number; Busy Link writes it into Busy within a minute; failures alert and stay queued.
+- Printed invoice = small 3-inch thermal receipt, printed by Busy Link on the shop PC.
+- First Busy to write into: Roopvarsha, MS Access.
+- Before code: reference vouchers typed by hand in Busy (sales cash, sales credit, purchase with tagged pieces) to copy field by field; learn how Busy numbers tagged pieces (barcodes).
