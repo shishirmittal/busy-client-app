@@ -68,6 +68,6 @@ WhatsApp text:
 
 ## Built 20 Dec 2026 (night) — app 0.2.0, Busy Link 0.4.0, control panel 1.6
 Applied to the database: 0012 round1 (packs + prices, follow-ups lists/owners/remarks, profile, PIN change, auto-lock), profile id.
-WAITING to apply (the database tool asked for a yes that nobody answered at 2:40 am):
+Applied 20 Dec 02:58 after Shishir's yes:
 - 0013 quotation lines rounded to whole rupees + validity days
 - 0014 control panel (staff list, last PC, company name, shop activity, owner sign-ins logged, Change packs keeps follow-ups/quotations)
