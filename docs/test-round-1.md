@@ -29,6 +29,10 @@ Rule for this round (Shishir): note everything, build nothing until the whole te
 20. Bottom bar selected highlight is a sharp-cornered rectangle on inner screens but rounded on Home — same item as #4, make it one consistent animated style.
 21. Account: More has only "Lock app". Add a profile page (name, mobile, role, shop, this phone), Change my PIN (old → new), Sign out of this phone. (PIN reset for others stays with owner / control panel.)
 22. Auto-lock: owner and staff apps lock as soon as the app leaves the screen (short grace ~15 s like HQ for calls / camera / share sheet); open with fingerprint or PIN. Needed because invoicing will come to the app.
+23. Control panel Busy link tile: "Windows tool: vm · 24 h ago" — shows an old test PC; must show the PC that sent the last copy (JCM-GAMING) and list every PC with its own last-seen.
+24. Control panel log: staff added from the phone, owner sign-ins and "Busy company connected / first copy" are not in Recent activity — log them.
+25. Control panel People tile: shows only the owner; list staff too (name, mobile, packs, last seen) without opening Manage.
+26. Control panel Busy company line: show the company name (Roopvarsha Sarees 2026-27), not only "0001 · MS Access".
 13. Stock screen: passed (owner sees purchase rate + margin; word order search works).
 
 ## UI defects Claude found in the screenshots (fix with the build)
