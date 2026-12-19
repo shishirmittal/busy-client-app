@@ -122,6 +122,43 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
 
+      // Print queue: the oldest waiting job of this shop (receipt or labels). Marked "printing" so only one PC takes it.
+      case "print_next": {
+        const kinds = Array.isArray(b.kinds) && b.kinds.length ? b.kinds.map(String) : ["receipt", "labels"];
+        // a job stuck in "printing" for 5 minutes (PC closed mid-print) is offered again
+        await must(admin.from("print_jobs").update({ status: "queued" }).eq("client_id", client_id).eq("status", "printing")
+          .lt("picked_at", new Date(Date.now() - 5 * 60000).toISOString()));
+        const { data: jobs, error } = await admin.from("print_jobs").select("id, kind, payload, document_id, created_at")
+          .eq("client_id", client_id).eq("status", "queued").in("kind", kinds)
+          .gt("created_at", new Date(Date.now() - 24 * 3600000).toISOString()).order("id").limit(1);
+        if (error) throw new Error(error.message);
+        const job = jobs?.[0];
+        if (!job) return json({ ok: true, job: null });
+        const { data: got } = await admin.from("print_jobs").update({ status: "printing", picked_at: new Date().toISOString() })
+          .eq("id", job.id).eq("status", "queued").select("id");
+        if (!got?.length) return json({ ok: true, job: null });
+        return json({ ok: true, job });
+      }
+
+      case "print_done": {
+        const ok = !!b.ok;
+        await must(admin.from("print_jobs").update({ status: ok ? "done" : "failed", error: ok ? null : String(b.error || "failed").slice(0, 300),
+          done_at: new Date().toISOString() }).eq("id", Number(b.job_id)).eq("client_id", client_id));
+        return json({ ok: true });
+      }
+
+      // Busy Link recorder: what Busy changed in its tables while one voucher was saved.
+      case "recording": {
+        const c = b.company_id ? await company(b.company_id) : null;
+        const tables = b.tables ?? [];
+        if (JSON.stringify(tables).length > 8_000_000) return json({ ok: false, why: "too_big" }, 413);
+        const { data, error } = await admin.from("voucher_recordings").insert({ client_id, company_id: c?.id ?? null,
+          label: String(b.label || "recording").slice(0, 80), pc: b.pc ? String(b.pc).slice(0, 80) : null,
+          started_at: b.started_at ?? null, stopped_at: b.stopped_at ?? null, summary: b.summary ?? null, tables }).select("id").single();
+        if (error) throw new Error(error.message);
+        return json({ ok: true, id: data.id });
+      }
+
       case "error": {
         await must(admin.from("tool_installs").update({ last_error: String(b.error || "").slice(0, 500) }).eq("id", install_id));
         return json({ ok: true });

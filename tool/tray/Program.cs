@@ -89,6 +89,8 @@ namespace BusyLink
         Status last = new Status();
         bool wasRed;
         MainWindow window;
+        PrintAgent printer;
+        System.Windows.Forms.Timer printTimer;
 
         public Tray(bool openNow, EventWaitHandle openSignal)
         {
@@ -107,6 +109,10 @@ namespace BusyLink
             timer.Tick += async (s, e) => await Poll();
             timer.Start();
             var _ = Poll();
+            printer = new PrintAgent(api);
+            printTimer = new System.Windows.Forms.Timer { Interval = 4000 };
+            printTimer.Tick += async (s, e) => await printer.Tick();
+            printTimer.Start();
 
             // a second start of BusyLink.exe (shortcut, Start menu) asks this one to open the window
             var t = new Thread(() => { while (true) { openSignal.WaitOne(); ui.Post(_ => OpenWindow(), null); } }) { IsBackground = true };
@@ -357,6 +363,11 @@ namespace BusyLink
                 case "min": WindowState = FormWindowState.Minimized; break;
                 case "close": Hide(); break;
                 case "drag": ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); break;   // WM_NCLBUTTONDOWN, HTCAPTION
+                case "printers":
+                    var names = new List<string>();
+                    foreach (string n in System.Drawing.Printing.PrinterSettings.InstalledPrinters) names.Add(n);
+                    web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "type", "printers" }, { "names", names } }));
+                    break;
                 case "browse":
                     using (var d = new FolderBrowserDialog { Description = "Pick Busy's data folder (it has folders like COMP0001 inside)", ShowNewFolderButton = false })
                     {
@@ -391,6 +402,105 @@ namespace BusyLink
             // closing the window only hides it; the dot by the clock stays
             if (!Quitting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
             base.OnFormClosing(e);
+        }
+    }
+
+    // Prints what phones send: the invoice page (silently, on the chosen Windows printer) and raw tag commands.
+    // Busy Link (busy-link.exe) fetches the job from the server; this program only does the Windows printing.
+    sealed class PrintAgent
+    {
+        readonly Api api;
+        readonly JavaScriptSerializer json = new JavaScriptSerializer();
+        bool busy;
+        Form host; WebView2 view; CoreWebView2Environment env;
+
+        public PrintAgent(Api api) { this.api = api; }
+
+        public async Task Tick()
+        {
+            if (busy) return; busy = true;
+            try
+            {
+                Dictionary<string, object> r;
+                try { r = await api.Get("/api/print/next"); } catch { return; }
+                object jv; if (!r.TryGetValue("job", out jv) || !(jv is Dictionary<string, object>)) return;
+                var job = (Dictionary<string, object>)jv;
+                string type = Str(job, "type"), name = Str(job, "printer"); long id = Convert.ToInt64(job.ContainsKey("id") ? job["id"] : 0);
+                string error = null;
+                try
+                {
+                    if (type == "html") error = await PrintHtml(Str(job, "html"), name);
+                    else if (type == "raw") RawPrinter.Send(name, Convert.FromBase64String(Str(job, "raw")));
+                    else error = "Unknown job";
+                }
+                catch (Exception e) { error = e.Message; }
+                await Safe(() => api.Post("/api/print/done", json.Serialize(new Dictionary<string, object> { { "id", id }, { "ok", error == null }, { "error", error } })));
+            }
+            finally { busy = false; }
+        }
+
+        static string Str(Dictionary<string, object> d, string k) { object v; return d.TryGetValue(k, out v) && v != null ? Convert.ToString(v) : ""; }
+        static async Task Safe(Func<Task> f) { try { await f(); } catch { } }
+
+        async Task<string> PrintHtml(string html, string printerName)
+        {
+            if (host == null)
+            {
+                // an invisible window off screen holds the page while it prints
+                host = new Form { ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual,
+                    Location = new Point(-32000, -32000), Size = new Size(420, 900), Opacity = 0 };
+                view = new WebView2 { Dock = DockStyle.Fill };
+                host.Controls.Add(view);
+                host.Show(); host.Hide();
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BusyLink", "WebView2Print");
+                env = await CoreWebView2Environment.CreateAsync(null, folder);
+                await view.EnsureCoreWebView2Async(env);
+            }
+            var done = new TaskCompletionSource<bool>();
+            EventHandler<CoreWebView2NavigationCompletedEventArgs> h = null;
+            h = (s, e) => { view.CoreWebView2.NavigationCompleted -= h; done.TrySetResult(e.IsSuccess); };
+            view.CoreWebView2.NavigationCompleted += h;
+            view.CoreWebView2.NavigateToString(html);
+            if (await Task.WhenAny(done.Task, Task.Delay(15000)) != done.Task || !done.Task.Result) return "The invoice page did not load";
+            await Task.Delay(300);   // fonts settle
+            var ps = env.CreatePrintSettings();
+            ps.PrinterName = printerName;
+            ps.ShouldPrintBackgrounds = true;
+            ps.ShouldPrintHeaderAndFooter = false;
+            ps.MarginTop = ps.MarginBottom = ps.MarginLeft = ps.MarginRight = 0.15;
+            var status = await view.CoreWebView2.PrintAsync(ps);
+            if (status == CoreWebView2PrintStatus.Succeeded) return null;
+            return status == CoreWebView2PrintStatus.PrinterUnavailable ? "Printer \"" + printerName + "\" is not available" : "Windows could not print";
+        }
+    }
+
+    // Sends bytes straight to a Windows printer (no driver formatting): used for TSPL tag commands.
+    static class RawPrinter
+    {
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        class DOCINFO { public string pDocName; public string pOutputFile; public string pDataType; }
+        [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool OpenPrinter(string name, out IntPtr h, IntPtr d);
+        [DllImport("winspool.drv", SetLastError = true)] static extern bool ClosePrinter(IntPtr h);
+        [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)] static extern int StartDocPrinter(IntPtr h, int level, [In] DOCINFO di);
+        [DllImport("winspool.drv", SetLastError = true)] static extern bool EndDocPrinter(IntPtr h);
+        [DllImport("winspool.drv", SetLastError = true)] static extern bool StartPagePrinter(IntPtr h);
+        [DllImport("winspool.drv", SetLastError = true)] static extern bool EndPagePrinter(IntPtr h);
+        [DllImport("winspool.drv", SetLastError = true)] static extern bool WritePrinter(IntPtr h, IntPtr buf, int count, out int written);
+
+        public static void Send(string printer, byte[] data)
+        {
+            IntPtr h;
+            if (!OpenPrinter(printer, out h, IntPtr.Zero)) throw new Exception("Tag printer \"" + printer + "\" not found");
+            try
+            {
+                if (StartDocPrinter(h, 1, new DOCINFO { pDocName = "Busy Link tags", pDataType = "RAW" }) == 0) throw new Exception("Tag printer refused the job");
+                StartPagePrinter(h);
+                var p = Marshal.AllocHGlobal(data.Length);
+                try { Marshal.Copy(data, 0, p, data.Length); int w; if (!WritePrinter(h, p, data.Length, out w)) throw new Exception("Could not send to the tag printer"); }
+                finally { Marshal.FreeHGlobal(p); }
+                EndPagePrinter(h); EndDocPrinter(h);
+            }
+            finally { ClosePrinter(h); }
         }
     }
 }

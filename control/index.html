@@ -256,8 +256,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient("https://tpqpjkmooffmtwktvopn.supabase.co", "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx");
 
 // ---------- version + what's new (add a line here with every change) ----------
-const VERSION = "1.7";
+const VERSION = "1.8";
 const NOTES = [
+  { v: "1.8", d: "20 Dec 2026", t: ["Money now shows money in and money out for each month, with the net and a 12-month chart.", "Add expense: Supabase, Vercel, hosting, domain, Meta WhatsApp and anything else we pay, in rupees or dollars (with the rupees actually charged).", "Regular bills: set them up once; each month they show under Bills to pay until marked paid."] },
   { v: "1.7", d: "19 Dec 2026", t: ["Pack requests: when a shop presses \"Request this pack\" in Busy Link, it shows in the Today strip. Open it to see who asked, then mark it Done or Decline."] },
   { v: "1.6", d: "18 Dec 2026", t: ["A shop whose last Busy sync failed now shows a red \"Sync failed\" tag in the client list and in the Today strip, like shops that are offline for 3 hours."] },
   { v: "1.6", d: "20 Dec 2026", t: ["Packs are Essentials, Garment, Barcode and Billing, with yearly prices.", "People tile lists the staff with their packs and last seen.", "Busy link tile shows the company name and the computer that sent the last copy.", "Recent activity shows staff added, owner sign-ins, Busy connected and the first copy.", "Busy link: Upload new installer replaces the download file for every shop."] },
@@ -893,27 +894,128 @@ function drawPlans() {
   if ($("#plR")) $("#plR").onclick = async () => { const r = await rpc("ctl_retire_plan", { p_id: p.id }); if (r.err) return toast(r.err); S.selPlan = undefined; await load(); toast("Plan retired"); };
 }
 
-// ---------- money ----------
-async function loadMoney() { const r = await rpc("ctl_payments", { p_client: null }); S.money = r.err ? [] : r.data; if (S.view === "money") drawMoney(); }
+// ---------- money: in (client payments) and out (our own bills) ----------
+const CATS = [{ v: "database", l: "Database" }, { v: "hosting", l: "Hosting" }, { v: "domain", l: "Domain / website" }, { v: "whatsapp", l: "WhatsApp / Meta" },
+  { v: "app_store", l: "App store / Expo" }, { v: "software", l: "Software" }, { v: "staff", l: "Staff" }, { v: "office", l: "Office" }, { v: "other", l: "Other" }];
+const CAT_L = Object.fromEntries(CATS.map((c) => [c.v, c.l]));
+const OUT_MODES = [{ v: "card", l: "Card" }, { v: "upi", l: "UPI" }, { v: "bank", l: "Bank" }, { v: "cash", l: "Cash" }];
+const CURS = [{ v: "INR", l: "₹ INR" }, { v: "USD", l: "$ USD" }, { v: "EUR", l: "€ EUR" }];
+const amtCur = (n, c) => c && c !== "INR" ? `${c === "USD" ? "$" : c === "EUR" ? "€" : c + " "}${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : rs(n);
+const monthStart = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+async function loadMoney() {
+  if (!S.moneyMonth) S.moneyMonth = monthStart(new Date());
+  const m = S.moneyMonth; const from = iso(m); const to = iso(new Date(m.getFullYear(), m.getMonth() + 1, 0));
+  const [a, b] = await Promise.all([rpc("ctl_payments", { p_client: null }), rpc("ctl_money", { p_from: from, p_to: to })]);
+  S.money = a.err ? [] : a.data; S.cash = b.err ? { err: b.err } : b.data;
+  if (S.view === "money") drawMoney();
+}
 function drawMoney() {
-  const d = S.data; const pays = (S.money || []).filter((y) => !y.cancelled_at);
-  const now = new Date(); const ym = (s) => String(s).slice(0, 7);
-  const thisM = iso(now).slice(0, 7); const lastM = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7);
-  const fyStart = `${now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1}-04-01`;
-  const sum = (f) => pays.filter(f).reduce((a, y) => a + Number(y.amount), 0);
+  const d = S.data; const k = S.cash || {}; const m = S.moneyMonth || monthStart(new Date());
+  const mName = `${MON[m.getMonth()]} ${m.getFullYear()}`; const isNow = iso(m) === iso(monthStart(new Date()));
+  const inM = (k.in || []).reduce((a, y) => a + Number(y.amount), 0); const outM = (k.out || []).reduce((a, y) => a + Number(y.amount_inr), 0);
+  const months = k.months || []; const fy = (() => { const y = m.getMonth() >= 3 ? m.getFullYear() : m.getFullYear() - 1; return months.filter((x) => x.month >= `${y}-04`); })();
+  const fyNet = fy.reduce((a, x) => a + Number(x.in) - Number(x.out), 0);
   const mrr = d.clients.filter((c) => c.status === "active").reduce((a, c) => a + Number(c.price_month || 0), 0);
-  const due = d.clients.filter((c) => c.status === "active" && c.renews_on && daysTo(c.renews_on) <= 30).sort((a, b) => a.renews_on.localeCompare(b.renews_on));
+  const billsMonth = (k.bills || []).filter((b) => b.active).reduce((a, b) => a + (b.currency === "INR" ? Number(b.amount) / (b.every === "year" ? 12 : 1) : 0), 0);
+  const dueC = d.clients.filter((c) => c.status === "active" && c.renews_on && daysTo(c.renews_on) <= 30).sort((a, b) => a.renews_on.localeCompare(b.renews_on));
   const trials = d.clients.filter((c) => c.status === "trial").sort((a, b) => String(a.trial_ends).localeCompare(String(b.trial_ends)));
+  const mx = Math.max(1, ...months.map((x) => Math.max(Number(x.in), Number(x.out))));
+  const tab = S.moneyTab || "out";
   $("#body").innerHTML = `<div style="display:flex;flex-direction:column;gap:16px;flex:1;min-width:0;min-height:0">
-  <div class="stats">${[["Collected in " + MON[now.getMonth()], sum((y) => ym(y.paid_on) === thisM)], ["Collected last month", sum((y) => ym(y.paid_on) === lastM)], ["This financial year", sum((y) => y.paid_on >= fyStart)], ["Monthly value of active clients", mrr]]
-    .map(([l, v]) => `<div class="panel stat"><span>${l}</span><b>${rs(v)}</b></div>`).join("")}</div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <button class="ibtn" id="mPrev" aria-label="Previous month">‹</button><b style="font-size:18px;min-width:110px;text-align:center">${mName}</b><button class="ibtn" id="mNext" aria-label="Next month" ${isNow ? "disabled" : ""}>›</button>
+    <span class="grow"></span><button class="btn bo" id="mBills">Regular bills</button><button class="btn bp" id="mAdd">Add expense</button></div>
+  ${k.err ? `<div class="merr">${esc(k.err)}</div>` : ""}
+  <div class="stats">${[["Money in · " + mName, rs(inM), ""], ["Money out · " + mName, rs(outM), ""], ["Net · " + mName, rs(inM - outM), inM - outM < 0 ? "color:var(--red,#A32D2D)" : "color:#0F6E56"],
+      ["Net this financial year", rs(fyNet), fyNet < 0 ? "color:var(--red,#A32D2D)" : ""]].map(([l, v, st]) => `<div class="panel stat"><span>${l}</span><b style="${st}">${v}</b></div>`).join("")}</div>
+  <div class="note">Clients bring in ${rs(mrr)} a month · regular bills cost about ${rs(billsMonth)} a month (rupee bills only).</div>
   <div class="mgrid" style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px">
-    <div class="panel pane"><div class="th"><span class="tt">Due in 30 days, and trials</span></div><div class="scroll">
-      ${[...due, ...trials].length ? [...due, ...trials].map((c) => { const s = status(c); return `<div class="arow duerow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(c.name)}</b><div class="note">${esc(c.plan || "—")} · ${c.status === "trial" ? "trial ends " + day(c.trial_ends) : "renews " + day(c.renews_on)}</div></span><span class="chip ${s.k}">${esc(s.l)}</span><button class="btn bo" data-pay="${c.id}" style="height:36px">Record payment</button></div>`; }).join("") : `<div class="note">Nothing due in the next 30 days.</div>`}</div></div>
-    <div class="panel pane"><div class="th"><span class="tt">Payments</span></div><div class="scroll">
-      ${S.money == null ? `<div class="note">Loading…</div>` : S.money.length ? `<table class="table stack"><thead><tr><th>Received</th><th>Client</th><th>Amount</th><th>Covers</th><th>How</th></tr></thead><tbody>${S.money.map((y) => `<tr class="${y.cancelled_at ? "x" : ""}"><td>${day(y.paid_on)}</td><td>${esc(y.client)}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td></tr>`).join("")}</tbody></table>` : `<div class="note">No payments recorded yet.</div>`}</div></div>
+    <div style="display:flex;flex-direction:column;gap:16px;min-height:0">
+      <div class="panel pane"><div class="th"><span class="tt">Bills to pay in ${MON[m.getMonth()]}</span></div><div class="scroll">
+        ${(k.due || []).length ? k.due.map((b) => `<div class="arow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(b.name)}</b><div class="note">${esc(CAT_L[b.category] || b.category)}${b.vendor ? " · " + esc(b.vendor) : ""}${b.due_day ? " · due on the " + b.due_day + "" : ""}</div></span><b>${amtCur(b.amount, b.currency)}</b><button class="btn bo" data-paybill="${b.bill_id}" style="height:36px">Mark paid</button></div>`).join("")
+          : `<div class="note">${(k.bills || []).length ? "All regular bills are paid for this month." : "Add your regular bills (Supabase, Vercel, hosting, Meta…) under Regular bills, and they show here every month until paid."}</div>`}</div></div>
+      <div class="panel pane"><div class="th"><span class="tt">Clients due in 30 days, and trials</span></div><div class="scroll">
+        ${[...dueC, ...trials].length ? [...dueC, ...trials].map((c) => { const st = status(c); return `<div class="arow duerow" style="align-items:center"><span class="grow"><b style="font-weight:700">${esc(c.name)}</b><div class="note">${esc(c.plan || "—")} · ${c.status === "trial" ? "trial ends " + day(c.trial_ends) : "renews " + day(c.renews_on)}</div></span><span class="chip ${st.k}">${esc(st.l)}</span><button class="btn bo" data-pay="${c.id}" style="height:36px">Record payment</button></div>`; }).join("") : `<div class="note">Nothing due in the next 30 days.</div>`}</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;min-height:0">
+      <div class="panel pane" style="flex:none"><div class="th"><span class="tt">Last 12 months</span><span class="note"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--teal)"></i> in &nbsp; <i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#E0801F"></i> out</span></div>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:120px">${months.map((x) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%" title="${x.month}: in ${rs(x.in)} · out ${rs(x.out)}">
+          <div style="flex:1;width:100%;display:flex;align-items:flex-end;gap:2px;justify-content:center"><i style="width:40%;background:var(--teal);border-radius:3px 3px 0 0;height:${Math.max(2, 100 * x.in / mx)}%"></i><i style="width:40%;background:#E0801F;border-radius:3px 3px 0 0;height:${Math.max(2, 100 * x.out / mx)}%"></i></div>
+          <span class="note" style="font-size:11px">${MON[Number(x.month.slice(5)) - 1].slice(0, 3)}</span></div>`).join("")}</div></div>
+      <div class="panel pane"><div class="th">${seg("mTab", [{ v: "out", l: `Money out · ${(k.out || []).length}` }, { v: "in", l: `Money in · ${(k.in || []).length}` }], tab)}</div><div class="scroll">
+        ${tab === "out" ? ((k.out || []).length ? `<table class="table stack"><thead><tr><th>Paid</th><th>What</th><th>Amount</th><th>How</th><th></th></tr></thead><tbody>${k.out.map((e) => `<tr><td>${dayS(e.paid_on)}</td><td><b>${esc(e.name)}</b><div class="note">${esc(CAT_L[e.category] || e.category)}${e.vendor ? " · " + esc(e.vendor) : ""}${e.note ? " · " + esc(e.note) : ""}</div></td><td><b>${rs(e.amount_inr)}</b>${e.currency !== "INR" ? `<div class="note">${amtCur(e.amount, e.currency)}</div>` : ""}</td><td>${esc((OUT_MODES.find((x) => x.v === e.mode) || {}).l || e.mode || "")}</td><td><button class="tl" data-edexp="${e.id}">Edit</button></td></tr>`).join("")}</tbody></table>` : `<div class="note">Nothing paid out in ${mName} yet.</div>`)
+          : ((k.in || []).length ? `<table class="table stack"><thead><tr><th>Received</th><th>Client</th><th>Amount</th><th>Covers</th><th>How</th></tr></thead><tbody>${k.in.map((y) => `<tr><td>${dayS(y.paid_on)}</td><td>${esc(y.client)}</td><td><b>${rs(y.amount)}</b></td><td>${y.months} mo</td><td>${MODE_L[y.mode] || y.mode}</td></tr>`).join("")}</tbody></table>` : `<div class="note">No client payments in ${mName}.</div>`)}</div></div>
+    </div>
   </div></div>`;
   $$("[data-pay]").forEach((b) => b.onclick = () => payModal(d.clients.find((c) => c.id === b.dataset.pay)));
+  $$("[data-paybill]").forEach((b) => b.onclick = () => expenseModal({ bill: (k.bills || []).find((x) => x.id === b.dataset.paybill) }));
+  $$("[data-edexp]").forEach((b) => b.onclick = () => expenseModal({ exp: (k.out || []).find((x) => x.id === b.dataset.edexp) }));
+  $("#mAdd").onclick = () => expenseModal({});
+  $("#mBills").onclick = billsModal;
+  $("#mPrev").onclick = () => { S.moneyMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1); loadMoney(); };
+  $("#mNext").onclick = () => { if (!isNow) { S.moneyMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1); loadMoney(); } };
+  $("#mTab").addEventListener("pick", () => { S.moneyTab = val($("#mTab")); drawMoney(); });
+}
+
+// Add or change one payment that went out. From a regular bill, its details come filled in.
+function expenseModal({ bill, exp }) {
+  const e = exp || {}; const b = bill || {};
+  const c0 = e.currency || b.currency || "INR";
+  const m = modal({ title: exp ? "Change expense" : bill ? `Pay ${b.name}` : "Add expense", sub: "Money going out of our company", w: 640, vis: true,
+    body: `<label class="fld">What was it for<input class="inp" id="xName" value="${esc(e.name || b.name || "")}" placeholder="Supabase Pro – December"></label>
+      <div class="fld">Kind${pills("xCat", CATS, e.category || b.category || "other")}</div>
+      <div class="g2"><label class="fld">Paid to<input class="inp" id="xVen" value="${esc(e.vendor || b.vendor || "")}" placeholder="Supabase Inc."></label><div class="fld">Paid on${cdate("xOn", e.paid_on || todayISO(), "Pick a date", false)}</div></div>
+      <div class="g2"><div class="fld">Currency${seg("xCur", CURS, c0)}</div><label class="fld">Amount<input class="inp" id="xAmt" inputmode="decimal" value="${e.amount ?? b.amount ?? ""}" style="font-size:18px;font-weight:700"></label></div>
+      <label class="fld" id="xInrF">Rupees actually charged (from the card or bank statement)<input class="inp" id="xInr" inputmode="decimal" value="${e.currency && e.currency !== "INR" ? e.amount_inr : ""}" placeholder="e.g. 2,180"></label>
+      <div class="g2"><div class="fld">How paid${pills("xMode", OUT_MODES, e.mode || "card")}</div><label class="fld">Reference (invoice no., UTR)<input class="inp" id="xRef" value="${esc(e.reference || "")}"></label></div>
+      <label class="fld">Note<input class="inp" id="xNote" value="${esc(e.note || "")}"></label>`,
+    foot: `${exp ? `<button class="btn bo" id="xDel" style="margin-right:auto;color:#A32D2D">Remove</button>` : ""}<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Save</button>` });
+  const showInr = () => { m.q("#xInrF").style.display = val(m.q("#xCur")) === "INR" ? "none" : ""; };
+  showInr(); m.q("#xCur").addEventListener("pick", showInr);
+  const num = (x) => Number(String(x || "").replace(/[₹$€,\s]/g, ""));
+  m.q("#go").onclick = () => m.busy(m.q("#go"), async () => {
+    const amt = num(m.q("#xAmt").value); const c = val(m.q("#xCur")); const inr = c === "INR" ? amt : num(m.q("#xInr").value);
+    if (!m.q("#xName").value.trim()) return m.msg("Write what it was for.");
+    if (!amt || amt <= 0) return m.msg("Enter the amount.");
+    if (!inr || inr <= 0) return m.msg("Enter the rupees actually charged, from the card or bank statement.");
+    const r = await rpc("ctl_expense_save", { p: { id: e.id || "", bill_id: e.bill_id || b.id || "", name: m.q("#xName").value, category: val(m.q("#xCat")), vendor: m.q("#xVen").value,
+      paid_on: val(m.q("#xOn")), amount: amt, currency: c, amount_inr: inr, mode: val(m.q("#xMode")), reference: m.q("#xRef").value, note: m.q("#xNote").value } });
+    if (r.err) return m.msg(r.err);
+    m.close(); toast("Expense saved"); loadMoney();
+  });
+  if (exp) m.q("#xDel").onclick = () => m.busy(m.q("#xDel"), async () => { const r = await rpc("ctl_expense_remove", { p_id: e.id }); if (r.err) return m.msg(r.err); m.close(); toast("Removed (kept in the log)"); loadMoney(); });
+}
+
+// The regular bills list: set up once, then each month they show under "Bills to pay" until marked paid.
+function billsModal() {
+  const bills = (S.cash && S.cash.bills) || [];
+  const m = modal({ title: "Regular bills", sub: "Bills we pay every month or every year", side: true,
+    body: `${bills.length ? bills.map((b) => `<div class="arow" style="align-items:center;${b.active ? "" : "opacity:.5"}"><span class="grow"><b style="font-weight:700">${esc(b.name)}</b><div class="note">${esc(CAT_L[b.category] || b.category)}${b.vendor ? " · " + esc(b.vendor) : ""} · every ${b.every}${b.due_day ? " · on the " + b.due_day : ""}${b.active ? "" : " · stopped"}</div></span><b>${amtCur(b.amount, b.currency)}</b><button class="tl" data-edbill="${b.id}">Edit</button></div>`).join("")
+      : `<div class="note">No regular bills yet. Add Supabase, Vercel, hosting, domain, Meta WhatsApp, Expo and any others.</div>`}`,
+    foot: `<button class="btn bp" id="bAdd">Add a regular bill</button>` });
+  m.q("#bAdd").onclick = () => { m.close(); billModal(null); };
+  $$("[data-edbill]", m.ov).forEach((x) => x.onclick = () => { m.close(); billModal(bills.find((b) => b.id === x.dataset.edbill)); });
+}
+function billModal(b0) {
+  const b = b0 || {};
+  const m = modal({ title: b0 ? "Change regular bill" : "New regular bill", w: 640, vis: true,
+    body: `<label class="fld">Name<input class="inp" id="bName" value="${esc(b.name || "")}" placeholder="Supabase Pro"></label>
+      <div class="fld">Kind${pills("bCat", CATS, b.category || "other")}</div>
+      <div class="g2"><label class="fld">Paid to<input class="inp" id="bVen" value="${esc(b.vendor || "")}"></label><div class="fld">Every${seg("bEv", [{ v: "month", l: "Month" }, { v: "year", l: "Year" }], b.every || "month")}</div></div>
+      <div class="g2"><div class="fld">Currency${seg("bCur", CURS, b.currency || "INR")}</div><label class="fld">Usual amount<input class="inp" id="bAmt" inputmode="decimal" value="${b.amount ?? ""}"></label></div>
+      <div class="g2"><label class="fld">Due on day (1–31)<input class="inp" id="bDay" inputmode="numeric" value="${b.due_day ?? ""}"></label><label class="fld" id="bMonF">Month it falls due (1–12, yearly bills)<input class="inp" id="bMon" inputmode="numeric" value="${b.due_month ?? ""}"></label></div>
+      <label class="fld">Note<input class="inp" id="bNote" value="${esc(b.note || "")}"></label>`,
+    foot: `${b0 ? `<button class="btn bo" id="bStop" style="margin-right:auto">${b.active ? "Stop this bill" : "Start again"}</button>` : ""}<button class="btn bo" data-cancel>Cancel</button><button class="btn bp" id="go">Save</button>` });
+  const save = (extra = {}) => m.busy(m.q("#go"), async () => {
+    const amt = Number(String(m.q("#bAmt").value).replace(/[₹$€,\s]/g, ""));
+    if (!m.q("#bName").value.trim() || !amt) return m.msg("Name and amount are needed.");
+    const r = await rpc("ctl_bill_save", { p: { id: b.id || "", name: m.q("#bName").value, category: val(m.q("#bCat")), vendor: m.q("#bVen").value, every: val(m.q("#bEv")),
+      currency: val(m.q("#bCur")), amount: amt, due_day: m.q("#bDay").value, due_month: m.q("#bMon").value, note: m.q("#bNote").value, ...extra } });
+    if (r.err) return m.msg(r.err);
+    m.close(); toast("Regular bill saved"); await loadMoney(); billsModal();
+  });
+  m.q("#go").onclick = () => save();
+  if (b0) m.q("#bStop").onclick = () => save({ active: !b.active });
 }
 
 // ---------- what's new ----------

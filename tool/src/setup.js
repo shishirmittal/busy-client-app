@@ -9,6 +9,8 @@ const crypto = require("crypto");
 const { exec } = require("child_process");
 const C = require("./config");
 const { run, post } = require("./sync");
+const printer = require("./printer");
+const recorder = require("./recorder");
 let PAGE; try { PAGE = require("./setup.html"); } catch { PAGE = fs.readFileSync(path.join(__dirname, "setup.html"), "utf8"); }
 const PORT = 47821;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -78,6 +80,13 @@ function start({ engine = null, openBrowser = false, idleExit = false } = {}) {
         try { return send(res, 200, await post({ key: c.key }, "plan")); } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
       }
       if (url.pathname === "/api/log") return send(res, 200, { lines: C.tail(Number(url.searchParams.get("n")) || 40) });
+      // printing: the tray asks every few seconds what to print next (a test print first, then the phone's jobs)
+      if (url.pathname === "/api/print/next") {
+        const t = printer.takeTest(); if (t) return send(res, 200, { ok: true, job: t });
+        return send(res, 200, { ok: true, job: await printer.next() });
+      }
+      if (url.pathname === "/api/printers") return send(res, 200, { ok: true, chosen: printer.printers(), windows: await printer.listWindowsPrinters() });
+      if (url.pathname === "/api/rec") return send(res, 200, { ok: true, engine: C.load().engine || null, active: recorder.active(), list: recorder.list() });
       if (req.method !== "POST") return send(res, 405, { ok: false });
       const b = await body(req);
       if (url.pathname === "/api/sync-now") {
@@ -95,6 +104,30 @@ function start({ engine = null, openBrowser = false, idleExit = false } = {}) {
           if (b.save) { C.update({ key, shop: r.client, owner: null }); C.log(`linked to ${r.client} with a connection key`); }
           return send(res, 200, { ok: true, client: r.client });
         } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+      }
+      if (url.pathname === "/api/print/done") { if (Number(b.id) > 0) await printer.done(Number(b.id), !!b.ok, b.error); else if (!b.ok) C.log(`test print failed: ${b.error}`); return send(res, 200, { ok: true }); }
+      if (url.pathname === "/api/printers/save") {
+        const pr = { receipt: b.receipt ? String(b.receipt).slice(0, 200) : null, label: b.label ? String(b.label).trim().slice(0, 200) : null,
+          labelW: Number(b.labelW) || 50, labelH: Number(b.labelH) || 25, labelGap: b.labelGap != null && b.labelGap !== "" ? Number(b.labelGap) : 2 };
+        C.update({ printers: pr }); C.log(`printing: invoices → ${pr.receipt || "none"}, tags → ${pr.label || "none"}`);
+        return send(res, 200, { ok: true });
+      }
+      if (url.pathname === "/api/print/test") {
+        try { const j = await printer.test(b.kind === "labels" ? "labels" : "receipt"); if (j) printer.queueTest(j); return send(res, 200, { ok: true, direct: !j }); }
+        catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+      }
+      if (url.pathname.startsWith("/api/rec/")) {
+        const cfg = C.current();
+        try {
+          if (url.pathname === "/api/rec/start") return send(res, 200, { ok: true, active: recorder.start(cfg, b.label) });
+          if (url.pathname === "/api/rec/cancel") return send(res, 200, recorder.cancel());
+          const co = cfg.company || {};
+          const companyId = await post(cfg, "company", { engine: cfg.engine, code: co.code, name: co.name, fy: co.fy, fy_database: co.fy_database, busy_version: co.busy_version })
+            .then((r) => r.company_id).catch(() => null);
+          if (url.pathname === "/api/rec/stop") return send(res, 200, await recorder.stop(cfg, companyId));
+          if (url.pathname === "/api/rec/resend") { await recorder.resend(cfg, String(b.file || ""), companyId); return send(res, 200, { ok: true }); }
+        } catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+        return send(res, 404, { ok: false });
       }
       if (url.pathname === "/api/intro-seen") { C.update({ introSeen: true }); return send(res, 200, { ok: true }); }
       if (url.pathname === "/api/plan-seen") { C.update({ planSeen: true }); return send(res, 200, { ok: true }); }

@@ -4,7 +4,7 @@ const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const BASE = "https://tpqpjkmooffmtwktvopn.supabase.co";
 const SERVER = BASE + "/functions/v1/busy-link";
 const PUBLIC_KEY = "sb_publishable_yjLHZLXmWeuHedlXYVLCUQ__Zgv6VSx";   // the same public key the phone app carries

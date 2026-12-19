@@ -169,6 +169,8 @@ h1{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.5px}h2{font-s
     <div class="page" id="p-data"></div>
     <div class="page" id="p-packs"></div>
     <div class="page" id="p-activity"></div>
+    <div class="page" id="p-printing"></div>
+    <div class="page" id="p-recorder"></div>
     <div class="page" id="p-settings"></div>
   </div></section>
 
@@ -378,7 +380,8 @@ function drawConnect(target) {
   $$("input", box).forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cfind", box).click(); }));
 }
 // the Busy Link window answers "browse" with the picked path
-if (host) host.addEventListener("message", (e) => { const m = e.data || {}; if (m.type === "browsed" && m.path) { CONN.folder = m.path; drawConnect(CONN.inMain ? $("#p-data") : null); $("#cfind", CONN.inMain ? $("#p-data") : document).click(); } });
+let TRAY_PRINTERS = [];
+if (host) host.addEventListener("message", (e) => { const m = e.data || {}; if (m.type === "printers") { TRAY_PRINTERS = m.names || []; if (curPage === "printing") drawPage(); return; } if (m.type === "browsed" && m.path) { CONN.folder = m.path; drawConnect(CONN.inMain ? $("#p-data") : null); $("#cfind", CONN.inMain ? $("#p-data") : document).click(); } });
 
 // ---------- 5. first copy ----------
 let copying = null;
@@ -401,7 +404,9 @@ $("#cback").onclick = () => { copying = null; show("connect"); drawConnect(); };
 // ---------- 6. main window ----------
 const NAV = [["home", "Home", '<path d="M3 11 12 4l9 7v9H3z"/>'], ["data", "Busy data", '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
   ["packs", "Packs", '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 14v6M14 17h6"/>'],
-  ["activity", "Activity", '<path d="M3 12h4l3-7 4 14 3-7h4"/>'], ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']];
+  ["activity", "Activity", '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
+  ["printing", "Printing", '<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>'],
+  ["recorder", "Recorder", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>'], ["settings", "Settings", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>']];
 $("#nav").innerHTML = NAV.map(([id, t, p]) => `<button class="nv" data-nav="${id}">${svg(p)}${t}<span class="cnt" id="dot-${id}"></span></button>`).join("");
 let curPage = "home";
 $$("[data-nav]").forEach((b) => b.onclick = () => page(b.dataset.nav));
@@ -483,6 +488,62 @@ async function drawPage(first) {
         <div class="panel" style="padding:8px 16px;min-height:0;display:flex;flex-direction:column"><div class="scroll" style="flex:1">${RUNS.slice().reverse().map((r) => `<div class="act"><span class="mut" style="width:120px;flex:none">${new Date(r.at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.ok ? (r.sent ? num(r.sent) + " changes" : "No changes") : esc(r.error || "Failed")}</span><span class="mut" style="font-size:12px">${r.seconds != null ? r.seconds + " s" : ""}</span><b style="color:${r.ok ? "var(--good)" : "var(--red)"};width:14px;text-align:right">${r.ok ? "✓" : "!"}</b></div>`).join("") || `<div class="note" style="padding:12px 0">Nothing yet.</div>`}</div></div>
         <div class="log scroll" id="alog">${esc(lines)}</div></div>`;
     const lg = $("#alog"); lg.scrollTop = lg.scrollHeight;
+  } else if (curPage === "printing") {
+    const r = await api("/api/printers").catch(() => null);
+    const ch = (r && r.chosen) || {}; let names = (r && r.windows) || [];
+    if (TRAY_PRINTERS.length) names = [...new Set([...TRAY_PRINTERS, ...names])];
+    const opt = (v) => `<option value="">— none —</option>` + names.map((n) => `<option ${n === v ? "selected" : ""}>${esc(n)}</option>`).join("");
+    const labelIsIp = /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(ch.label || "");
+    el.innerHTML = `<div><div class="k d">Printing</div><h2 style="margin-top:6px">Print from the phone app</h2>
+        <div class="mut" style="margin-top:4px">Invoices and barcode tags made on a phone print here within a few seconds, while this computer is on.</div></div>
+      <div class="panel" style="padding:20px;display:flex;flex-direction:column;gap:16px">
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end">
+          <div class="fld"><label>Invoice printer (3-inch receipt; an A4 printer prints it at the top of the page)</label><select class="in" id="prc">${opt(ch.receipt)}</select></div>
+          <button class="btn bo" id="trc">Test print</button></div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end">
+          <div class="fld"><label>Barcode tag printer (TSPL, e.g. TVS LP 46 Neo) — pick it, or type its network address like 192.168.1.47</label>
+            <div style="display:flex;gap:8px"><select class="in" id="plb" style="flex:1">${opt(labelIsIp ? "" : ch.label)}</select><input class="in" id="pip" style="width:210px" placeholder="or IP address" value="${labelIsIp ? esc(ch.label) : ""}"></div></div>
+          <button class="btn bo" id="tlb">Test tag</button></div>
+        <div style="display:grid;grid-template-columns:repeat(3,160px);gap:12px">
+          <div class="fld"><label>Tag width (mm)</label><input class="in" id="plw" value="${ch.labelW || 50}"></div>
+          <div class="fld"><label>Tag height (mm)</label><input class="in" id="plh" value="${ch.labelH || 25}"></div>
+          <div class="fld"><label>Gap (mm)</label><input class="in" id="plg" value="${ch.labelGap != null ? ch.labelGap : 2}"></div></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn bp" id="psave">Save</button></div></div>
+      <div class="note">Nothing is printed unless a printer is chosen here. The test buttons print straight away, without the phone.</div>`;
+    const save = async () => { const ip = $("#pip").value.trim();
+      await api("/api/printers/save", { receipt: $("#prc").value || null, label: ip || $("#plb").value || null, labelW: $("#plw").value, labelH: $("#plh").value, labelGap: $("#plg").value }); };
+    $("#psave").onclick = async () => { await save(); toast("Printers saved"); };
+    const testP = (kind) => async () => { await save(); const t = await api("/api/print/test", { kind }); toast(t.ok ? (t.direct ? "Sent to the tag printer" : "Printing a test…") : t.error); };
+    $("#trc").onclick = testP("receipt"); $("#tlb").onclick = testP("labels");
+    if (host && !TRAY_PRINTERS.length) host.postMessage("printers");
+  } else if (curPage === "recorder") {
+    const r = await api("/api/rec").catch(() => ({ list: [] }));
+    const a = r.active;
+    el.innerHTML = `<div><div class="k d">Recorder</div><h2 style="margin-top:6px">Record one Busy voucher</h2>
+        <div class="mut" style="margin-top:4px">Shows exactly what Busy changes in its tables when you save one voucher. Only reads Busy — never changes it.</div></div>
+      ${r.engine && r.engine !== "access" ? `<div class="panel" style="padding:18px"><b>The recorder works with MS Access Busy for now.</b></div>` : a ? `
+      <div class="panel" style="padding:22px;display:flex;flex-direction:column;gap:14px;border-color:#E24B4A">
+        <div style="display:flex;align-items:center;gap:12px"><i style="width:14px;height:14px;border-radius:50%;background:#E24B4A;display:block;animation:pul 1.4s ease-in-out infinite"></i><h2 style="font-size:22px">Recording “${esc(a.label)}”</h2></div>
+        <ol class="note" style="margin:0 0 0 18px;font-size:14px;line-height:1.8"><li>Go to Busy and enter <b>one</b> voucher, then save it.</li><li>Wait 5 seconds.</li><li>Come back here and press <b>Stop and save</b>.</li></ol>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn bg" id="rcan">Throw away</button><button class="btn bp" id="rstop">Stop and save</button></div></div>` : `
+      <div class="panel" style="padding:20px;display:flex;flex-direction:column;gap:14px">
+        <div class="fld"><label>Name of this recording</label><input class="in" id="rname" placeholder="e.g. Sale 1 – cash, 2 items" maxlength="60"></div>
+        <ol class="note" style="margin:0 0 0 18px;font-size:14px;line-height:1.8"><li>Close any half-entered voucher in Busy.</li><li>Type a name and press <b>Start</b>.</li><li>Enter one voucher in Busy and save it. Then press <b>Stop and save</b>.</li></ol>
+        <div style="display:flex;justify-content:flex-end"><button class="btn bp" id="rgo">Start</button></div></div>`}
+      <div class="panel" style="padding:8px 16px;flex:1;min-height:0;display:flex;flex-direction:column"><b style="font-size:14px;padding:8px 0">Recordings on this computer</b>
+        <div class="scroll" style="flex:1">${(r.list || []).map((x) => `<div class="act"><span style="flex:1;min-width:0"><b>${esc(x.label)}</b> <span class="mut">· ${x.tables} tables · ${num(x.rows)} rows</span></span>
+          <span class="mut" style="font-size:12px">${new Date(x.at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+          <button class="btn bo sm" data-resend="${esc(x.file)}">Send again</button></div>`).join("") || `<div class="note" style="padding:10px 0">None yet.</div>`}</div></div>`;
+    if ($("#rgo")) $("#rgo").onclick = async () => { const t = await api("/api/rec/start", { label: $("#rname").value }); if (!t.ok) return toast(t.error); toast("Recording — save one voucher in Busy now"); drawPage(); };
+    if ($("#rcan")) $("#rcan").onclick = async () => { await api("/api/rec/cancel", {}); drawPage(); };
+    if ($("#rstop")) $("#rstop").onclick = async (e) => { e.target.disabled = true; e.target.innerHTML = `<span class="spin s"></span> Reading Busy…`;
+      const t = await api("/api/rec/stop", {});
+      if (!t.ok) { toast(t.error); return drawPage(); }
+      modal(`<h2 style="font-size:22px">Saved “${esc(t.label)}”</h2><p class="note">${t.summary.length} Busy tables changed${t.sent ? " · sent to the Busy client app team" : " · kept on this computer (couldn't send — press Send again later)"}.</p>
+        <div class="scroll" style="max-height:260px">${t.summary.map((x) => `<div class="act"><span style="flex:1">${esc(x.file)} · <b>${esc(x.table)}</b></span><span class="mut">+${x.added} −${x.removed}${x.cut ? " (cut)" : ""}</span></div>`).join("")}</div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn bp" id="mok">Done</button></div>`, (b) => { $("#mok", b).onclick = () => { closeModal(); drawPage(); }; });
+    };
+    $$("[data-resend]", el).forEach((b) => b.onclick = async () => { const t = await api("/api/rec/resend", { file: b.dataset.resend }); toast(t.ok ? "Sent" : t.error); });
   } else if (curPage === "settings") {
     el.innerHTML = `<div><div class="k d">Settings</div><h2 style="margin-top:6px">This computer</h2></div>
       <div class="grid" style="grid-template-columns:repeat(3,1fr)">${[["Computer name", s.pc], ["Linked to", s.shop || "—"], ["Busy Link version", "v" + s.version]].map(([a, b]) => `<div class="kv"><small>${a}</small><b>${esc(b)}</b></div>`).join("")}</div>
