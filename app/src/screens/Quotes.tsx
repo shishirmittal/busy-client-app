@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
 import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
-import { IconBack, IconChat, IconDoc, IconPlus, IconX } from "../icons";
+import { IconBack, IconChat, IconDoc, IconPlus, IconScan, IconX } from "../icons";
 import { Btn, Empty, Loading, SearchBox } from "../kit";
 import { Slide, useBack, useBarSpace } from "../nav";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +13,8 @@ import { cleanMobile, companyId, customerGroups, day, lakh, phoneOf, rupees, tod
 import { c, font, type Lang } from "../theme";
 import { ErrorLine } from "../ui";
 import { BackHeader } from "./Team";
+import { Scanner } from "../scanner";
+import { itemByCode } from "./Stock";
 
 const T = {
   en: {
@@ -68,7 +70,9 @@ const O: Record<Exclude<Kind, "quotation">, Record<Lang, Partial<Words> & Record
       waHead: (shop: string, no: string, d: string) => `*${shop}*\nInvoice ${no} · ${d}`, draft: "Not printed", queued: "Saved · not in Busy yet",
       howPaid: "How did they pay?", cash: "Cash", upi: "UPI", card: "Card", credit: "Credit", creditNeedsBusy: "Credit needs a customer from Busy. Pick one, or take cash / UPI.",
       printing: "Sending to the shop printer…", printed: "Printed", printFail: "Didn't print", printWait: "Waiting for the shop computer. It prints when Busy Link is on.",
-      printAgain: "Print again", saving: "Saving and printing…" },
+      printAgain: "Print again", saving: "Saving and printing…",
+      scan: "Scan tags", scanAdded: (n: string, r: string) => `Added ${n} · ${r}`, scanTwice: "Already on this invoice", scanSold: (d: string) => `Already sold${d ? " on " + d : ""}`,
+      scanNone: "Not found in Busy", scanNoRate: "Added — no price on the tag, type the rate", addAnyway: "Add anyway", scanDone: "Done", scanCount: (n: number, t: string) => `${n} added · ${t}`, scanLook: "Checking…", },
     hi: { label: "बिल", title: "बिल", search: "ग्राहक या बिल नंबर खोजें", newQ: "नया बिल", none: "अभी कोई बिल नहीं",
       noneSub: "ग्राहक चुनें, आइटम लिखें, सेव करें — दुकान के प्रिंटर पर तुरंत छपेगा।", noPack: "बिल आपके पैक में नहीं", noPackSub: "मालिक से बिलिंग पैक माँगें।",
       s1: "नया बिल · ग्राहक", pickCust: "कौन ख़रीद रहा है?", entry: "नया बिल", editing: "बिल बदलें", view: "बिल", another: "नया बिल",
@@ -76,7 +80,9 @@ const O: Record<Exclude<Kind, "quotation">, Record<Lang, Partial<Words> & Record
       waHead: (shop: string, no: string, d: string) => `*${shop}*\nबिल ${no} · ${d}`, draft: "प्रिंट नहीं हुआ", queued: "सेव · अभी Busy में नहीं",
       howPaid: "पैसे कैसे दिए?", cash: "नकद", upi: "UPI", card: "कार्ड", credit: "उधार", creditNeedsBusy: "उधार के लिए Busy का ग्राहक चुनें, या नकद / UPI लें।",
       printing: "दुकान के प्रिंटर पर भेज रहे हैं…", printed: "छप गया", printFail: "नहीं छपा", printWait: "दुकान का कंप्यूटर बंद है। Busy Link चालू होते ही छपेगा।",
-      printAgain: "फिर से प्रिंट", saving: "सेव और प्रिंट हो रहा…" },
+      printAgain: "फिर से प्रिंट", saving: "सेव और प्रिंट हो रहा…",
+      scan: "टैग स्कैन करें", scanAdded: (n: string, r: string) => `जुड़ा ${n} · ${r}`, scanTwice: "इस बिल में पहले से है", scanSold: (d: string) => `पहले ही बिक चुका${d ? " (" + d + ")" : ""}`,
+      scanNone: "Busy में नहीं मिला", scanNoRate: "जुड़ा — टैग पर रेट नहीं, रेट लिखें", addAnyway: "फिर भी जोड़ें", scanDone: "हो गया", scanCount: (n: number, t: string) => `${n} जुड़े · ${t}`, scanLook: "देख रहे हैं…", },
   },
   purchase: {
     en: { label: "PURCHASE", title: "Purchase entry", search: "Search supplier or number", newQ: "New purchase", none: "No purchases yet",
@@ -100,11 +106,12 @@ const O: Record<Exclude<Kind, "quotation">, Record<Lang, Partial<Words> & Record
   },
 };
 type W = Words & { queued?: string; howPaid?: string; cash?: string; upi?: string; card?: string; credit?: string; creditNeedsBusy?: string; printing?: string; printed?: string; printFail?: string; printWait?: string; printAgain?: string;
-  brand?: string; style?: string; design?: string; more?: string; tags?: (n: number) => string; testTags?: string };
+  brand?: string; style?: string; design?: string; more?: string; tags?: (n: number) => string; testTags?: string;
+  scan?: string; scanAdded?: (n: string, r: string) => string; scanTwice?: string; scanSold?: (d: string) => string; scanNone?: string; scanNoRate?: string; addAnyway?: string; scanDone?: string; scanCount?: (n: number, t: string) => string; scanLook?: string };
 const words_ = (kind: Kind, lang: Lang): W => (kind === "quotation" ? T[lang] : { ...T[lang], ...(O[kind][lang] as Partial<W>) }) as W;
 
 export type Line = { item_code: number | null; item_name: string; unit: string | null; qty: number; rate: number; rate_from_busy: number | null; discount_pct: number; gst_rate: number | null;
-  p1?: string | null; p2?: string | null; p3?: string | null; tag_price?: number | null; labels?: number | null };
+  p1?: string | null; p2?: string | null; p3?: string | null; tag_price?: number | null; labels?: number | null; bcn?: string | null };
 type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string; notes?: string | null; valid_days?: number | null };
 type Cust = { code: number | null; name: string; mobile: string | null };
 type V = { k: "list" } | { k: "party"; edit?: Doc & { lines: Line[] } } | { k: "entry"; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null } | { k: "view"; id: string };
@@ -302,6 +309,13 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
   const buy = kind === "purchase"; const sale = kind === "invoice";
   const [p1, setP1] = useState(""); const [p2, setP2] = useState(""); const [p3, setP3] = useState("");
   const [paying, setPaying] = useState(false);
+  // scanning tags onto an invoice: camera stays open, each tag is added at its tag price
+  const [scanOpen, setScanOpen] = useState(false);
+  type ScanLog = { id: number; text: string; tone: "ok" | "warn" | "bad"; piece?: Record<string, any> };
+  const [scanLog, setScanLog] = useState<ScanLog[]>([]); const [scanAdds, setScanAdds] = useState(0);
+  const logId = useRef(0);
+  const linesRef = useRef<Line[]>([]);
+  const pushLog = (x: Omit<ScanLog, "id">) => setScanLog((l) => [{ ...x, id: ++logId.current }, ...l].slice(0, 4));
   const [notes, setNotes] = useState(init.notes ?? ""); const [noteOpen, setNoteOpen] = useState(!!init.notes);
   const [rateFrom, setRateFrom] = useState<string | null>(null);
   useBack(true, onBack);
@@ -364,13 +378,41 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
     const n = text.trim(); if (!n) return;
     pickItem({ code: 0, name: n, alias: null, unit: null, sale_rate: null, mrp: null, gst_rate: null });
   }
+  linesRef.current = lines;
+  function addPiece(pc: Record<string, any>) {
+    const rate = Number(pc.tag_price ?? pc.sale_rate ?? pc.mrp ?? 0);
+    const ln: Line = { item_code: pc.item_code ?? null, item_name: pc.item_name ?? String(pc.bcn), unit: pc.unit ?? null, qty: 1, rate,
+      rate_from_busy: rate || null, discount_pct: 0, gst_rate: pc.gst_rate ?? null, bcn: pc.bcn ?? null, p1: pc.p1 ?? null, p2: pc.p2 ?? null, p3: pc.p3 ?? null };
+    setLines((l) => [...l, ln]); linesRef.current = [...linesRef.current, ln]; setScanAdds((n) => n + 1);
+    pushLog(rate ? { text: s.scanAdded!(ln.item_name, rupees(rate)), tone: "ok" } : { text: `${ln.item_name} — ${s.scanNoRate}`, tone: "warn" });
+  }
+  async function scanned(raw: string) {
+    const code = raw.trim(); if (!code) return;
+    if (linesRef.current.some((l) => l.bcn && l.bcn.toUpperCase() === code.toUpperCase())) { pushLog({ text: `${code} — ${s.scanTwice}`, tone: "bad" }); return; }
+    const cid = cidRef.current ?? (await companyId());
+    const { data } = cid ? await supabase.rpc("invoice_piece", { p_company: cid, p_bcn: code }) : { data: null };
+    const pc = data as Record<string, any> | null;
+    if (pc) {
+      if (Number(pc.qty) <= 0 && Number(pc.sold_count) > 0) { pushLog({ text: `${pc.item_name ?? code} — ${s.scanSold!(pc.sold_date ? day(pc.sold_date) : "")}`, tone: "bad", piece: pc }); return; }
+      addPiece(pc); return;
+    }
+    // not a tagged piece: maybe the item's own barcode (alias) — one more of that item
+    const icode = await itemByCode(code);
+    if (icode != null) {
+      const { data: it } = await supabase.from("busy_items").select("code,name,unit,sale_rate,mrp,gst_rate").eq("company_id", cid).eq("code", icode).maybeSingle();
+      if (it) { addPiece({ item_code: it.code, item_name: it.name, unit: it.unit, gst_rate: it.gst_rate, sale_rate: it.sale_rate, mrp: it.mrp, bcn: null }); return; }
+    }
+    pushLog({ text: `${code} — ${s.scanNone}`, tone: "bad" });
+  }
   function reset() { setBoxErr(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setP1(""); setP2(""); setP3(""); setHint(null); setEditAt(null); setFound([]); focus(); }
   function commit() {
     if (!item) return;
     if (!(num(rate) > 0)) { setStep("rate"); setBoxErr(s.needRate); focus(); return; }
     const q = num(qty) || 1; const r = num(rate); const d = buy ? 0 : Math.min(100, num(disc));
     const ln: Line = { item_code: item.code || null, item_name: item.name, unit: item.unit, qty: q, rate: r, rate_from_busy: busyRate, discount_pct: d, gst_rate: item.gst_rate,
-      ...(buy ? { tag_price: num(disc) || null, p1: p1.trim() || null, p2: p2.trim() || null, p3: p3.trim() || null, labels: Math.max(1, Math.round(q)) } : {}) };
+      ...(buy ? { tag_price: num(disc) || null, p1: p1.trim() || null, p2: p2.trim() || null, p3: p3.trim() || null, labels: Math.max(1, Math.round(q)) } : {}),
+      // a scanned piece keeps its tag number and details when its line is changed
+      ...(!buy && editAt != null && lines[editAt]?.bcn ? { bcn: lines[editAt].bcn, p1: lines[editAt].p1, p2: lines[editAt].p2, p3: lines[editAt].p3 } : {}) };
     setLines((ls) => editAt != null ? ls.map((x, i) => (i === editAt ? ln : x)) : [...ls, ln]);
     reset();
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
@@ -446,6 +488,7 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{l.item_name}</Text>
                   <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 400) }}>{fmtQty(l.qty)}{l.unit ? " " + l.unit : ""} × {rupees(l.rate)}{l.discount_pct ? ` · ${l.discount_pct}% off` : ""}{buy && l.tag_price ? ` · tag ${rupees(l.tag_price)}` : ""}{!buy && l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}</Text>
+                  {!buy && l.bcn ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[`Tag ${l.bcn}`, l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
                   {buy && (l.p1 || l.p2 || l.p3) ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
                 </View>
                 <Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{rupees(amountOf(l))}</Text>
@@ -548,6 +591,12 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
             </Pressable>
           ) : null}
           {item ? <Pressable accessibilityLabel="Cancel" onPress={reset} style={{ width: 40, height: 48, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={20} /></Pressable> : null}
+          {sale && !item && step === "item" ? (
+            <Pressable accessibilityLabel={s.scan} onPress={() => { Keyboard.dismiss(); setScanLog([]); setScanAdds(0); setScanOpen(true); }}
+              style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, backgroundColor: c.teal, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+              <IconScan size={22} />
+            </Pressable>
+          ) : null}
           {!item && !text.trim() && lines.length ? (
             <Pressable accessibilityRole="button" onPress={() => void save()} disabled={saving}
               style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: saving ? 0.6 : pressed ? 0.85 : 1 })}>
@@ -557,6 +606,23 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
         </View>
         )}
       </View>
+      {sale ? <Scanner open={scanOpen} keep lang={lang} onClose={() => { setScanOpen(false); focus(); }} onCode={(x) => void scanned(x)} footer={
+        <View style={{ backgroundColor: "rgba(0,0,0,0.78)", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24 + bottom, gap: 8 }}>
+          {scanLog.length ? scanLog.map((x) => (
+            <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: x.tone === "ok" ? "#5DCAA5" : x.tone === "warn" ? c.orange : "#F09595" }} />
+              <Text numberOfLines={2} style={{ flex: 1, fontSize: 14, color: "#fff", fontFamily: font(lang, 700) }}>{x.text}</Text>
+              {x.piece ? <Pressable accessibilityRole="button" onPress={() => { addPiece(x.piece!); setScanLog((l) => l.filter((y) => y.id !== x.id)); }}
+                style={{ paddingHorizontal: 10, height: 32, borderRadius: 8, borderWidth: 1, borderColor: "#fff", alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 12, color: "#fff", fontFamily: font(lang, 800) }}>{s.addAnyway}</Text></Pressable> : null}
+            </View>)) : <Text style={{ fontSize: 14, color: "#fff", textAlign: "center", fontFamily: font(lang, 700) }}>{lang === "hi" ? "टैग के बारकोड पर कैमरा रखें" : "Point at the barcode on the tag"}</Text>}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 6 }}>
+            <Text style={{ flex: 1, fontSize: 15, color: "#fff", fontFamily: font(lang, 800) }}>{s.scanCount!(scanAdds, rupees(total))}</Text>
+            <Pressable accessibilityRole="button" onPress={() => { setScanOpen(false); focus(); }}
+              style={({ pressed }) => ({ height: 48, paddingHorizontal: 22, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
+              <Text style={{ fontSize: 15, color: c.white, fontFamily: font(lang, 800) }}>{s.scanDone}</Text></Pressable>
+          </View>
+        </View>} /> : null}
     </View>
   );
 }
