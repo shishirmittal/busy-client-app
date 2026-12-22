@@ -13,6 +13,6 @@ function open(exe, file, password) {
     apply: (change) => ask({ cmd: "apply", ...change }),
     close: () => { try { p.stdin.end(); } catch { /* gone */ } },
   };
-  return ask({ cmd: "open", file: path.resolve(file), password }).then((info) => Object.assign(src, info));
+  return ask({ cmd: "open", file: path.resolve(file), password }).then((info) => Object.assign(src, info), (e) => { src.close(); throw e; });
 }
 module.exports = { open };
