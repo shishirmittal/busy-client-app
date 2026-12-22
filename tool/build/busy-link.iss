@@ -22,6 +22,8 @@ WizardStyle=modern
 UninstallDisplayName=Busy Link
 [Files]
 Source: "..\dist\busy-link.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\writer\busy-write.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\writer\busy-write.exe.config"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\dist\tray\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 [Dirs]
 Name: "{commonappdata}\BusyLink"; Permissions: users-modify

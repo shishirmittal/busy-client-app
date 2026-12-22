@@ -96,7 +96,7 @@ async function plan(doc, src) {
         if (l.pieces.length === 1) sr = h[0].SrNo;
       }
       const v = l.pieceRate != null ? l.pieceRate : l.rate;
-      ins.push(["ItemParamDet", { ...base, RecType: 1, VchItemSN: x.n, ItemCode: l.item, MCCode: doc.godown, SrNo: sr, CM1: doc.party, C1: p.p1 || "", C2: p.p2 || "", C3: p.p3 || "", C12: sale ? "0" : "", C13: sale ? "0" : "", Value1: s, Value2: s, D1: v, D2: v, D4: tag, D5: s * v, D6: 1, D7: s * v, D8: v, D9: v, BCN: bcn, AutoBCN: ab, OrgDate: Z }]);
+      ins.push(["ItemParamDet", { VchCode: vc, VchType: doc.type, Date: D, VchNo: V, RecType: 1, VchItemSN: x.n, ItemCode: l.item, MCCode: doc.godown, SrNo: sr, CM1: doc.party, C1: p.p1 || "", C2: p.p2 || "", C3: p.p3 || "", C12: sale ? "0" : "", C13: sale ? "0" : "", Value1: s, Value2: s, D1: v, D2: v, D4: tag, D5: s * v, D6: 1, D7: s * v, D8: v, D9: v, BCN: bcn, AutoBCN: ab, OrgDate: Z }]);
     }
   }
   S.forEach((s, i) => ins.push(["Tran2", { ...base, RecType: 3, MasterCode1: s.m.Code, SrNo: i + 1, Value3: s.amount }]));

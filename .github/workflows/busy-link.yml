@@ -32,6 +32,14 @@ jobs:
           dotnet build tray/BusyLink.csproj -c Release -o dist/tray
           Get-ChildItem dist/tray -Recurse | Select-Object FullName, Length
           if (-not (Test-Path dist/tray/BusyLink.exe)) { throw "BusyLink.exe missing" }
+      - name: Build the Busy writer (32-bit) and prove it on a made-up Access file
+        shell: pwsh
+        run: |
+          dotnet build writer/BusyWrite.csproj -c Release -o dist/writer
+          if (-not (Test-Path dist/writer/busy-write.exe)) { throw "busy-write.exe missing" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\bw" | Out-Null
+          & "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File test/make-test-mdb.ps1 -File "$env:RUNNER_TEMP\bw\test.mdb" -Password "Made-Up-1"
+          node test/writer-check.js dist/writer/busy-write.exe "$env:RUNNER_TEMP\bw\test.mdb" "Made-Up-1"
       - name: Build the installer (Inno Setup)
         shell: pwsh
         run: |
