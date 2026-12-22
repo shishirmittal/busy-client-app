@@ -159,6 +159,50 @@ Deno.serve(async (req) => {
         return json({ ok: true, id: data.id });
       }
 
+      // ---- Writing app bills into Busy. The next bill of THIS company that is waiting, with what the tool needs to write it. ----
+      case "write_next": {
+        const c = await company(b.company_id);
+        const { data: wp } = await admin.from("write_permission").select("writing_on, paused_reason, voucher_series, consent_signed_on").eq("client_id", client_id).maybeSingle();
+        if (!wp?.writing_on || wp.paused_reason || !wp.consent_signed_on) return json({ ok: true, off: true });
+        const { data: co } = await admin.from("client_busy_companies").select("engine, busy_version_seen, busy_version_checked").eq("id", c.id).single();
+        if (co?.engine !== "access") return json({ ok: true, off: true });
+        // Busy was updated since its version was checked: stop and wait for a person
+        if (co.busy_version_checked && co.busy_version_seen && co.busy_version_checked !== co.busy_version_seen) {
+          await must(admin.from("write_permission").update({ paused_reason: `Busy changed from version ${co.busy_version_checked} to ${co.busy_version_seen}. Writing is paused until it is checked.` }).eq("client_id", client_id));
+          return json({ ok: true, off: true });
+        }
+        // a bill picked up 3 minutes ago and never answered (PC closed) is offered again; the tool asks Busy first whether it is already there
+        await must(admin.from("busy_write_queue").update({ status: "queued" }).eq("client_id", client_id).eq("status", "sending").lt("picked_at", new Date(Date.now() - 3 * 60000).toISOString()));
+        const { data: q, error } = await admin.from("busy_write_queue").select("id, document_id, tries").eq("client_id", client_id).eq("status", "queued").order("id").limit(10);
+        if (error) throw new Error(error.message);
+        for (const row of q ?? []) {
+          const { data: doc } = await admin.from("documents").select("id, kind, app_no, doc_date, party_code, party_name, party_mobile, pay_mode, total, made_by, status, company_id")
+            .eq("id", row.document_id).eq("client_id", client_id).maybeSingle();
+          if (!doc || doc.company_id !== c.id || doc.kind !== "invoice" || doc.status !== "queued") continue;   // another company's bill, or not a sale: left alone
+          if ((row.tries ?? 0) >= 5) { await must(admin.from("busy_write_queue").update({ status: "failed", error: "Tried 5 times." }).eq("id", row.id)); continue; }
+          const { data: got } = await admin.from("busy_write_queue").update({ status: "sending", picked_at: new Date().toISOString(), tries: (row.tries ?? 0) + 1 }).eq("id", row.id).eq("status", "queued").select("id");
+          if (!got?.length) continue;
+          const { data: lines } = await admin.from("document_lines").select("line_no, item_code, item_name, qty, rate, discount_pct, bcn").eq("document_id", doc.id).eq("client_id", client_id).order("line_no");
+          const { data: sec } = await admin.from("tool_secrets").select("value").eq("key", "busy_access_password").maybeSingle();
+          return json({ ok: true, job: { queue_id: row.id, doc, lines: lines ?? [], settings: wp.voucher_series ?? {}, secret: sec?.value ?? "" } });
+        }
+        return json({ ok: true, job: null });
+      }
+
+      case "write_done": {
+        const { data: row } = await admin.from("busy_write_queue").select("id, document_id, status").eq("id", Number(b.queue_id)).eq("client_id", client_id).maybeSingle();
+        if (!row) return json({ ok: false, why: "no_such_job" }, 404);
+        const { data: doc } = await admin.from("documents").select("id, made_by, app_no").eq("id", row.document_id).eq("client_id", client_id).single();
+        const ok = !!b.ok, now = new Date().toISOString();
+        const err = ok ? null : String(b.error || "failed").slice(0, 400);
+        await must(admin.from("busy_write_queue").update({ status: ok ? "done" : "failed", done_at: now, error: err }).eq("id", row.id));
+        await must(admin.from("documents").update(ok ? { status: "in_busy", busy_vch_no: String(b.vch_no || "").slice(0, 40), busy_total: Number(b.total) || null, busy_error: null, updated_at: now }
+          : { busy_error: err, updated_at: now }).eq("id", doc!.id).eq("client_id", client_id));
+        await must(admin.from("busy_write_log").insert({ client_id, queue_id: row.id, user_id: doc!.made_by, sent: { app_no: doc!.app_no, pc: b.pc ?? null, total: b.total ?? null, exact: b.exact ?? null, error: err },
+          busy_vch_code: ok ? Number(b.vch_code) || null : null, busy_vch_no: ok ? String(b.vch_no || "") : null, result: ok ? "written" : "failed" }));
+        return json({ ok: true });
+      }
+
       case "error": {
         await must(admin.from("tool_installs").update({ last_error: String(b.error || "").slice(0, 500) }).eq("id", install_id));
         return json({ ok: true });

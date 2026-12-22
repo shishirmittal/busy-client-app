@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.3", date: "2026-12-23",
+    en: ["Test shops only: a sales invoice saved here is written into Busy by Busy Link. The invoice then shows \"In Busy\" with Busy's own bill number, or \"Did not reach Busy\" if it could not be written.",
+         "The app now always uses the Busy data that Busy Link copied most recently."],
+    hi: ["सिर्फ़ टेस्ट दुकानों में: यहाँ सेव किया बिक्री बिल Busy Link से Busy में लिखा जाता है। बिल पर Busy का अपना बिल नंबर के साथ \"Busy में\" दिखेगा, या न लिख पाने पर \"Busy में नहीं गया\"।",
+         "ऐप अब हमेशा वही Busy डेटा लेता है जो Busy Link ने सबसे हाल में कॉपी किया।"],
+  },
   {
     v: "0.2.2", date: "2026-12-22",
     en: ["Scan tags on an invoice one at a time: a small camera window reads one tag and stops, its details show, and it is added only when you press Add. The list builds on the same screen.",

@@ -60,7 +60,7 @@ async function plan(doc, src) {
 
   // account lines: + is credit, - is debit
   const g = T.party, acc = [], put = (code, v) => { if (r2(v)) acc.push({ code, v: r2(v) }); };
-  const money = (doc.money || []).filter((m) => m.amount > 0), paid = r2(money.reduce((a, m) => a + m.amount, 0));
+  const money = (doc.money || []).map((m) => (m.amount === "all" ? { ...m, amount: total } : m)).filter((m) => m.amount > 0), paid = r2(money.reduce((a, m) => a + m.amount, 0));
   if (paid > total) no("More money than the bill."); if (paid && doc.type !== 9) no("Money is only taken on a sale.");
   for (const m of money) put(m.acc, g * m.amount);
   put(doc.party, g * (total - paid)); put(st.CM1, -g * taxable);
@@ -110,7 +110,7 @@ async function plan(doc, src) {
   ins.push(["VchOtherInfo", { VchCode: vc, ...of, Transport: doc.transport || "", Station: doc.station != null ? doc.station : "", PurchaseBillNo: doc.type === 2 ? doc.billNo || "" : doc.vchNo, PurchaseBillDate: dmy(doc.type === 2 ? doc.billDate || doc.date : doc.date), GrDate: doc.type === 9 || doc.type === 10 ? D : Z, I1: sale ? 0 : 1, PinCode: doc.type === 9 || doc.type === 10 ? addr.PINCode || "" : "", EWayBillDate: doc.type === 9 || doc.type === 10 ? Z19 : Z }]);
   if (doc.type !== 2) ins.push(["BillingDet", { VchCode: vc, PartyName: own ? party.PrintName || party.Name : b.name, Address1: own ? addr.Address1 || "" : b.address1 || "", Address2: own ? addr.Address2 || "" : "", Address3: own ? addr.Address3 || "" : "", Address4: own ? addr.Address4 || "" : "", MobileNo: own ? addr.Mobile || "" : b.mobile || "", Email: own ? addr.Email || "" : "", ITPAN: own ? addr.ITPAN || "" : "", StateCode: state, GSTNo: gstin, TypeOfDealer: regd }]);
   if (doc.type === 3 || doc.type === 10) ins.push(["OrgSalePurc", { VchCode: vc, VchDate: D }]);
-  ins.push(["CheckList", { Type: 2, Code: vc, Action: 1, ActionTime: doc.now, UserName: doc.user, D1: qtyAll, D2: qtyAll, D3: total, ComputerName: doc.pc }]);
+  ins.push(["CheckList", { Type: 2, Code: vc, Action: 1, ActionTime: doc.now, UserName: doc.user, D1: qtyAll, D2: qtyAll, D3: total, ComputerName: doc.pc, ...(doc.note ? { Notes: doc.note } : {}) }]);
 
   await folio(src, doc, acc, L, T.stock, upd, ins);
   const exact = await dailySum(src, doc, D, vc, acc, L, T.stock, upd, ins);

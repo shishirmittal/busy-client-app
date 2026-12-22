@@ -8,12 +8,17 @@ export type Ageing = { balance: number; buckets: { d0: number; d31: number; d61:
 export type LedgerRow = { date: string; type: number; no: string | null; dr: number; cr: number; bal: number };
 export type Ledger = { opening: number; closing: number; rows: LedgerRow[] };
 
-// The shop's Busy company (first one; a shop with several picks later).
+// The shop's Busy company: the one copied most recently.
 let companyCache: string | null = null;
 export async function companyId(): Promise<string | null> {
   if (companyCache) return companyCache;
-  const { data } = await supabase.from("busy_accounts").select("company_id").limit(1);
-  companyCache = (data?.[0]?.company_id as string) ?? null;
+  // the company Busy Link copied most recently (a shop that changed its Busy data folder has older copies too)
+  const { data: co } = await supabase.from("client_busy_companies").select("id,last_sync").not("last_sync", "is", null).order("last_sync", { ascending: false }).limit(1);
+  companyCache = (co?.[0]?.id as string) ?? null;
+  if (!companyCache) {
+    const { data } = await supabase.from("busy_accounts").select("company_id").limit(1);
+    companyCache = (data?.[0]?.company_id as string) ?? null;
+  }
   return companyCache;
 }
 export function forgetCompany() { companyCache = null; }

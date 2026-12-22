@@ -45,6 +45,7 @@ async function loop() {
       pausedUntil: pausedUntil > Date.now() ? new Date(pausedUntil).toISOString() : null }),
   };
   require("./setup").start({ engine });
+  require("./write/job").start();   // bills saved in the phone app -> Busy (only where the server says writing is on)
   for (;;) {
     const cfg = C.current();
     if (pausedUntil && Date.now() >= pausedUntil) engine.pause(0);

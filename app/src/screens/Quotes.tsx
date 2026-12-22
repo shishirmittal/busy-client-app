@@ -111,7 +111,7 @@ const words_ = (kind: Kind, lang: Lang): W => (kind === "quotation" ? T[lang] : 
 
 export type Line = { item_code: number | null; item_name: string; unit: string | null; qty: number; rate: number; rate_from_busy: number | null; discount_pct: number; gst_rate: number | null;
   p1?: string | null; p2?: string | null; p3?: string | null; tag_price?: number | null; labels?: number | null; bcn?: string | null };
-type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string; notes?: string | null; valid_days?: number | null };
+type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string; notes?: string | null; valid_days?: number | null; busy_vch_no?: string | null; busy_error?: string | null };
 type Cust = { code: number | null; name: string; mobile: string | null };
 type V = { k: "list" } | { k: "party"; edit?: Doc & { lines: Line[] } } | { k: "entry"; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null } | { k: "view"; id: string };
 
@@ -146,14 +146,15 @@ function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: La
   const s = words_(kind, lang); const pb = useBarSpace();
   const [q, setQ] = useState(""); const [rows, setRows] = useState<Doc[] | null>(null); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
-    let r = supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at").eq("kind", kind);
+    let r = supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,busy_vch_no,busy_error").eq("kind", kind);
     for (const w of words(q)) r = r.or(`party_name.ilike.%${w}%,app_no.ilike.%${w}%`);
     const { data } = await r.order("created_at", { ascending: false }).limit(60);
     setRows((data ?? []) as Doc[]);
   }, [q, kind]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
   const status = (d: Doc) => d.status === "cancelled" ? <Chip text={s.cancelled} tone="grey" lang={lang} /> : d.status === "draft" ? <Chip text={s.draft} tone="orange" lang={lang} />
-    : d.status === "queued" && s.queued ? <Chip text={s.queued} tone="teal" lang={lang} /> : <Chip text={s.inBusy} tone="teal" lang={lang} />;
+    : d.status === "queued" && d.busy_error ? <Chip text={lang === "hi" ? "Busy में नहीं गया" : "Did not reach Busy"} tone="orange" lang={lang} />
+    : d.status === "queued" && s.queued ? <Chip text={s.queued} tone="teal" lang={lang} /> : <Chip text={d.busy_vch_no ? `${s.inBusy} · ${d.busy_vch_no}` : s.inBusy} tone="teal" lang={lang} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       {onBack ? <>
@@ -647,7 +648,7 @@ function QuoteView({ kind, id, lang, shop, onBack, onNew, onEdit }: { kind: Kind
   const [d, setD] = useState<(Doc & { lines: Line[] }) | null>(null); const [pdfBusy, setPdfBusy] = useState(false);
   useEffect(() => {
     void (async () => {
-      let a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes,valid_days").eq("id", id).maybeSingle();
+      let a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes,valid_days,busy_vch_no,busy_error").eq("id", id).maybeSingle();
       if (a.error) a = await supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,notes").eq("id", id).maybeSingle() as typeof a;
       const b = await supabase.from("document_lines").select(quote ? "item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no" : "item_code,item_name,unit,qty,rate,rate_from_busy,discount_pct,gst_rate,line_no,p1,p2,p3,tag_price,labels").eq("document_id", id).order("line_no");
       if (!quote) { const x = await supabase.from("documents").select("pay_mode,supplier_bill_no").eq("id", id).maybeSingle(); if (x.data) setExtra(x.data as typeof extra); }
