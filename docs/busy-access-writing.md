@@ -37,3 +37,18 @@ Raw recordings: D:\RV\Busy-Recorder\recipes (hold party details, never put in th
 
 ## Not recorded yet
 Card payment, cash refund, part payment on Counter Sale, edit, cancel, delete, bill-by-bill adjustment against an old reference, 18% items.
+
+## Planner and its proof (22 Dec 2026)
+- `tool/src/write/plan.js` works out every row Busy writes for a sale (9), sales return (3), purchase (2) and purchase return (10). It only reads and returns a list; it writes nothing and is not wired into Busy Link yet.
+- `tool/test/replay.js`: the 11 recorded vouchers, 37,600 fields, 0 differences (and it does fail when the planner is broken on purpose).
+- `tool/test/history.js`: the shop's older vouchers, voucher rows only (not running totals), ignoring the discount-structure code and account line order: sale 2,665 of 2,669, purchase 484 of 484 (supplier's total typed), purchase return 356 of 358, sales return 9 of 23 (cash refund on the Cash account is not rounded to a rupee: still to do).
+- Not handled, refused or left out: bill-level discount (sundry 1186), GST typed as a sundry, charge lines with no quantity (courier), a return line inside a sale (exchange), items in more than one godown.
+- Discount as the shop types it: "10PP+89AB" = 10 % plus 89 rupees a piece knocked off (to reach a round total). D10 = rupees, D9 = the resulting %.
+- Rounding: discount and tax-inclusive GST = VB Round (an exact half goes to the even paisa); tax on top = half up; bill total = half up to the rupee.
+- Money: cash = CashAmt, UPI = CCAmt1 (2812), card = CCAmt2 (2814).
+
+## STOP: the Access files have a database password (found 22 Dec 2026)
+- db.bds and the year file carry a database password set by Busy's makers. Windows' own Access driver would ask for it, so the planned writer cannot open the file.
+- Only its presence was checked. It was not read, and must not be recovered or worked around: it is Busy's lock, not the shop's to waive.
+- Our reader (`mdb-reader`) opens the files without asking for it. Raise this with Busy together with the writing question before the product is sold.
+- Official routes on busy.in: "BUSY API Services" plug-in (ask Busy / a solution partner), Data Export / Import XML (Standard and Enterprise editions), Import Vouchers from Excel (all editions).
