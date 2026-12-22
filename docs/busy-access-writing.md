@@ -52,3 +52,11 @@ Card payment, cash refund, part payment on Counter Sale, edit, cancel, delete, b
 - Only its presence was checked. It was not read, and must not be recovered or worked around: it is Busy's lock, not the shop's to waive.
 - Our reader (`mdb-reader`) opens the files without asking for it. Raise this with Busy together with the writing question before the product is sold.
 - Official routes on busy.in: "BUSY API Services" plug-in (ask Busy / a solution partner), Data Export / Import XML (Standard and Enterprise editions), Import Vouchers from Excel (all editions).
+
+## Writing into Access: go-ahead and test series (22–23 Dec 2026)
+- Shishir: Busy gives the Access file password to every reseller and customer, so using it on a shop's own data is like using the SQL login. Decision: write into Access. The password is kept in the closed table `tool_secrets` (key `busy_access_password`) and reaches Busy Link from the server; never in code. Control panel box to change it: not built yet.
+- `tool/writer` = busy-write.exe (32-bit, Jet OLEDB, JSON lines): open / rows / max / last / apply. apply is one transaction with guards; refuses unless `BUSY-LINK-TEST-COPY.txt` sits beside the Busy file. Proven on GitHub's Windows machine with a made-up password-locked file. Shipped inside Busy Link 0.6.0 but nothing calls it yet.
+- `tool/src/write/fill.js` gives every row all its columns, shaped like a row Busy wrote; replay is strict (null vs "" vs 0) and still 0 differences.
+- Roopvarsha test company, the app's own series (each has one hand-typed voucher): Sales `09APP` = series code 3544, first bill `APP/101` (AutoVchNo 1; next = APP/102, AutoVchNo 2). Purchase `02APP` = 3545, first `RS/1` (AutoVchNo 1). Busy's last VchCode after these: 5225.
+- Seen in his hand-typed purchases: purchase type 1241 posts CGST 1132 + SGST 1131 (tax on top); supplier 2869 is bill-by-bill (Tran3 row, No = supplier's bill no.).
+- Next: mark the test company (the marker file), Busy Link job loop (bill saved in the app → plan → apply → log → "in Busy" on the phone), app-side settings (discount % + staff limit + rupees off, salesman per user), then his check in Busy.
