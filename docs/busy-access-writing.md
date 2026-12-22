@@ -60,3 +60,10 @@ Card payment, cash refund, part payment on Counter Sale, edit, cancel, delete, b
 - Roopvarsha test company, the app's own series (each has one hand-typed voucher): Sales `09APP` = series code 3544, first bill `APP/101` (AutoVchNo 1; next = APP/102, AutoVchNo 2). Purchase `02APP` = 3545, first `RS/1` (AutoVchNo 1). Busy's last VchCode after these: 5225.
 - Seen in his hand-typed purchases: purchase type 1241 posts CGST 1132 + SGST 1131 (tax on top); supplier 2869 is bill-by-bill (Tran3 row, No = supplier's bill no.).
 - Next: mark the test company (the marker file), Busy Link job loop (bill saved in the app → plan → apply → log → "in Busy" on the phone), app-side settings (discount % + staff limit + rupees off, salesman per user), then his check in Busy.
+
+## First bill written from the phone (23 Dec 2026, 00:30)
+- App invoice INV/2627/0004 (Roopvarsha test shop, tag S10913672, ₹2,311 cash, party 3063) → Busy Link 0.6.1 on jcm-server → Busy test company as APP/102 (VchCode 5226) in about 15 seconds. Shishir opened it in Busy: "Opens fine, all correct"; phone shows "In Busy · APP/102".
+- Flow: finish_document queues the bill when write_permission is on → Busy Link `write/job.js` asks `write_next` every 20 s → plan + fill → journal in ProgramData\BusyLink\writes → busy-write.exe apply → `write_done` → documents.status in_busy + busy_vch_no, busy_write_log row. A repeat is caught by asking Busy for CheckList.Notes = "App <app no>".
+- Shop settings live in write_permission.voucher_series (series, counter party, sale types, godown, default salesman, round-off sundries, cash / UPI / card accounts).
+- App 0.2.3: uses the company Busy Link copied most recently (it used to take any company of the client).
+- Not done yet: purchases from the app, discount settings + rupees off, salesman per user, GST on receipt, app total worked out Busy's way (a discounted bill can differ by a rupee), undo of a written bill, control panel switches (writing on/off, settings, password), other shops' settings found automatically.
