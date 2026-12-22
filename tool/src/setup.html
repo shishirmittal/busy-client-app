@@ -431,7 +431,7 @@ async function drawPage(first) {
   const s = S; if (!s) return;
   const [col, head, sub] = look(s);
   $("#mshop").textContent = s.shop || (s.company && s.company.name) || "Your shop";
-  $("#mplan").textContent = PLAN && PLAN.plan ? `${PLAN.plan} plan` : "Busy Link " + s.version;
+  $("#mplan").textContent = PLAN && PLAN.plan ? `${PLAN.plan} plan · v${s.version}` : "Busy Link v" + s.version;
   $("#mwho1").textContent = s.owner ? "Linked by" : "Linked with"; $("#mwho").textContent = s.owner ? `${s.owner} · Owner` : "a connection key";
   $("#dot-home").style.background = col === "#1D9E75" ? "transparent" : col;
   if (first || curPage === "activity" || curPage === "home") { const h = await api("/api/history").catch(() => null); if (h) RUNS = h.runs; }

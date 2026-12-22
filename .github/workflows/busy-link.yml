@@ -39,15 +39,18 @@ jobs:
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source; if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
           & $iscc build/busy-link.iss
-          Get-Item dist/BusyLinkSetup.exe
+          # the file carries its version (BusyLinkSetup-0.5.1.exe); a plain copy keeps the fixed download link working
+          Copy-Item "dist/BusyLinkSetup-$env:BL_VERSION.exe" dist/BusyLinkSetup.exe
+          "BL_VERSION=$env:BL_VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-Item dist/BusyLinkSetup*.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: BusyLinkSetup
-          path: tool/dist/BusyLinkSetup.exe
+          name: BusyLinkSetup-${{ env.BL_VERSION }}
+          path: tool/dist/BusyLinkSetup-${{ env.BL_VERSION }}.exe
       - name: Put it on the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view busy-link-latest 2>$null; if ($LASTEXITCODE -ne 0) { gh release create busy-link-latest --title "Busy Link (latest)" --notes "Windows installer for Busy Link" }
-          gh release upload busy-link-latest dist/BusyLinkSetup.exe --clobber
+          gh release upload busy-link-latest dist/BusyLinkSetup.exe "dist/BusyLinkSetup-$env:BL_VERSION.exe" --clobber
