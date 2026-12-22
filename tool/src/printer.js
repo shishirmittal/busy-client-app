@@ -38,7 +38,8 @@ function receiptHtml(p) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     @page { margin: 4mm; }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; }
-    .rc { width: 72mm; font-size: 11.5px; line-height: 1.35; }
+    /* inner space on the left: many printers cannot print the first 4-5 mm of the paper */
+    .rc { box-sizing: border-box; width: 100%; max-width: 74mm; padding: 0 1mm 0 4mm; font-size: 11.5px; line-height: 1.35; }
     h1 { font-size: 16px; margin: 0; text-align: center; } .c { text-align: center; } .r { text-align: right; white-space: nowrap; }
     .sm { font-size: 10px; } hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
     table { width: 100%; border-collapse: collapse; } td { padding: 1px 0; vertical-align: top; }
@@ -70,14 +71,19 @@ function tspl(labels, opt = {}) {
   const out = [];
   for (const l of labels) {
     const n = Math.max(1, Math.min(500, Number(l.count) || 1));
+    // 8 dots = 1 mm. Font "2" is 12 dots a letter, font "3" is 16. Each line is cut to what fits, so nothing overlaps.
+    const W = Math.round(w * 8), L = 16, room = W - 2 * L;
     const top = [l.p1, l.p2].filter(Boolean).join(" ") || l.name;
-    const sub = l.p3 || (l.p1 || l.p2 ? l.name : "");
+    const sub = l.p3 && l.p3 !== "--" ? l.p3 : (l.p1 || l.p2 ? l.name : "");
+    const price = l.price != null && l.price !== "" ? `Rs ${inr(l.price)}` : "";
+    const priceW = price.length * 16;
+    const fit = (t, px, letter) => q(t).slice(0, Math.max(0, Math.floor(px / letter)));
     out.push(`SIZE ${w} mm,${h} mm`, `GAP ${gap} mm,0 mm`, "DIRECTION 1", "REFERENCE 0,0", "CLS",
-      `TEXT 16,8,"2",0,1,1,"${q(opt.shop || "")}"`,
-      `TEXT 16,30,"3",0,1,1,"${q(top)}"`,
-      sub ? `TEXT 16,58,"2",0,1,1,"${q(sub)}"` : "",
-      `BARCODE 16,82,"128",54,1,0,2,4,"${q(l.bcn)}"`,
-      l.price != null && l.price !== "" ? `TEXT 230,8,"3",0,1,1,"Rs ${q(inr(l.price))}"` : "",
+      `TEXT ${L},8,"2",0,1,1,"${fit(opt.shop || "", room, 12)}"`,
+      `TEXT ${L},32,"3",0,1,1,"${fit(top, room, 16)}"`,
+      sub ? `TEXT ${L},62,"2",0,1,1,"${fit(sub, room - priceW - 12, 12)}"` : "",
+      price ? `TEXT ${W - L - priceW},60,"3",0,1,1,"${price}"` : "",
+      `BARCODE ${L},90,"128",54,1,0,2,4,"${q(l.bcn)}"`,
       `PRINT ${n},1`);
   }
   return out.filter(Boolean).join("\r\n") + "\r\n";
