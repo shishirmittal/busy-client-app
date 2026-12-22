@@ -52,7 +52,7 @@ begin
   for l in select * from jsonb_array_elements(coalesce(p_lines, '[]')) loop
     i := i + 1;
     update document_lines set p1 = nullif(l->>'p1', ''), p2 = nullif(l->>'p2', ''), p3 = nullif(l->>'p3', ''),
-      tag_price = nullif(l->>'tag_price', '')::numeric, labels = nullif(l->>'labels', '')::int
+      tag_price = nullif(l->>'tag_price', '')::numeric, labels = nullif(l->>'labels', '')::int, bcn = nullif(l->>'bcn', '')
     where document_id = p_id and line_no = i;
   end loop;
   select coalesce(sum(round(qty * rate * (1 - discount_pct / 100), 0) * coalesce(gst_rate, 0) / (100 + coalesce(gst_rate, 0))), 0)

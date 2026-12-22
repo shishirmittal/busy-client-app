@@ -1,6 +1,15 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.1";
+export const VERSION = "0.2.2";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.2", date: "2026-12-22",
+    en: ["Scan tags on an invoice one at a time: a small camera window reads one tag and stops, its details show, and it is added only when you press Add. The list builds on the same screen.",
+         "Save now asks first, for quotations, invoices and purchases. Invoices and purchases then ask before printing. Nothing prints by itself.",
+         "Typing a rate now replaces Busy's rate in the box instead of adding digits after it."],
+    hi: ["बिल में टैग एक-एक करके स्कैन करें: छोटी कैमरा खिड़की एक टैग पढ़कर रुक जाती है, जानकारी दिखती है, और जोड़ें दबाने पर ही जुड़ता है। सूची उसी स्क्रीन पर बनती है।",
+         "अब सेव से पहले पूछा जाता है: कोटेशन, बिल और ख़रीद तीनों में। बिल और ख़रीद में प्रिंट से पहले भी पूछा जाता है। अपने आप कुछ नहीं छपता।",
+         "रेट लिखने पर अब पुराना रेट हटकर नया आता है, उसके आगे अंक नहीं जुड़ते।"],
+  },
   {
     v: "0.2.1", date: "2026-12-20",
     en: ["Sign-in can no longer get stuck: every step has a time limit, and typing the PIN closes the fingerprint window.",

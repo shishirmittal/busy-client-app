@@ -1,8 +1,8 @@
 -- "Client A reads Client B" test. Run in the Supabase SQL Editor of the busy-client-app project.
 -- It makes test rows, tries to cross the wall, then throws them all away (the final error undoes everything).
--- Pass = every "sees" is 0, every "writes"/"reads PIN"/"gives" is "refused", every "on B company" is 0 or {"off":true}. Result on 20 Dec 2026 (follow-ups, owners, remarks, profile, pack request): PASS.
+-- Pass = every "sees" is 0, every "writes"/"reads PIN"/"gives" is "refused", every "on B company" is 0 or {"off":true}. Result on 20 Dec 2026 (follow-ups, owners, remarks, profile, pack request): PASS. 22 Dec 2026 (invoices, printing, tag scan, company money): PASS.
 do $$
-declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int;
+declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int; da uuid; db uuid; jb bigint;
 begin
   insert into clients(name,status) values ('Test A','active') returning id into a;
   insert into clients(name,status) values ('Test B','active') returning id into b;
@@ -56,6 +56,33 @@ begin
   exception when others then r := r || jsonb_build_object('A lists B people','refused'); end;
   begin insert into documents(client_id,kind,party_name) values (b,'quotation','sneak'); r := r || jsonb_build_object('A writes into B','ALLOWED');
   exception when others then r := r || jsonb_build_object('A writes into B','refused'); end;
+  -- invoices, purchases, printing, tags, company money (22 Dec 2026)
+  execute 'reset role';
+  insert into client_packs(client_id,pack) values (a,'billing'),(a,'barcode'),(b,'billing'),(b,'barcode') on conflict do nothing;
+  insert into pack_access(user_id,client_id,pack) values (ua,a,'billing'),(ua,a,'barcode'),(ub,b,'billing'),(ub,b,'barcode') on conflict do nothing;
+  insert into documents(client_id,kind,party_name) values (b,'invoice','B invoice') returning id into db;
+  insert into documents(client_id,kind,party_name) values (a,'invoice','A invoice') returning id into da;
+  insert into document_lines(client_id,document_id,line_no,item_name,qty,rate) values (b,db,1,'B line',1,1);
+  insert into print_jobs(client_id,document_id,kind,payload,made_by) values (b,db,'receipt','{}',ub) returning id into jb;
+  insert into voucher_recordings(client_id,company_id,label) values (b,cb,'B rec');
+  insert into busy_pieces(client_id,company_id,bcn,item_code) values (b,cb,'BTAG1',1),(a,ca,'ATAG1',1);
+  execute 'set local role authenticated';
+  select count(*) into n from documents where kind = 'invoice'; r := r || jsonb_build_object('A sees own invoice (should be 1)', n);
+  select count(*) into n from document_lines where client_id = b; r := r || jsonb_build_object('A sees B invoice lines', n);
+  select count(*) into n from print_jobs; r := r || jsonb_build_object('A sees B print jobs', n);
+  r := r || jsonb_build_object('A print_status of B job (should be unknown)', public.print_status(jb)->>'status');
+  begin perform public.finish_document(db, '{}'); r := r || jsonb_build_object('A finishes B invoice','ALLOWED'); exception when others then r := r || jsonb_build_object('A finishes B invoice','refused'); end;
+  begin perform public.reprint_document(db, '{}'); r := r || jsonb_build_object('A prints B invoice','ALLOWED'); exception when others then r := r || jsonb_build_object('A prints B invoice','refused'); end;
+  begin perform public.save_doc_extra(db, '{}', '[]'); r := r || jsonb_build_object('A changes B invoice','ALLOWED'); exception when others then r := r || jsonb_build_object('A changes B invoice','refused'); end;
+  begin perform public.invoice_piece(cb, 'BTAG1'); r := r || jsonb_build_object('A scans B tag','ALLOWED'); exception when others then r := r || jsonb_build_object('A scans B tag','refused'); end;
+  r := r || jsonb_build_object('A scans B tag in own company (should be null)', public.invoice_piece(ca, 'BTAG1'), 'A scans own tag (should be ATAG1)', public.invoice_piece(ca, 'ATAG1')->>'bcn');
+  begin select count(*) into n from voucher_recordings; r := r || jsonb_build_object('A sees recordings', n); exception when others then r := r || jsonb_build_object('A sees recordings','refused'); end;
+  begin select (select count(*) from company_bills) + (select count(*) from company_expenses) into n; r := r || jsonb_build_object('A sees our company money', n); exception when others then r := r || jsonb_build_object('A sees our company money','refused'); end;
+  begin perform public.ctl_money(current_date, current_date); r := r || jsonb_build_object('A opens Money page','ALLOWED'); exception when others then r := r || jsonb_build_object('A opens Money page','refused'); end;
+  begin perform public.finish_document(da, null); r := r || jsonb_build_object('A finishes own invoice', 'ok'); exception when others then r := r || jsonb_build_object('A finishes own invoice', sqlerrm); end;
+  select count(*) into n from print_jobs where client_id = a; r := r || jsonb_build_object('Saving queued a print (should be 0)', n);
+  execute 'reset role'; update pack_access set pack = 'garment' where user_id = ua and pack = 'billing'; update users set role = 'staff' where id = ua; execute 'set local role authenticated';
+  begin perform public.invoice_piece(ca, 'ATAG1'); r := r || jsonb_build_object('Staff without Billing scans','ALLOWED'); exception when others then r := r || jsonb_build_object('Staff without Billing scans','refused'); end;
   execute 'reset role';
   select count(*) into n from documents where party_name = 'sneak via save' and client_id = b; r := r || jsonb_build_object('save_document row in B (admin check)', n);
   update users set role = 'staff' where id = ua;
