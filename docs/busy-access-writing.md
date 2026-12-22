@@ -1,0 +1,39 @@
+# What MS Access Busy writes for one voucher (recorded 22 Dec 2026)
+
+Eleven hand-typed vouchers on the Roopvarsha test copy (Busy 21, D:\RV on JCM-Server), recorded with tool/recorder-access.
+Raw recordings: D:\RV\Busy-Recorder\recipes (hold party details, never put in this repo).
+
+## Tables touched (everything is in db1YYYY.bds; db.bds never changed)
+| Table | Sale 9 | Purchase 2 | Purchase return 10 | Sales return 3 |
+|---|---|---|---|---|
+| Tran1, Tran2, VchOtherInfo, ItemParamDet, VchGSTSumItemWise, CheckList, Folio1, DailySum | yes | yes | yes | yes |
+| BillingDet | yes | no | yes | yes |
+| POSDet | only when money is taken (none on a credit sale) | no | no | no |
+| Tran3 (new reference) | only bill-by-bill parties | only bill-by-bill parties | only bill-by-bill parties | not seen |
+| OrgSalePurc | no | no | one row, code + date | one row, code + date |
+| Help2, Config, MastFootPrint | Busy's own look-up / screen memory, not voucher data | | | |
+
+## Line rules
+- Tran2 RecType 2 = item line, 1 = account line, 3 = bill sundry. Sale: Value1/2 negative qty, Value3 negative taxable. D4 list price, D9 discount %, D10 discount ₹, D2/D3/D5 price after discount (tax-paid), D6 before tax, D26 tag price, D12 / D33 GST % halves (D12 whole rate for IGST), D11 total tax, D14 / D34 halves, C1 discount text "10PP+0AB", CM7 3133 = "%+amount" structure, CM6 salesman, CM4 sale type.
+- Pieces of the same item, cost and design share one item line in purchase / purchase return (qty 2, two ItemParamDet rows). In sales every scanned piece had its own line, even the same item and design.
+- ItemParamDet: one row per piece: BCN, C1 brand, C2 style, C3 design, D1 rate, D4 tag price, Value1 ±1, VchItemSN = item line. Purchase adds AutoBCN: next number after the highest, BCN = "S109" + 5 digits (14020 → S10914020).
+- Purchase with a tax-inclusive type: D2 is the tax-paid cost, Value3 the taxable part. GST-ItemWise: cost before tax.
+- Account line order: party / cash / UPI first, then Sales or Purchase, freight, round off, taxes. Cash and UPI replace the party on a Counter Sale.
+- CashFlow (Tran2) and the second set of Folio1 / DailySum figures are filled only when the Cash account is on the voucher.
+- Sales return to Counter Sale left ₹ as credit on that account, no POSDet. A cash refund in this shop = party "Cash" (5 of the 25 old returns); not recorded yet.
+
+## Optional fields (VchOtherInfo)
+- Sale OF1 = delivery date yyyymmdd, OF2 = blouse pieces as "@" + 16 digits. Purchase OF1 = sale % for the whole voucher.
+- Sale price from the %: cost + (cost × % rounded UP to the next ₹5). Fits all five prices recorded (1,000/40, 1,395/65, 3,575/65, 1,595.50/62, 2,095/62). Older tags end in 11, 22, 33…, so staff also type prices by hand.
+
+## Running totals
+- Folio1: every account and item on the voucher AND every group above it. April = first box. Accounts D11–22 debit, D23–34 credit; items D11–22 qty out, D23–34 qty in, D35–46 / D47–58 second qty, D59–70 / D71–82 value out / in. Same layout as SQL Server Busy.
+- DailySum accounts: one row per account per day (Dr1 / Cr1). Items: two rows per day (godown and 0) with Dr / Cr = out / in and D1–D4 = closing qty, second qty, value and average rate. A back-dated purchase changes EVERY later day's row of that item (weighted average runs forward).
+
+## Shop habits that the app must follow
+- 10% discount on about 9 in 10 sale lines (October 2026). The app charges the full tag price today.
+- Every sale carries a salesman.
+- Purchase and sales return screens open on 15 / 17 Oct 2026 in this copy, sales on today's date: the app must send its own date.
+
+## Not recorded yet
+Card payment, cash refund, part payment on Counter Sale, edit, cancel, delete, bill-by-bill adjustment against an old reference, 18% items.
