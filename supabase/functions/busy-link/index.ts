@@ -176,13 +176,13 @@ Deno.serve(async (req) => {
         const { data: q, error } = await admin.from("busy_write_queue").select("id, document_id, tries").eq("client_id", client_id).eq("status", "queued").order("id").limit(10);
         if (error) throw new Error(error.message);
         for (const row of q ?? []) {
-          const { data: doc } = await admin.from("documents").select("id, kind, app_no, doc_date, party_code, party_name, party_mobile, pay_mode, total, made_by, status, company_id")
+          const { data: doc } = await admin.from("documents").select("id, kind, app_no, doc_date, party_code, party_name, party_mobile, pay_mode, total, made_by, status, company_id, supplier_bill_no, supplier_bill_date")
             .eq("id", row.document_id).eq("client_id", client_id).maybeSingle();
-          if (!doc || doc.company_id !== c.id || doc.kind !== "invoice" || doc.status !== "queued") continue;   // another company's bill, or not a sale: left alone
+          if (!doc || doc.company_id !== c.id || !["invoice", "purchase"].includes(doc.kind) || doc.status !== "queued") continue;   // another company's bill: left alone
           if ((row.tries ?? 0) >= 5) { await must(admin.from("busy_write_queue").update({ status: "failed", error: "Tried 5 times." }).eq("id", row.id)); continue; }
           const { data: got } = await admin.from("busy_write_queue").update({ status: "sending", picked_at: new Date().toISOString(), tries: (row.tries ?? 0) + 1 }).eq("id", row.id).eq("status", "queued").select("id");
           if (!got?.length) continue;
-          const { data: lines } = await admin.from("document_lines").select("line_no, item_code, item_name, qty, rate, discount_pct, bcn").eq("document_id", doc.id).eq("client_id", client_id).order("line_no");
+          const { data: lines } = await admin.from("document_lines").select("line_no, item_code, item_name, qty, rate, discount_pct, bcn, p1, p2, p3, tag_price").eq("document_id", doc.id).eq("client_id", client_id).order("line_no");
           const { data: sec } = await admin.from("tool_secrets").select("value").eq("key", "busy_access_password").maybeSingle();
           return json({ ok: true, job: { queue_id: row.id, doc, lines: lines ?? [], settings: wp.voucher_series ?? {}, secret: sec?.value ?? "" } });
         }
@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
       case "write_done": {
         const { data: row } = await admin.from("busy_write_queue").select("id, document_id, status").eq("id", Number(b.queue_id)).eq("client_id", client_id).maybeSingle();
         if (!row) return json({ ok: false, why: "no_such_job" }, 404);
-        const { data: doc } = await admin.from("documents").select("id, made_by, app_no").eq("id", row.document_id).eq("client_id", client_id).single();
+        const { data: doc } = await admin.from("documents").select("id, made_by, app_no, kind, party_name, supplier_bill_no").eq("id", row.document_id).eq("client_id", client_id).single();
         const ok = !!b.ok, now = new Date().toISOString();
         const err = ok ? null : String(b.error || "failed").slice(0, 400);
         await must(admin.from("busy_write_queue").update({ status: ok ? "done" : "failed", done_at: now, error: err }).eq("id", row.id));
@@ -200,6 +200,19 @@ Deno.serve(async (req) => {
           : { busy_error: err, updated_at: now }).eq("id", doc!.id).eq("client_id", client_id));
         await must(admin.from("busy_write_log").insert({ client_id, queue_id: row.id, user_id: doc!.made_by, sent: { app_no: doc!.app_no, pc: b.pc ?? null, total: b.total ?? null, exact: b.exact ?? null, error: err },
           busy_vch_code: ok ? Number(b.vch_code) || null : null, busy_vch_no: ok ? String(b.vch_no || "") : null, result: ok ? "written" : "failed" }));
+        // a purchase: Busy has numbered every piece. Its tags wait (held) until staff print all waiting tags together.
+        const tags = Array.isArray(b.tags) ? b.tags.slice(0, 3000) : [];
+        if (ok && doc!.kind === "purchase" && tags.length) {
+          const { data: had } = await admin.from("print_jobs").select("id").eq("client_id", client_id).eq("document_id", doc!.id).eq("kind", "labels").eq("payload->>busy", "true").limit(1);
+          if (!had?.length) {
+            const { data: st } = await admin.from("client_settings").select("shop_name").eq("client_id", client_id).maybeSingle();
+            const cut = (v: unknown, n: number) => (v == null ? null : String(v).slice(0, n));
+            const labels = [{ sep: true, title: "NEXT BILL", line1: String(b.vch_no || ""), line2: String(doc!.party_name || ""), line3: `Bill ${doc!.supplier_bill_no ?? ""} - ${tags.length} tags` },
+              ...tags.map((t: Record<string, unknown>) => ({ bcn: cut(t.bcn, 40), name: cut(t.name, 60), p1: cut(t.p1, 40), p2: cut(t.p2, 40), p3: cut(t.p3, 40), price: Number(t.price) || null, count: 1 }))];
+            await must(admin.from("print_jobs").insert({ client_id, document_id: doc!.id, kind: "labels", status: "held", made_by: doc!.made_by,
+              payload: { busy: true, shop: st?.shop_name ?? "", vch_no: String(b.vch_no || ""), tags: tags.length, labels } }));
+          }
+        }
         return json({ ok: true });
       }
 

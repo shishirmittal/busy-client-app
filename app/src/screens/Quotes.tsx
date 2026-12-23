@@ -152,6 +152,27 @@ function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: La
     setRows((data ?? []) as Doc[]);
   }, [q, kind]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
+  // purchases: tags with Busy's numbers wait here until staff print them all together
+  const [held, setHeld] = useState<{ purchases: number; tags: number } | null>(null); const [sure, setSure] = useState(false); const [sent, setSent] = useState<string | null>(null);
+  const loadHeld = useCallback(async () => { if (kind !== "purchase") return; const { data } = await supabase.rpc("held_tags"); setHeld((data as { purchases: number; tags: number } | null) ?? null); }, [kind]);
+  useEffect(() => { void loadHeld(); const t = setInterval(() => void loadHeld(), 15000); return () => clearInterval(t); }, [loadHeld]);
+  async function printHeld() {
+    const { data, error } = await supabase.rpc("print_held_tags"); setSure(false);
+    const n = (data as { purchases?: number } | null)?.purchases ?? 0;
+    setSent(error ? (lang === "hi" ? "नहीं भेज पाए। फिर कोशिश करें।" : "Could not send. Try again.") : lang === "hi" ? `${n} ख़रीद के टैग प्रिंटर पर भेजे।` : `Tags of ${n} ${n === 1 ? "purchase" : "purchases"} sent to the tag printer.`);
+    void loadHeld();
+  }
+  const heldBar = kind === "purchase" && ((held && held.tags > 0) || sent) ? (
+    <View style={{ marginHorizontal: 16, marginTop: 10, marginBottom: 4, padding: 14, borderRadius: 14, backgroundColor: c.white, borderWidth: 1, borderColor: c.borderTeal, gap: 10 }}>
+      {held && held.tags > 0 ? <>
+        <Text style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 800) }}>{lang === "hi" ? `${held.tags} टैग छपने बाकी · ${held.purchases} ख़रीद` : `${held.tags} tags waiting · ${held.purchases} ${held.purchases === 1 ? "purchase" : "purchases"}`}</Text>
+        {sure ? <View style={{ flexDirection: "row", gap: 8 }}>
+          <Btn text={lang === "hi" ? `हाँ, ${held.tags} टैग छापें` : `Yes, print ${held.tags} tags`} onPress={() => void printHeld()} lang={lang} style={{ flex: 1.6 }} />
+          <Btn tone="line" text={lang === "hi" ? "नहीं" : "No"} onPress={() => setSure(false)} lang={lang} style={{ flex: 1 }} />
+        </View> : <Btn text={lang === "hi" ? "सब टैग छापें" : "Print all tags"} onPress={() => { setSent(null); setSure(true); }} lang={lang} />}
+      </> : null}
+      {sent ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{sent}</Text> : null}
+    </View>) : null;
   const status = (d: Doc) => d.status === "cancelled" ? <Chip text={s.cancelled} tone="grey" lang={lang} /> : d.status === "draft" ? <Chip text={s.draft} tone="orange" lang={lang} />
     : d.status === "queued" && d.busy_error ? <Chip text={lang === "hi" ? "Busy में नहीं गया" : "Did not reach Busy"} tone="orange" lang={lang} />
     : d.status === "queued" && s.queued ? <Chip text={s.queued} tone="teal" lang={lang} /> : <Chip text={d.busy_vch_no ? `${s.inBusy} · ${d.busy_vch_no}` : s.inBusy} tone="teal" lang={lang} />;
@@ -170,6 +191,7 @@ function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: La
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(d) => d.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}
+          ListHeaderComponent={heldBar}
           ListEmptyComponent={<Empty title={s.none} sub={q ? undefined : s.noneSub} lang={lang} />}
           renderItem={({ item: d }) => (
             <Pressable onPress={() => onOpen(d.id)} style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.page : c.white, flexDirection: "row", alignItems: "center", gap: 10 })}>
@@ -468,7 +490,8 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
       const x = await supabase.rpc("save_doc_extra", { p_id: saved.id, p_doc: { pay_mode: payMode, supplier_bill_no: buy ? init.cust.mobile : null }, p_lines: lines });
       const fin = x.error ? x : await supabase.rpc("finish_document", { p_id: saved.id, p_print: null });
       if (fin.error) { setSaving(false); setErr(s.net); return; }
-      askPrint.add(saved.id);
+      // a purchase that goes into Busy gets its tags from Busy: they are printed later, all together, from the purchase list
+      if (!(fin.data as { busy_tags?: boolean } | null)?.busy_tags) askPrint.add(saved.id);
     }
     setSaving(false); setAsking(false);
     onSaved(saved.id);
@@ -668,6 +691,7 @@ function QuoteView({ kind, id, lang, shop, onBack, onNew, onEdit }: { kind: Kind
     const { data, error } = await supabase.rpc("reprint_document", { p_id: d.id, p_print: pl });
     setSending(false);
     const j = (data as { print_job?: number } | null)?.print_job;
+    if (error && /tags_after_busy/.test(error.message)) { setPErr(lang === "hi" ? "टैग Busy में जाने के बाद बनेंगे। ख़रीद सूची से सब टैग एक साथ छापें।" : "Tags are made after this purchase is in Busy. Print all tags together from the purchase list."); setAskP(false); return; }
     if (error || !j) { setPErr(Q[lang].fail); return; }
     lastJob.set(d.id, j); setPs(null); setJob(j); setAskP(false);
   }

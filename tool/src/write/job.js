@@ -13,12 +13,13 @@ const nextNo = (s) => { const t = String(s).trim(), fy = /^(.*?)(\d+)(\D\d{2,4}-
 // the app's bill -> what plan.js needs. `set` = this shop's Busy settings kept on the server; `pin` = fixed number (tests only)
 async function toBusy(job, src, pin) {
   const d = job.doc, set = job.settings || {}, need = (k) => { if (set[k] == null) throw say(`Busy setting missing: ${k}.`); return set[k]; };
-  if (d.kind !== "invoice") throw say("Only sales invoices are written into Busy for now.");
-  const type = 9, [series] = await src.rows("Master1", { MasterType: 21, Name: "09" + need("series") });
-  if (!series) throw say(`Busy has no Sales series named ${set.series}.`);
+  if (d.kind !== "invoice" && d.kind !== "purchase") throw say("Only sales invoices and purchases are written into Busy for now.");
+  const buy = d.kind === "purchase", type = buy ? 2 : 9, [series] = await src.rows("Master1", { MasterType: 21, Name: (buy ? "02" : "09") + need("series") });
+  if (!series) throw say(`Busy has no ${buy ? "Purchase" : "Sales"} series named ${set.series}.`);
   const last = await src.last("Tran1", { VchSeriesCode: series.Code }, "VchCode");
   if (!last && !pin) throw say(`Save one bill by hand in the ${set.series} series first.`);
   const number = pin ? pin.number : last.AutoVchNo + 1, vchNo = pin ? pin.vchNo : nextNo(last.VchNo);
+  if (buy) return purchase(job, src, { series, number, vchNo, need });
   const party = d.party_code || need("counter_party"), [pm] = await src.rows("Master1", { Code: party, MasterType: 2 });
   if (!pm) throw say("The party is not in Busy. Wait for the next copy from Busy and try again.");
   const [addr] = await src.rows("MasterAddressInfo", { MasterCode: party }), home = need("home_state"), inter = addr && addr.StateCodeLong && addr.StateCodeLong !== home;
@@ -43,22 +44,48 @@ async function toBusy(job, src, pin) {
     user: "APP", pc: os.hostname().slice(0, 50), now: wall(), note: `App ${d.app_no}` };
 }
 
+// a purchase typed on the phone: the supplier, his bill number, and for each line an item, pieces, cost, tag price, brand / style / design
+async function purchase(job, src, { series, number, vchNo, need }) {
+  const d = job.doc, set = job.settings || {};
+  if (!d.party_code) throw say("Pick the supplier from Busy's list.");
+  if (!String(d.supplier_bill_no || "").trim()) throw say("The supplier's bill number is missing.");
+  const [pm] = await src.rows("Master1", { Code: d.party_code, MasterType: 2 });
+  if (!pm) throw say("The supplier is not in Busy. Wait for the next copy from Busy and try again.");
+  // the GST type (local / other state, tax on top or inside) is the one this supplier's last bill in Busy used
+  const before = await src.last("Tran1", { VchType: 2, MasterCode1: d.party_code }, "VchCode");
+  const [addr] = await src.rows("MasterAddressInfo", { MasterCode: d.party_code }), home = need("home_state"), inter = addr && addr.StateCodeLong && addr.StateCodeLong !== home;
+  const stpt = (before && before.CM1) || (inter ? set.purchase_type_other_state : set.purchase_type);
+  if (!stpt) throw say(`${pm.Name} has no purchase bill in Busy yet. Enter this supplier's first bill in Busy by hand.`);
+  const lines = job.lines.map((l) => {
+    const n = Number(l.qty); if (!(n > 0) || n !== Math.round(n) || n > 500) throw say(`${l.item_name}: the number of pieces must be a whole number.`);
+    return { item: l.item_code, rate: Number(l.rate), tagPrice: Number(l.tag_price) || 0, pieces: Array.from({ length: n }, () => ({ p1: l.p1 || "", p2: l.p2 || "", p3: l.p3 || "" })) };
+  });
+  return { type: 2, date: d.doc_date, series: series.Code, number, vchNo, billNo: String(d.supplier_bill_no).trim().slice(0, 25), billDate: d.supplier_bill_date || d.doc_date, party: d.party_code, stpt, godown: need("godown"),
+    homeState: home, roundUp: need("round_up"), roundDown: need("round_down"), of: {}, transport: "", station: "", lines, sundries: [], money: [],
+    user: "APP", pc: os.hostname().slice(0, 50), now: wall(), note: `App ${d.app_no}` };
+}
+
 // one bill, start to finish. Returns { vch_code, vch_no, total }.
 async function writeOne(job, src) {
   const tag = `App ${job.doc.app_no}`, file = path.join(JOURNAL, `${job.queue_id}.json`);
   // already written once (the answer never reached the server)? Busy itself is asked, not our memory.
   const done = (await src.rows("CheckList", { Type: 2, Action: 1 })).find((r) => r.Notes === tag);
-  if (done) { const [t] = await src.rows("Tran1", { VchCode: done.Code }); if (t) return { vch_code: t.VchCode, vch_no: String(t.VchNo).trim(), total: t.VchAmtBaseCur, again: true }; }
+  if (done) { const [t] = await src.rows("Tran1", { VchCode: done.Code }); if (t) { const names = new Map(), tags = [];
+      for (const r of t.VchType === 2 ? (await src.rows("ItemParamDet", { VchCode: t.VchCode })).sort((x, y) => x.AutoBCN - y.AutoBCN) : []) {
+        if (!names.has(r.ItemCode)) names.set(r.ItemCode, ((await src.rows("Master1", { Code: r.ItemCode }))[0] || {}).Name || "");
+        tags.push({ bcn: r.BCN, item: r.ItemCode, name: names.get(r.ItemCode), p1: r.C1, p2: r.C2, p3: r.C3, price: r.D4 }); }
+      return { vch_code: t.VchCode, vch_no: String(t.VchNo).trim(), total: t.VchAmtBaseCur, again: true, tags }; } }
   if (!src.testCopy) throw say("Writing is switched off for this Busy company (it is not marked as a test copy).");
   const doc = await toBusy(job, src), p = await plan(doc, src), ins = await fillAll(src, p.ins);
   const before = []; for (const [t, k] of p.upd) before.push([t, k, (await src.rows(t, k))[0] || null]);
   const guards = [{ table: "Tran1", col: "VchCode", expect: p.vch_code - 1 }, { table: "Tran1", col: "AutoVchNo", where: { VchSeriesCode: doc.series }, expect: doc.number - 1 }];
   const ref = ins.find(([t]) => t === "Tran3"); if (ref) guards.push({ table: "Tran3", col: "RefCode", expect: ref[1].RefCode - 1 });
+  const firstTag = ins.filter(([t, r]) => t === "ItemParamDet" && r.AutoBCN).map(([, r]) => r.AutoBCN).sort((x, y) => x - y)[0]; if (firstTag) guards.push({ table: "ItemParamDet", col: "AutoBCN", expect: firstTag - 1 });
   fs.mkdirSync(JOURNAL, { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ state: "planned", at: new Date().toISOString(), queue_id: job.queue_id, app_no: job.doc.app_no, vch_code: p.vch_code, vch_no: p.vch_no, ins, upd: p.upd, before }));
   const r = await src.apply({ guards, ins, upd: p.upd });
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), state: "written", result: r }));
-  return { vch_code: p.vch_code, vch_no: p.vch_no, total: p.total, exact: p.exact, rows: r };
+  return { vch_code: p.vch_code, vch_no: p.vch_no, total: p.total, exact: p.exact, rows: r, tags: p.tags };
 }
 
 let busy = false, companyId = null, quietUntil = 0;
@@ -83,7 +110,7 @@ async function tick() {
     } catch (e) { err = e; } finally { if (src) src.close(); }
     if (out) { C.log(`${job.doc.app_no} is in Busy as ${out.vch_no}${out.again ? " (was already there)" : ""}`); try { fs.writeFileSync(C.SYNC_NOW, "1"); } catch { /* next copy picks it up */ } }
     else C.log(`${job.doc.app_no} was NOT written: ${err.message}`);
-    await post(cfg, "write_done", { queue_id: job.queue_id, ok: !!out, ...(out ? { vch_code: out.vch_code, vch_no: out.vch_no, total: out.total, exact: out.exact !== false } : { error: String(err.message).slice(0, 400) }) });
+    await post(cfg, "write_done", { queue_id: job.queue_id, ok: !!out, ...(out ? { vch_code: out.vch_code, vch_no: out.vch_no, total: out.total, exact: out.exact !== false, tags: (out.tags || []).slice(0, 3000) } : { error: String(err.message).slice(0, 400) }) });
   } catch (e) { C.log(`write check failed: ${e.message}`); quietUntil = Date.now() + 60000; } finally { busy = false; }
 }
 function start() { setInterval(() => { void tick(); }, 20000); }

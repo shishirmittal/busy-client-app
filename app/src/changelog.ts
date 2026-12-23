@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.4";
+export const VERSION = "0.2.5";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.5", date: "2026-12-23",
+    en: ["Test shops only: a purchase saved here is written into Busy by Busy Link, and Busy gives every piece its own tag number.",
+         "Purchase tags no longer print on saving. They wait, and the purchase list shows \"Print all tags\": one press prints every waiting purchase, with a \"NEXT BILL\" label before each one."],
+    hi: ["सिर्फ़ टेस्ट दुकानों में: यहाँ सेव की गई ख़रीद Busy Link से Busy में लिखी जाती है, और Busy हर पीस को अपना टैग नंबर देता है।",
+         "ख़रीद के टैग अब सेव करते ही नहीं छपते। वे रुके रहते हैं, और ख़रीद सूची में \"सब टैग छापें\" दिखता है: एक बार दबाने पर सारी रुकी ख़रीद के टैग छपते हैं, हर ख़रीद से पहले \"NEXT BILL\" लेबल के साथ।"],
+  },
   {
     v: "0.2.4", date: "2026-12-23",
     en: ["Invoice and quotation: the customer search shows your customers first, then any other Busy account (for example a supplier you also sell to), with its group written under the name.",

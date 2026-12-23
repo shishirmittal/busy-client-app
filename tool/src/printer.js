@@ -70,6 +70,11 @@ function tspl(labels, opt = {}) {
   const q = (s) => String(s ?? "").replace(/["\r\n]/g, " ").slice(0, 32);
   const out = [];
   for (const l of labels) {
+    // a label that only separates one purchase from the next on the roll
+    if (l.sep) { const W0 = Math.round(w * 8), cut = (t, letter) => q(t).slice(0, Math.max(0, Math.floor((W0 - 32) / letter)));
+      out.push(`SIZE ${w} mm,${h} mm`, `GAP ${gap} mm,0 mm`, "DIRECTION 1", "REFERENCE 0,0", "CLS", `BAR 16,6,${W0 - 32},4`,
+        `TEXT 16,18,"4",0,1,1,"${cut(l.title || "NEXT BILL", 24)}"`, `TEXT 16,62,"3",0,1,1,"${cut(l.line1 || "", 16)}"`, `TEXT 16,96,"2",0,1,1,"${cut(l.line2 || "", 12)}"`, `TEXT 16,126,"2",0,1,1,"${cut(l.line3 || "", 12)}"`,
+        `BAR 16,${Math.round(h * 8) - 14},${W0 - 32},4`, "PRINT 1,1"); continue; }
     const n = Math.max(1, Math.min(500, Number(l.count) || 1));
     // 8 dots = 1 mm. Font "2" is 12 dots a letter, font "3" is 16. Each line is cut to what fits, so nothing overlaps.
     const W = Math.round(w * 8), L = 16, room = W - 2 * L;
