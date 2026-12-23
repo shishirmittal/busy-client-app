@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.3";
+export const VERSION = "0.2.4";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.4", date: "2026-12-23",
+    en: ["Invoice and quotation: the customer search shows your customers first, then any other Busy account (for example a supplier you also sell to), with its group written under the name.",
+         "The customer search now looks only in the Busy data copied most recently."],
+    hi: ["बिल और कोटेशन: ग्राहक खोज में पहले आपके ग्राहक, फिर Busy के बाकी खाते (जैसे वह सप्लायर जिसे आप बेचते भी हैं) दिखते हैं; नाम के नीचे उसका ग्रुप लिखा रहता है।",
+         "ग्राहक खोज अब सिर्फ़ सबसे हाल में कॉपी हुए Busy डेटा में देखती है।"],
+  },
   {
     v: "0.2.3", date: "2026-12-23",
     en: ["Test shops only: a sales invoice saved here is written into Busy by Busy Link. The invoice then shows \"In Busy\" with Busy's own bill number, or \"Did not reach Busy\" if it could not be written.",

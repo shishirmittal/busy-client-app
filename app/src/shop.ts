@@ -27,7 +27,7 @@ export function forgetCompany() { companyCache = null; }
 let debtorGroups: string[] | null = null;
 export async function customerGroups(): Promise<string[]> {
   if (debtorGroups) return debtorGroups;
-  const { data } = await supabase.from("busy_accounts").select("group_name").ilike("route", "%Sundry Debtors%").limit(1000);
+  const { data } = await supabase.from("busy_accounts").select("group_name").eq("company_id", (await companyId()) ?? "").ilike("route", "%Sundry Debtors%").limit(1000);
   const set = new Set<string>(["Sundry Debtors"]);
   (data ?? []).forEach((r) => r.group_name && set.add(r.group_name as string));
   debtorGroups = [...set];

@@ -193,12 +193,15 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
   useEffect(() => {
     const t = setTimeout(async () => {
       if (!q.trim()) { setRows([]); return; }
-      // suppliers: any Busy account (most are under Sundry Creditors); customers: the customer groups with their dues
-      let r = buy ? supabase.from("busy_accounts").select("code,name,group_name,mobile,whatsapp,station").not("retired", "is", true)
-        : supabase.from("busy_dues").select("code,name,group_name,mobile,whatsapp,station,balance,last_date").in("group_name", await customerGroups());
-      for (const w of words(q)) { const d = w.replace(/\D/g, ""); r = d.length >= 4 && d.length === w.length ? r.or(`mobile.ilike.%${d}%,whatsapp.ilike.%${d}%`) : r.or(`name.ilike.%${w}%,station.ilike.%${w}%`); }
-      const { data } = await r.order("name").limit(25);
-      setRows((data ?? []) as Party[]);
+      // suppliers: any Busy account. customers: the customer groups with their dues first, then any other Busy account (a shop also sells to its suppliers)
+      const cid = await companyId(), groups = buy ? [] : await customerGroups();
+      const find = <T extends { or: (f: string) => T }>(r: T) => { for (const w of words(q)) { const d = w.replace(/\D/g, ""); r = d.length >= 4 && d.length === w.length ? r.or(`mobile.ilike.%${d}%,whatsapp.ilike.%${d}%`) : r.or(`name.ilike.%${w}%,station.ilike.%${w}%`); } return r; };
+      const inList = `(${groups.map((g) => `"${g.replace(/"/g, "")}"`).join(",")})`;
+      const main = buy ? supabase.from("busy_accounts").select("code,name,group_name,mobile,whatsapp,station").eq("company_id", cid ?? "").not("retired", "is", true)
+        : supabase.from("busy_dues").select("code,name,group_name,mobile,whatsapp,station,balance,last_date").eq("company_id", cid ?? "").in("group_name", groups);
+      const [a, b] = await Promise.all([find(main).order("name").limit(25),
+        buy ? Promise.resolve({ data: [] as unknown[] }) : find(supabase.from("busy_accounts").select("code,name,group_name,mobile,whatsapp,station").eq("company_id", cid ?? "").not("retired", "is", true).not("group_name", "in", inList)).order("name").limit(10)]);
+      setRows([...((a.data ?? []) as Party[]), ...((b.data ?? []) as Party[]).map((x) => ({ ...x, balance: 0, last_date: null, other: true }))] as Party[]);
     }, 220);
     return () => clearTimeout(t);
   }, [q]);
@@ -239,11 +242,11 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
             {rows.length ? (
               <View style={{ marginTop: 12, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: c.border, backgroundColor: c.white }}>
                 {rows.map((p, i) => (
-                  <Pressable key={p.code} onPress={() => { setCust({ code: p.code, name: p.name, mobile: buy ? null : phoneOf(p) }); setMobile(buy ? "" : phoneOf(p) ?? ""); }}
+                  <Pressable key={`${p.code}-${i}`} onPress={() => { setCust({ code: p.code, name: p.name, mobile: buy ? null : phoneOf(p) }); setMobile(buy ? "" : phoneOf(p) ?? ""); }}
                     style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.hairline, backgroundColor: pressed ? c.page : c.white, flexDirection: "row", alignItems: "center", gap: 10 })}>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{p.name}</Text>
-                      <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{[p.station, phoneOf(p)].filter(Boolean).join(" · ")}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{[(p as Party & { other?: boolean }).other ? p.group_name : null, p.station, phoneOf(p)].filter(Boolean).join(" · ")}</Text>
                     </View>
                     {!buy && Number(p.balance) > 0.99 ? <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 700) }}>{lakh(Number(p.balance))}</Text> : null}
                   </Pressable>
