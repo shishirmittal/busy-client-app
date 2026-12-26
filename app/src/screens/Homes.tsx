@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
-import { companyId, day, lakh, rupees } from "../shop";
+import { useReturn } from "../nav";
+import { companyId, day, keeper, lakh, lastSeen, rupees } from "../shop";
 import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile, PageScroll } from "../blocks";
 import { IconBox, IconDoc, IconPhone, IconScan, IconSearch, IconSend, IconTag } from "../icons";
 import { stateOf, type FuItem } from "./Followups";
@@ -52,14 +53,15 @@ export type HomeGo = "followups" | "orders" | "customers" | "stock" | "garment" 
 
 export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment, canFollow = true, canQuote = true, canBill = false, canBuy = false }: { shop: string; name: string; lang: Lang; onLang: () => void; onGo: (k: HomeGo) => void; onCustomer: (code: number) => void; garment?: boolean; canFollow?: boolean; canQuote?: boolean; canBill?: boolean; canBuy?: boolean }) {
   const s = t(lang); const h = H[lang];
-  const [d, setD] = useState<HomeData | null>(null); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
+  const [d, setD] = useState<HomeData | null>(() => lastSeen<HomeData>("home")); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
-    const cid = await companyId();
+    const keep = keeper(); const cid = await companyId();
     if (!cid) { setLinked(false); return; }
     const { data } = await supabase.rpc("owner_home", { p_company: cid });
-    if (data) setD(data as HomeData);
+    if (data) { keep("home", data); setD(data as HomeData); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useReturn(() => void load());
   const pct = d && d.sales_last_week_day > 0 ? Math.round(((d.sales_today - d.sales_last_week_day) / d.sales_last_week_day) * 100) : null;
   const monthBar = d ? Math.max(d.month_so_far, d.last_month_same_days) : 0;
   return (
@@ -70,15 +72,15 @@ export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment,
           <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>{d ? rupees(d.sales_today) : "—"}</Text>
           {pct != null ? <View style={{ borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6 }}><Text style={{ fontSize: 12, lineHeight: 16, color: c.white, fontFamily: font("en", 800) }}>{pct >= 0 ? "▲" : "▼"} {Math.abs(pct)}%</Text></View> : null}
         </View>
-        {d ? <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 6, fontFamily: font(lang) }}>
-          {d.invoices_today > 0 ? [h.vsWeek(d.invoices_today), d.sales_last_week_day > 0 ? h.lastWeek(rupees(d.sales_last_week_day)) : null].filter(Boolean).join(" · ")
+        <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 6, fontFamily: font(lang) }}>
+          {!d ? " " : d.invoices_today > 0 ? [h.vsWeek(d.invoices_today), d.sales_last_week_day > 0 ? h.lastWeek(rupees(d.sales_last_week_day)) : null].filter(Boolean).join(" · ")
             : d.last_entry && d.last_entry < d.today ? h.lastInv(day(d.last_entry, true)) : h.noneToday}
-        </Text> : null}
-        {d && monthBar > 0 ? <>
-          <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: `${Math.max(2, Math.round((d.month_so_far / monthBar) * 100))}%`, height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
+        </Text>
+        {linked && (!d || monthBar > 0) ? <>
+          <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: `${d ? Math.max(2, Math.round((d.month_so_far / monthBar) * 100)) : 0}%`, height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6, gap: 8 }}>
-            <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{h.month(lakh(d.month_so_far))}</Text>
-            {d.last_month_same_days > 0 ? <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{h.lastMonth(lakh(d.last_month_same_days))}</Text> : null}
+            <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{d ? h.month(lakh(d.month_so_far)) : " "}</Text>
+            {d && d.last_month_same_days > 0 ? <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{h.lastMonth(lakh(d.last_month_same_days))}</Text> : null}
           </View>
         </> : null}
         {!linked ? <SampleBar lang={lang} /> : null}
@@ -143,6 +145,7 @@ export function StaffHome({ shop, name, meId, lang, onLang, onGo, onCustomer, ga
     setCalls((mine.length ? mine : all).filter((i) => { const x = stateOf(i); return x.due && (x.promise || x.asked || i.o20 > 0.99); }));
   }, [canFollow, meId]);
   useEffect(() => { void load(); }, [load]);
+  useReturn(() => void load());
   const hr = new Date().getHours();
   const hello = lang === "hi" ? "नमस्ते" : hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : hr < 21 ? "Good evening" : "Good night";
   const promised = (calls ?? []).filter((i) => stateOf(i).promise).length;

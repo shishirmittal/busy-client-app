@@ -5,12 +5,11 @@ import { supabase } from "../api";
 import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
 import { IconBook, IconChat, IconDoc, IconPhone } from "../icons";
 import { Btn, Empty, Loading, RoundBtn, SearchBox, Seg } from "../kit";
-import { useBarSpace } from "../nav";
-import { call, companyId, customerGroups, day, daysSince, lakh, phoneOf, rupees, VCH, whatsapp, words, type Ageing, type Ledger, type Party } from "../shop";
+import { PageStack, useBarSpace, useReturn } from "../nav";
+import { call, companyId, customerGroups, day, daysSince, keeper, lakh, lastSeen, phoneOf, rupees, VCH, whatsapp, words, type Ageing, type Ledger, type Party } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { BackHeader } from "./Team";
 import { esc, PDF_CSS, sharePdf } from "../pdf";
-import { Slide } from "../nav";
 
 const T = {
   en: {
@@ -43,30 +42,31 @@ const T = {
 
 type Acc = { code: number; name: string; mobile: string | null; whatsapp: string | null; gstin: string | null; address: string | null; station: string | null; group_name: string | null };
 type Inv = { vch_code: number; vch_no: string | null; vch_date: string; amount: number };
-type V = { k: "list" } | { k: "card"; code: number } | { k: "ledger"; code: number; name: string; phone: string | null };
+type V = { k: "list" } | { k: "card"; code: number; seed?: Party } | { k: "ledger"; code: number; seed?: Party; name: string; phone: string | null };
 
 export function CustomersFlow({ lang, canFollow, canQuote, onFollow, onQuote, open, owner = true }: {
   lang: Lang; owner?: boolean; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void; open?: { code: number; n: number } | null;
 }) {
-  const [v, setV] = useState<V>({ k: "list" });
-  useEffect(() => { if (open) setV({ k: "card", code: open.code }); }, [open]);
-  if (v.k === "card") return <Slide key={`c${v.code}`}><CustomerCard code={v.code} lang={lang} onBack={() => setV({ k: "list" })} canFollow={canFollow} canQuote={canQuote} onFollow={onFollow} onQuote={onQuote}
-    onLedger={(name, phone) => setV({ k: "ledger", code: v.code, name, phone })} /></Slide>;
-  if (v.k === "ledger") return <Slide key={`l${v.code}`}><LedgerView code={v.code} name={v.name} phone={v.phone} lang={lang} onBack={() => setV({ k: "card", code: v.code })} /></Slide>;
-  return <CustomerList lang={lang} owner={owner} onOpen={(code) => setV({ k: "card", code })} />;
+  const [v, setV] = useState<V>(open ? { k: "card", code: open.code } : { k: "list" });
+  useEffect(() => { if (open) setV((x) => (x.k === "card" && x.code === open.code ? x : { k: "card", code: open.code })); }, [open]);
+  const pages = [{ key: "list", el: <CustomerList lang={lang} owner={owner} onOpen={(p) => setV({ k: "card", code: p.code, seed: p })} /> as React.ReactNode }];
+  if (v.k !== "list") pages.push({ key: `c${v.code}`, el: <CustomerCard code={v.code} seed={v.seed} lang={lang} onBack={() => setV({ k: "list" })} canFollow={canFollow} canQuote={canQuote} onFollow={onFollow} onQuote={onQuote}
+    onLedger={(name, phone) => setV({ k: "ledger", code: v.code, seed: v.seed, name, phone })} /> });
+  if (v.k === "ledger") pages.push({ key: `l${v.code}`, el: <LedgerView code={v.code} name={v.name} phone={v.phone} lang={lang} onBack={() => setV({ k: "card", code: v.code, seed: v.seed })} /> });
+  return <PageStack pages={pages} />;
 }
 
-function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (code: number) => void; owner: boolean }) {
+function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (p: Party) => void; owner: boolean }) {
   const s = T[lang]; const pb = useBarSpace();
   const [q, setQ] = useState(""); const [mode, setMode] = useState<"all" | "owe">("owe");
-  const [rows, setRows] = useState<Party[] | null>(null); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
+  const [rows, setRows] = useState<Party[] | null>(() => lastSeen<Party[]>("cust:owe")); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
   const load = useCallback(async () => {
-    const my = ++seq.current;
+    const my = ++seq.current, keep = keeper();
     const cid = await companyId();
     if (!cid) { setLinked(false); setRows([]); return; }
     const groups = await customerGroups();
-    let r = supabase.from("busy_dues").select("code,name,group_name,mobile,whatsapp,station,balance,last_date").in("group_name", groups);
+    let r = supabase.from("busy_dues").select("code,name,group_name,mobile,whatsapp,station,balance,last_date").eq("company_id", cid).in("group_name", groups);
     for (const w of words(q)) {
       const d = w.replace(/\D/g, "");
       r = d.length >= 4 && d.length === w.length ? r.or(`mobile.ilike.%${d}%,whatsapp.ilike.%${d}%`) : r.or(`name.ilike.%${w}%,station.ilike.%${w}%`);
@@ -74,16 +74,18 @@ function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (code: numb
     if (mode === "owe") r = r.gt("balance", 0.99).order("balance", { ascending: false });
     else r = r.order("name");
     const { data } = await r.limit(80);
+    if (!q && data) keep(`cust:${mode}`, data);
     if (my === seq.current) setRows((data ?? []) as Party[]);
   }, [q, mode]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
+  useReturn(() => void load());
 
   const total = (rows ?? []).reduce((a, r) => a + Math.max(0, Number(r.balance)), 0);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={s.label} title={s.title} lang={lang} sub={rows && rows.length && mode === "owe" && !q ? (owner ? `${lakh(total)} · ${s.count(rows.length)}` : s.count(rows.length)) : undefined}>
+      <Header label={s.label} title={s.title} lang={lang} sub={!rows ? " " : mode === "owe" && !q && owner && rows.length ? `${lakh(total)} · ${s.count(rows.length)}` : s.count(rows.length)}>
         <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
-        <Seg items={[["owe", s.owe], ["all", s.all]]} value={mode} onChange={setMode} lang={lang} />
+        <Seg items={[["owe", s.owe], ["all", s.all]]} value={mode} onChange={(m) => { if (m !== mode) { setMode(m); setRows(q ? null : lastSeen<Party[]>(`cust:${m}`)); } }} lang={lang} />
       </Header>
       {rows === null ? <Loading /> : !linked ? <Empty title={s.notLinked} sub={s.notLinkedSub} lang={lang} /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.code)} keyboardShouldPersistTaps="handled"
@@ -93,7 +95,7 @@ function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (code: numb
           renderItem={({ item: r, index }) => {
             const bal = Number(r.balance); const old = daysSince(r.last_date);
             return (
-              <Pressable onPress={() => onOpen(r.code)} style={({ pressed }) => ({ marginHorizontal: 16, marginTop: index === 0 ? 8 : 0, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: pressed ? c.page : c.white, borderWidth: 1, borderColor: c.border, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 14 : 0, borderTopRightRadius: index === 0 ? 14 : 0, borderBottomLeftRadius: index === rows.length - 1 ? 14 : 0, borderBottomRightRadius: index === rows.length - 1 ? 14 : 0, flexDirection: "row", alignItems: "center", gap: 10 })}>
+              <Pressable onPress={() => onOpen(r)} style={({ pressed }) => ({ marginHorizontal: 16, marginTop: index === 0 ? 8 : 0, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: pressed ? c.page : c.white, borderWidth: 1, borderColor: c.border, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 14 : 0, borderTopRightRadius: index === 0 ? 14 : 0, borderBottomLeftRadius: index === rows.length - 1 ? 14 : 0, borderBottomRightRadius: index === rows.length - 1 ? 14 : 0, flexDirection: "row", alignItems: "center", gap: 10 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{r.name}</Text>
                   {r.station || phoneOf(r) ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, marginTop: 2, fontFamily: font(lang) }}>{[r.station, phoneOf(r)].filter(Boolean).join(" · ")}</Text> : null}
@@ -112,11 +114,11 @@ function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (code: numb
   );
 }
 
-function CustomerCard({ code, lang, onBack, onLedger, canFollow, canQuote, onFollow, onQuote }: {
-  code: number; lang: Lang; onBack: () => void; onLedger: (name: string, phone: string | null) => void; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void;
+function CustomerCard({ code, seed, lang, onBack, onLedger, canFollow, canQuote, onFollow, onQuote }: {
+  code: number; seed?: Party; lang: Lang; onBack: () => void; onLedger: (name: string, phone: string | null) => void; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void;
 }) {
   const s = T[lang];
-  const [acc, setAcc] = useState<Acc | null>(null); const [due, setDue] = useState<Party | null>(null);
+  const [acc, setAcc] = useState<Acc | null>(seed ? { code: seed.code, name: seed.name, mobile: seed.mobile, whatsapp: seed.whatsapp, gstin: null, address: null, station: seed.station, group_name: seed.group_name } : null); const [due, setDue] = useState<Party | null>(seed ?? null);
   const [age, setAge] = useState<Ageing | null>(null); const [inv, setInv] = useState<Inv[] | null>(null);
   useEffect(() => {
     void (async () => {
@@ -127,14 +129,15 @@ function CustomerCard({ code, lang, onBack, onLedger, canFollow, canQuote, onFol
         supabase.rpc("party_ageing", { p_company: cid, p_code: code }),
         supabase.from("busy_vouchers").select("vch_code,vch_no,vch_date,amount").eq("company_id", cid).eq("party_code", code).eq("vch_type", 9).eq("cancelled", false).order("vch_date", { ascending: false }).order("vch_code", { ascending: false }).limit(6),
       ]);
-      setAcc(a.data as Acc); setDue(d.data as Party); setAge(g.data as Ageing); setInv((i.data ?? []) as Inv[]);
+      if (a.data) setAcc(a.data as Acc); setDue(d.data as Party); setAge(g.data as Ageing); setInv((i.data ?? []) as Inv[]);
     })();
   }, [code]);
-  if (!acc) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.card} title="" onBack={onBack} lang={lang} /><Loading /></View>;
+  if (!acc) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.card} title=" " sub=" " onBack={onBack} lang={lang} /><Loading /></View>;
   const bal = Number(due?.balance ?? 0); const phone = phoneOf(acc);
   const party: Party = due ?? { code, name: acc.name, group_name: acc.group_name, mobile: acc.mobile, whatsapp: acc.whatsapp, station: acc.station, balance: 0, last_date: null };
   const b = age?.buckets; const total = b ? b.d0 + b.d31 + b.d61 + b.d91 : 0;
-  const bars: [string, number, string][] = b ? [[s.d0, b.d0, c.tealTint], [s.d31, b.d31, c.orangeOnTeal], [s.d61, b.d61, c.orange], [s.d91, b.d91, "#E8693A"]] : [];
+  const waiting = !age && bal > 0.99;   // the ageing is on its way: keep its place so nothing below moves
+  const bars: [string, number, string][] = waiting ? [[s.d0, 0, c.tealTint], [s.d31, 0, c.orangeOnTeal], [s.d61, 0, c.orange], [s.d91, 0, "#E8693A"]] : b ? [[s.d0, b.d0, c.tealTint], [s.d31, b.d31, c.orangeOnTeal], [s.d61, b.d61, c.orange], [s.d91, b.d91, "#E8693A"]] : [];
   return (
     <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
       <BackHeader label={`${s.card}${acc.group_name ? " · " + acc.group_name.toUpperCase() : ""}`} title={acc.name} sub={[acc.station, phone].filter(Boolean).join(" · ") || undefined} onBack={onBack} lang={lang} />
@@ -142,7 +145,7 @@ function CustomerCard({ code, lang, onBack, onLedger, canFollow, canQuote, onFol
         <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{(bal > 0.99 ? s.owes : bal < -0.99 ? s.advance : s.settled).toUpperCase()}</Text>
         <Text style={{ fontSize: 34, color: c.white, fontFamily: font("en", 900), marginTop: 2 }}>{Math.abs(bal) < 1 ? "₹0" : rupees(Math.abs(bal))}</Text>
         {due?.last_date ? <Text style={{ fontSize: 12, color: c.tealPale, fontFamily: font(lang) }}>{s.lastEntry} {day(due.last_date, true)}</Text> : null}
-        {total > 0 ? (
+        {total > 0 || waiting ? (
           <View style={{ marginTop: 14 }}>
             <View style={{ flexDirection: "row", height: 8, borderRadius: 999, overflow: "hidden", backgroundColor: c.onTeal }}>
               {bars.map(([k, v, col]) => v > 0 ? <View key={k} style={{ flex: v / total, backgroundColor: col }} /> : null)}
@@ -152,7 +155,7 @@ function CustomerCard({ code, lang, onBack, onLedger, canFollow, canQuote, onFol
                 <View key={k} style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: col }} />
                   <Text style={{ fontSize: 12, color: c.tealPale, fontFamily: font(lang) }}>{k}</Text>
-                  <Text style={{ fontSize: 12, color: c.white, fontFamily: font("en", 800) }}>{lakh(v)}</Text>
+                  <Text style={{ fontSize: 12, color: c.white, fontFamily: font("en", 800) }}>{waiting ? "…" : lakh(v)}</Text>
                 </View>
               ))}
             </View>

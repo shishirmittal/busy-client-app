@@ -70,6 +70,8 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  // the shop name and packs last seen, remembered with the person so the next start shows the right buttons at once
+  const keptUser = useRef<LastUser | null>(null);
   async function signedIn(u: LastUser) { signedAt.current = Date.now(); setSc({ k: "home", u }); void lastUser.set(u).catch(() => undefined); }
   async function notYou() { await supabase.auth.signOut({ scope: "local" }); await lastUser.clear(); setSc({ k: "first" }); }
 
@@ -83,7 +85,7 @@ export default function App() {
       onDone={(role, finger) => void signedIn({ mobile: sc.mobile, name: sc.name, role, finger })} />;
   else if (sc.k === "daily") body = <DailySignIn user={sc.u} lang={lang} onLang={flip} onNotYou={notYou}
       onDone={(role, name) => void signedIn({ ...sc.u, role, name })} />;
-  else body = <Main user={sc.u} lang={lang} onLang={flip} onShop={(shop) => void lastUser.set({ ...sc.u, shop })}
+  else body = <Main user={sc.u} lang={lang} onLang={flip} onKeep={(x) => { keptUser.current = { ...sc.u, ...(keptUser.current?.mobile === sc.u.mobile ? keptUser.current : {}), ...x }; void lastUser.set(keptUser.current); }}
       onLock={() => setSc({ k: "daily", u: sc.u })} onSignOut={notYou} onLockOff={(off) => { lockOff.current = off; }} />;
 
   return (

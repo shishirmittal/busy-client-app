@@ -63,7 +63,7 @@ export async function pinAuth(body: Record<string, string>): Promise<AuthAnswer>
 }
 
 // Remembered person on this phone (no PIN is ever stored).
-export type LastUser = { mobile: string; name: string; role: "owner" | "staff"; shop?: string; finger?: boolean };
+export type LastUser = { packs?: string[]; mobile: string; name: string; role: "owner" | "staff"; shop?: string; finger?: boolean };
 export const lastUser = {
   get: async (): Promise<LastUser | null> => {
     const v = await SecureStore.getItemAsync("last_user");

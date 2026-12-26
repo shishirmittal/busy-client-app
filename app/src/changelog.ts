@@ -1,6 +1,17 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.5";
+export const VERSION = "0.2.6";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.6", date: "2026-12-26",
+    en: ["The grey bars behind the bottom tabs are gone. An open Follow-ups or More card now dims the whole page evenly.",
+         "Changing tabs no longer jumps: the page opens at once with what it last showed and refreshes quietly. Opening a customer, bill or item slides over the list, and going back finds the list where you left it.",
+         "Customers were listed once for every old copy of the Busy data, so names repeated and the total was too high. Now each customer shows once.",
+         "Item search in quotations and invoices looks only in the Busy data copied most recently, and shows the right stock."],
+    hi: ["नीचे के टैब के पीछे की धूसर पट्टियाँ हट गईं। फॉलो-अप या और कार्ड खुलने पर अब पूरा पेज एक जैसा धुंधला होता है।",
+         "टैब बदलने पर अब पेज नहीं उछलता: पेज पिछली जानकारी के साथ तुरंत खुलता है और चुपचाप ताज़ा होता है। ग्राहक, बिल या आइटम सूची के ऊपर से खुलता है, और वापस आने पर सूची वहीं मिलती है।",
+         "Busy डेटा की हर पुरानी कॉपी के लिए ग्राहक दोबारा दिखते थे, इसलिए नाम दोहराते थे और कुल रकम ज़्यादा आती थी। अब हर ग्राहक एक बार दिखता है।",
+         "कोटेशन और बिल में आइटम खोज अब सिर्फ़ सबसे हाल में कॉपी हुए Busy डेटा में देखती है और सही स्टॉक दिखाती है।"],
+  },
   {
     v: "0.2.5", date: "2026-12-23",
     en: ["Test shops only: a purchase saved here is written into Busy by Busy Link, and Busy gives every piece its own tag number.",

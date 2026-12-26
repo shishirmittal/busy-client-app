@@ -12,26 +12,38 @@ export type Ledger = { opening: number; closing: number; rows: LedgerRow[] };
 let companyCache: string | null = null;
 export async function companyId(): Promise<string | null> {
   if (companyCache) return companyCache;
+  const r = round, id = await findCompany();
+  if (r === round) companyCache = id;
+  return id;
+}
+async function findCompany(): Promise<string | null> {
   // the company Busy Link copied most recently (a shop that changed its Busy data folder has older copies too)
   const { data: co } = await supabase.from("client_busy_companies").select("id,last_sync").not("last_sync", "is", null).order("last_sync", { ascending: false }).limit(1);
-  companyCache = (co?.[0]?.id as string) ?? null;
-  if (!companyCache) {
+  let id = (co?.[0]?.id as string) ?? null;
+  if (!id) {
     const { data } = await supabase.from("busy_accounts").select("company_id").limit(1);
-    companyCache = (data?.[0]?.company_id as string) ?? null;
+    id = (data?.[0]?.company_id as string) ?? null;
   }
-  return companyCache;
+  return id;
 }
-export function forgetCompany() { companyCache = null; }
+export function forgetCompany() { companyCache = null; debtorGroups = null; kept.clear(); round++; }
+
+// The last list each screen showed, so a tab opens with it at once and refreshes quietly. Only in memory, and dropped when
+// the person signs out, locks or changes (forgetCompany); an answer that arrives after that is not kept.
+const kept = new Map<string, unknown>(); let round = 0;
+export function lastSeen<T>(key: string): T | null { return (kept.get(key) as T | undefined) ?? null; }
+export function keeper() { const r = round; return (key: string, v: unknown) => { if (r === round) kept.set(key, v); }; }
 
 // Account groups under "Sundry Debtors" (the shop's customers), worked out once.
 let debtorGroups: string[] | null = null;
 export async function customerGroups(): Promise<string[]> {
   if (debtorGroups) return debtorGroups;
+  const r = round;
   const { data } = await supabase.from("busy_accounts").select("group_name").eq("company_id", (await companyId()) ?? "").ilike("route", "%Sundry Debtors%").limit(1000);
   const set = new Set<string>(["Sundry Debtors"]);
-  (data ?? []).forEach((r) => r.group_name && set.add(r.group_name as string));
-  debtorGroups = [...set];
-  return debtorGroups;
+  (data ?? []).forEach((x) => x.group_name && set.add(x.group_name as string));
+  if (r === round) debtorGroups = [...set];
+  return [...set];
 }
 
 // Every word typed must appear somewhere in the name, any order (the JCM HQ search rule).

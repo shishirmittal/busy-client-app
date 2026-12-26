@@ -1,9 +1,10 @@
 // Floating teal bottom bar (rulebook, option B picked 20 Dec 2026): the selected tab is a solid light tile
 // holding its icon AND name, and the tile slides to the tab you tap. The tabs follow the person's packs.
-// Also here: the phone's back button (one step back everywhere), the slide-up card that grows out of
-// the bar (Follow-ups, More), and the small slide used when a new screen opens.
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, BackHandler, Easing, Pressable, Text, ToastAndroid, View } from "react-native";
+// Also here: the phone's back button (one step back everywhere), the slide-up card above the bar
+// (Follow-ups, More), and the pages that slide over each other.
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Animated, BackHandler, Easing, Keyboard, Pressable, Text, ToastAndroid, useWindowDimensions, View } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconDoc, IconHome, IconMenu, IconPhone, IconScan, IconBox, IconUser } from "./icons";
 import { c, font, type Lang } from "./theme";
@@ -36,6 +37,22 @@ export function useBarTop() {
   return BAR_H + GAP + bottom;
 }
 
+// What lies behind the bar: the page colour, solid from the bar down and one smooth fade above it. It is part of the page,
+// so a slide-up card dims it together with everything else (it used to be two flat strips drawn over the dimmed page).
+const FADE = 22;
+export function BarFloor() {
+  const { bottom } = useSafeAreaInsets(); const { width } = useWindowDimensions();
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: BAR_H + GAP + bottom + FADE }}>
+      <Svg width={width} height={FADE}>
+        <Defs><LinearGradient id="barfade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.page} stopOpacity={0} /><Stop offset="1" stopColor={c.page} stopOpacity={1} /></LinearGradient></Defs>
+        <Rect x={0} y={0} width={width} height={FADE} fill="url(#barfade)" />
+      </Svg>
+      <View style={{ flex: 1, backgroundColor: c.page }} />
+    </View>
+  );
+}
+
 export function BottomBar({ tabs, tab, onTab, lang }: { tabs: Tab[]; tab: Tab; onTab: (t: Tab) => void; lang: Lang }) {
   const { bottom } = useSafeAreaInsets();
   const [w, setW] = useState(0);
@@ -46,14 +63,6 @@ export function BottomBar({ tabs, tab, onTab, lang }: { tabs: Tab[]; tab: Tab; o
   }, [i, x]);
   const cell = w > 0 ? (w - PAD * 2) / tabs.length : 0;
   return (
-    <>
-      {/* A solid strip behind the bar down to the screen edge, with a soft fade above it,
-          so lists end cleanly above the bar instead of showing through around it. */}
-      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: BAR_H + GAP + bottom + 26 }}>
-        <View style={{ height: 8, backgroundColor: c.page, opacity: 0.35 }} />
-        <View style={{ height: 8, backgroundColor: c.page, opacity: 0.7 }} />
-        <View style={{ flex: 1, backgroundColor: c.page }} />
-      </View>
       <View pointerEvents="box-none" style={{ position: "absolute", left: SIDE, right: SIDE, bottom: GAP + bottom }}>
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)}
           style={{ height: BAR_H, borderRadius: 22, backgroundColor: c.teal, flexDirection: "row", alignItems: "stretch", paddingHorizontal: PAD, elevation: 10, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
@@ -78,7 +87,6 @@ export function BottomBar({ tabs, tab, onTab, lang }: { tabs: Tab[]; tab: Tab; o
           })}
         </View>
       </View>
-    </>
   );
 }
 
@@ -124,8 +132,8 @@ export function useExitBack(onHome: boolean, goHome: () => void, lang: Lang) {
 }
 
 // ---------- slide-up card that grows out of the bottom bar ----------
-export function BarSheet({ open, onClose, children, pointAt, count }: { open: boolean; onClose: () => void; children: React.ReactNode; pointAt: number; count: number }) {
-  const { bottom } = useSafeAreaInsets();
+export function BarSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
+  const { bottom, top } = useSafeAreaInsets();
   const a = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState(open);
   useEffect(() => {
@@ -134,30 +142,27 @@ export function BarSheet({ open, onClose, children, pointAt, count }: { open: bo
       .start(({ finished }) => { if (finished && !open) setShown(false); });
   }, [open, a]);
   useBack(open, onClose);
-  const [w, setW] = useState(0);
   if (!shown) return null;
-  const tailX = w > 0 ? PAD + ((w - PAD * 2) / count) * (pointAt + 0.5) - 8 : -100;
   return (
     <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents={open ? "auto" : "none"}>
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(10,20,18,0.45)", opacity: a }}>
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, top: -top, bottom: 0, backgroundColor: "rgba(10,20,18,0.45)", opacity: a }}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
       </Animated.View>
-      <Animated.View onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      <Animated.View
         style={{ position: "absolute", left: SIDE, right: SIDE, bottom: BAR_H + GAP + bottom + 10, borderRadius: 24, backgroundColor: c.white, paddingTop: 8, paddingBottom: 8, elevation: 14,
           shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
           opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }}>
         <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.border, alignSelf: "center", marginBottom: 6 }} />
         {children}
-        <View style={{ position: "absolute", bottom: -7, left: tailX, width: 16, height: 16, backgroundColor: c.white, transform: [{ rotate: "45deg" }] }} />
       </Animated.View>
     </View>
   );
 }
 // One line in a slide-up card.
-export function SheetItem({ icon, title, sub, count, right, onPress, lang, tone }: { icon: React.ReactNode; title: string; sub?: string; count?: number | null; right?: React.ReactNode; onPress: () => void; lang: Lang; tone?: "warn" }) {
+export function SheetItem({ icon, title, sub, count, right, onPress, lang, tone, bare }: { icon: React.ReactNode; title: string; sub?: string; count?: number | null; right?: React.ReactNode; onPress: () => void; lang: Lang; tone?: "warn"; bare?: boolean }) {
   return (
     <Pressable onPress={onPress} android_ripple={{ color: c.hairline }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: pressed ? c.page : "transparent" })}>
-      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: tone === "warn" ? c.warnSoft : c.tealSoft, alignItems: "center", justifyContent: "center" }}>{icon}</View>
+      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: bare ? "transparent" : tone === "warn" ? c.warnSoft : c.tealSoft, alignItems: "center", justifyContent: "center" }}>{icon}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontSize: 15, color: tone === "warn" ? c.warn : c.ink, fontFamily: font(lang, 700) }}>{title}</Text>
         {sub ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, marginTop: 1, fontFamily: font(lang) }}>{sub}</Text> : null}
@@ -169,10 +174,44 @@ export function SheetItem({ icon, title, sub, count, right, onPress, lang, tone 
 }
 export function SheetLine() { return <View style={{ height: 1, backgroundColor: c.hairline, marginHorizontal: 18, marginVertical: 4 }} />; }
 
-// ---------- a new screen slides in from the right (back = the screen it covered comes back) ----------
-export function Slide({ children, from = "right" }: { children: React.ReactNode; from?: "right" | "up" | "fade" }) {
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(a, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [a]);
-  const move = from === "fade" ? [] : [from === "right" ? { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) } : { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }];
-  return <Animated.View style={{ flex: 1, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }), transform: move }}>{children}</Animated.View>;
+// ---------- pages on top of each other ----------
+// The first page is the list; an opened page slides in over it, full width and solid, and slides away on back.
+// The list stays where it was underneath: no blank moment, no reload, same scroll position.
+const OnTop = createContext(true);
+// Runs fn when this page comes back on top after another page was opened over it (quiet refresh of a list).
+export function useReturn(fn: () => void) {
+  const top = useContext(OnTop); const was = useRef(top); const ref = useRef(fn); ref.current = fn;
+  useEffect(() => { if (top && !was.current) ref.current(); was.current = top; }, [top]);
+}
+export type PageOf = { key: string; el: React.ReactNode };
+export function PageStack({ pages }: { pages: PageOf[] }) {
+  const [prev, setPrev] = useState(pages); const [leaving, setLeaving] = useState<PageOf | null>(null);
+  const [first] = useState(() => new Set(pages.map((p) => p.key)));
+  if (prev !== pages) {
+    const top = prev[prev.length - 1], now = pages[pages.length - 1];
+    if (top.key !== now.key) {
+      first.delete(top.key);
+      // going back = the page that was on top is gone and the new top was already there
+      setLeaving(!pages.some((p) => p.key === top.key) && prev.some((p) => p.key === now.key) ? top : null);
+    }
+    setPrev(pages);
+  }
+  const topKey = pages[pages.length - 1].key, was = useRef(topKey);
+  useEffect(() => { if (was.current !== topKey) { was.current = topKey; Keyboard.dismiss(); } }, [topKey]);
+  const all = leaving && !pages.some((p) => p.key === leaving.key) ? [...pages, leaving] : pages;
+  return (
+    <View style={{ flex: 1, overflow: "hidden" }}>
+      {all.map((p) => <Layer key={p.key} still={first.has(p.key)} top={p.key === topKey} out={p === leaving} onGone={() => setLeaving((l) => (l?.key === p.key ? null : l))}>{p.el}</Layer>)}
+    </View>
+  );
+}
+function Layer({ children, still, top, out, onGone }: { children: React.ReactNode; still: boolean; top: boolean; out: boolean; onGone: () => void }) {
+  const { width } = useWindowDimensions();
+  const a = useRef(new Animated.Value(still ? 0 : 1)).current; const gone = useRef(onGone); gone.current = onGone;
+  useEffect(() => {
+    if (still && !out) return;
+    Animated.timing(a, { toValue: out ? 1 : 0, duration: out ? 200 : 260, easing: out ? Easing.in(Easing.quad) : Easing.out(Easing.cubic), useNativeDriver: true })
+      .start(({ finished }) => { if (finished && out) gone.current(); });
+  }, [out]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Animated.View pointerEvents={top ? "auto" : "none"} importantForAccessibility={top ? "auto" : "no-hide-descendants"} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.page, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) }] }}><OnTop.Provider value={top}>{children}</OnTop.Provider></Animated.View>;
 }

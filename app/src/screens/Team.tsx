@@ -7,7 +7,7 @@ import { IconBack, IconChevron, IconLock, IconTeam } from "../icons";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
 import { ErrorLine, MainButton } from "../ui";
-import { Slide, useBack } from "../nav";
+import { useBack } from "../nav";
 
 type Pack = { code: string; name: string; users: string[] };
 type User = { id: string; name: string; mobile: string; role: "owner" | "staff"; active: boolean; has_own_pin: boolean; pin_asked: boolean; packs: string[] };

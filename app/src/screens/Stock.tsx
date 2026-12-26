@@ -5,7 +5,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
 import { Card, CardHead, PageScroll, Row } from "../blocks";
 import { Empty, Loading, SearchBox } from "../kit";
-import { Slide, useBarSpace } from "../nav";
+import { PageStack, useBarSpace } from "../nav";
 import { IconScan } from "../icons";
 import { Scanner } from "../scanner";
 import { pushRecent } from "../recent";
@@ -41,9 +41,10 @@ const totalOf = (rows: StockRow[]) => {
 };
 
 export function StockFlow({ lang, owner, onBack, canScan, startScan }: { lang: Lang; owner: boolean; onBack?: () => void; canScan: boolean; startScan?: boolean }) {
-  const [open, setOpen] = useState<number | null>(null);
-  if (open != null) return <Slide key={open}><ItemCard code={open} lang={lang} owner={owner} onBack={() => setOpen(null)} /></Slide>;
-  return <StockList lang={lang} onBack={onBack} onOpen={setOpen} canScan={canScan} startScan={startScan} />;
+  const [open, setOpen] = useState<{ code: number; name?: string } | null>(null);
+  const pages = [{ key: "list", el: <StockList lang={lang} onBack={onBack} onOpen={(code, name) => setOpen({ code, name })} canScan={canScan} startScan={startScan} /> as React.ReactNode }];
+  if (open) pages.push({ key: `i${open.code}`, el: <ItemCard code={open.code} name={open.name} lang={lang} owner={owner} onBack={() => setOpen(null)} /> });
+  return <PageStack pages={pages} />;
 }
 
 // A scanned code: the item whose alias, print name or name is exactly that code.
@@ -61,7 +62,7 @@ export async function itemByCode(code: string): Promise<number | null> {
   return null;
 }
 
-function StockList({ lang, onBack, onOpen, canScan, startScan }: { lang: Lang; onBack?: () => void; onOpen: (code: number) => void; canScan: boolean; startScan?: boolean }) {
+function StockList({ lang, onBack, onOpen, canScan, startScan }: { lang: Lang; onBack?: () => void; onOpen: (code: number, name?: string) => void; canScan: boolean; startScan?: boolean }) {
   const s = T[lang]; const pb = useBarSpace();
   const [q, setQ] = useState(""); const [rows, setRows] = useState<(Item & { stock: number | null })[] | null>([]);
   const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
@@ -109,7 +110,7 @@ function StockList({ lang, onBack, onOpen, canScan, startScan }: { lang: Lang; o
           renderItem={({ item: r, index }) => {
             const out = r.stock != null && r.stock <= 0;
             return (
-              <Pressable onPress={() => onOpen(r.code)} style={({ pressed }) => ({ marginHorizontal: 16, marginTop: index === 0 ? 8 : 0, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: pressed ? c.page : c.white, borderWidth: 1, borderColor: c.border, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 14 : 0, borderTopRightRadius: index === 0 ? 14 : 0, borderBottomLeftRadius: index === rows.length - 1 ? 14 : 0, borderBottomRightRadius: index === rows.length - 1 ? 14 : 0, flexDirection: "row", alignItems: "center", gap: 10 })}>
+              <Pressable onPress={() => onOpen(r.code, r.name)} style={({ pressed }) => ({ marginHorizontal: 16, marginTop: index === 0 ? 8 : 0, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: pressed ? c.page : c.white, borderWidth: 1, borderColor: c.border, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 14 : 0, borderTopRightRadius: index === 0 ? 14 : 0, borderBottomLeftRadius: index === rows.length - 1 ? 14 : 0, borderBottomRightRadius: index === rows.length - 1 ? 14 : 0, flexDirection: "row", alignItems: "center", gap: 10 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{r.name}</Text>
                   {r.alias || r.sale_rate || r.mrp ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, marginTop: 2, fontFamily: font(lang) }}>
@@ -130,7 +131,7 @@ function StockList({ lang, onBack, onOpen, canScan, startScan }: { lang: Lang; o
   );
 }
 
-function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; owner: boolean; onBack: () => void }) {
+function ItemCard({ code, name, lang, owner, onBack }: { code: number; name?: string; lang: Lang; owner: boolean; onBack: () => void }) {
   const s = T[lang];
   const [it, setIt] = useState<Item | null>(null); const [st, setSt] = useState<StockRow[]>([]);
   const [names, setNames] = useState<Map<number, string>>(new Map()); const [cost, setCost] = useState<number | null>(null);
@@ -157,7 +158,7 @@ function ItemCard({ code, lang, owner, onBack }: { code: number; lang: Lang; own
       }
     })();
   }, [code, owner]);
-  if (!it) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.item} title="" lang={lang} onBack={onBack} /><Loading /></View>;
+  if (!it) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.item} title={name || " "} lang={lang} onBack={onBack} /><Loading /></View>;
   const godowns = st.filter((r) => r.godown_code !== 0).sort((x, y) => Number(y.qty) - Number(x.qty));
   const total = st.length ? totalOf(st) : null;
   const rate = Number(it.sale_rate ?? 0);

@@ -7,10 +7,9 @@ import { Card, CardHead, PageScroll, Row } from "../blocks";
 import { IconChevron, IconScan } from "../icons";
 import { Scanner } from "../scanner";
 import { pushRecent } from "../recent";
-import { Slide } from "../nav";
 import { Empty, Loading, SearchBox, Seg } from "../kit";
-import { useBarSpace } from "../nav";
-import { companyId, day, daysSince, lakh, rupees } from "../shop";
+import { PageStack, useBarSpace } from "../nav";
+import { companyId, day, daysSince, keeper, lakh, lastSeen, rupees } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { BackHeader } from "./Team";
 
@@ -53,29 +52,30 @@ export function GarmentFlow({ lang, onBack, owner, canScan, startScan }: { lang:
   const [labels, setLabels] = useState<Record<string, string>>({});
   const go = (v: V) => setStack((s) => [...s, v]);
   const back = () => (stack.length > 1 ? setStack((s) => s.slice(0, -1)) : onBack?.());
-  const v = stack[stack.length - 1];
-  const key = `${stack.length}-${v.k}`;
   const L = (n: number) => labels[String(n)] || ["", "Brand", "Style", "D.no."][n];
-  if (v.k === "groups") return <Slide key={key}><Groups lang={lang} level={v.level} p1={v.p1} p2={v.p2} label={L} onBack={back}
-    onOpen={(name) => v.level === 3 ? go({ k: "pieces", f: { p1: v.p1, p2: v.p2, p3: name, title: name } })
-      : go({ k: "groups", level: (v.level + 1) as 2 | 3, p1: v.level === 1 ? name : v.p1, p2: v.level === 2 ? name : undefined })}
-    onAll={() => go({ k: "pieces", f: { p1: v.p1, p2: v.p2, title: [v.p1, v.p2].filter(Boolean).join(" · ") || T[lang].all } })} /></Slide>;
-  if (v.k === "pieces") return <Slide key={key}><Pieces lang={lang} f={v.f} label={L} onBack={back} onOpen={(bcn) => go({ k: "piece", bcn })} /></Slide>;
-  if (v.k === "piece") return <Slide key={key}><PieceCard lang={lang} bcn={v.bcn} label={L} onBack={back} /></Slide>;
-  if (v.k === "old") return <Slide key={key}><OldStock lang={lang} onBack={back} onOpen={(party, days, name) => go({ k: "pieces", f: { party, old: days, title: name } })} /></Slide>;
-  if (v.k === "suppliers") return <Slide key={key}><Suppliers lang={lang} onBack={back} /></Slide>;
-  return <GarmentHome lang={lang} label={L} onLabels={setLabels} onBack={onBack} go={go} owner={owner} canScan={canScan} startScan={startScan} />;
+  const page = (v: V): React.ReactNode => {
+    if (v.k === "groups") return <Groups lang={lang} level={v.level} p1={v.p1} p2={v.p2} label={L} onBack={back}
+      onOpen={(name) => v.level === 3 ? go({ k: "pieces", f: { p1: v.p1, p2: v.p2, p3: name, title: name } })
+        : go({ k: "groups", level: (v.level + 1) as 2 | 3, p1: v.level === 1 ? name : v.p1, p2: v.level === 2 ? name : undefined })}
+      onAll={() => go({ k: "pieces", f: { p1: v.p1, p2: v.p2, title: [v.p1, v.p2].filter(Boolean).join(" · ") || T[lang].all } })} />;
+    if (v.k === "pieces") return <Pieces lang={lang} f={v.f} label={L} onBack={back} onOpen={(bcn) => go({ k: "piece", bcn })} />;
+    if (v.k === "piece") return <PieceCard lang={lang} bcn={v.bcn} label={L} onBack={back} />;
+    if (v.k === "old") return <OldStock lang={lang} onBack={back} onOpen={(party, days, name) => go({ k: "pieces", f: { party, old: days, title: name } })} />;
+    if (v.k === "suppliers") return <Suppliers lang={lang} onBack={back} />;
+    return <GarmentHome lang={lang} label={L} onLabels={setLabels} onBack={onBack} go={go} owner={owner} canScan={canScan} startScan={startScan} />;
+  };
+  return <PageStack pages={stack.map((v, n) => ({ key: `${n}-${v.k}`, el: page(v) }))} />;
 }
 
 function GarmentHome({ lang, label, onLabels, onBack, go, owner, canScan, startScan }: { lang: Lang; label: (n: number) => string; onLabels: (l: Record<string, string>) => void; onBack?: () => void; go: (v: V) => void; owner: boolean; canScan: boolean; startScan?: boolean }) {
   const s = T[lang];
-  const [h, setH] = useState<Home | null>(null); const [q, setQ] = useState(""); const [hits, setHits] = useState<Piece[] | null>(null);
+  const [h, setH] = useState<Home | null>(() => lastSeen<Home>("garment")); const [q, setQ] = useState(""); const [hits, setHits] = useState<Piece[] | null>(null);
   const [scan, setScan] = useState(!!startScan && canScan); const [miss, setMiss] = useState<string | null>(null); const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
   const load = useCallback(async () => {
-    const cid = await companyId(); if (!cid) return;
+    const keep = keeper(); const cid = await companyId(); if (!cid) return;
     const { data } = await supabase.rpc("garment_home", { p_company: cid });
-    if (data) { setH(data as Home); onLabels((data as Home).labels ?? {}); }
+    if (data) { keep("garment", data); setH(data as Home); onLabels((data as Home).labels ?? {}); }
   }, [onLabels]);
   useEffect(() => { void load(); }, [load]);
   // typing: search; a barcode gun or the camera: open the piece straight away

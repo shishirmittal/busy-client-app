@@ -6,10 +6,10 @@ import { supabase } from "../api";
 import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
 import { IconBack, IconChat, IconDoc, IconPlus, IconScan, IconX } from "../icons";
 import { Btn, Empty, Loading, SearchBox } from "../kit";
-import { Slide, useBack, useBarSpace } from "../nav";
+import { PageStack, useBack, useBarSpace, useReturn } from "../nav";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { esc, PDF_CSS, sharePdf } from "../pdf";
-import { cleanMobile, companyId, customerGroups, day, lakh, phoneOf, rupees, todayIso, whatsapp, words, type Party } from "../shop";
+import { cleanMobile, companyId, customerGroups, day, keeper, lakh, lastSeen, phoneOf, rupees, todayIso, whatsapp, words, type Party } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { ErrorLine } from "../ui";
 import { BackHeader } from "./Team";
@@ -137,18 +137,21 @@ export function QuotesFlow({ lang, shop, allowed, start, onFull, kind = "quotati
   if (v.k === "entry") return <Entry kind={kind} shop={shop} lang={lang} init={v} onBack={() => setV(v.id ? { k: "view", id: v.id } : { k: "list" })}
     onParty={(lines, notes) => setV({ k: "party", edit: { id: v.id ?? "", app_no: v.no ?? null, party_code: v.cust.code, party_name: v.cust.name, party_mobile: v.cust.mobile, doc_date: v.date, status: "draft", total: null, created_at: "", notes, lines } })}
     onSaved={(id) => setV({ k: "view", id })} />;
-  if (v.k === "view") return <Slide key={v.id}><QuoteView kind={kind} id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
-    onEdit={(d) => setV({ k: "entry", cust: { code: d.party_code, name: d.party_name, mobile: d.party_mobile }, date: d.doc_date, lines: d.lines, id: d.id, no: d.app_no, notes: d.notes })} /></Slide>;
-  return <QuoteList kind={kind} lang={lang} onBack={onBack} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} />;
+  const pages = [{ key: "list", el: <QuoteList kind={kind} lang={lang} onBack={onBack} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} /> as React.ReactNode }];
+  if (v.k === "view") pages.push({ key: v.id, el: <QuoteView kind={kind} id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
+    onEdit={(d) => setV({ k: "entry", cust: { code: d.party_code, name: d.party_name, mobile: d.party_mobile }, date: d.doc_date, lines: d.lines, id: d.id, no: d.app_no, notes: d.notes })} /> });
+  return <PageStack pages={pages} />;
 }
 
 function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: Lang; onNew: () => void; onOpen: (id: string) => void; onBack?: () => void }) {
   const s = words_(kind, lang); const pb = useBarSpace();
-  const [q, setQ] = useState(""); const [rows, setRows] = useState<Doc[] | null>(null); const [refreshing, setRefreshing] = useState(false);
+  const [q, setQ] = useState(""); const [rows, setRows] = useState<Doc[] | null>(() => lastSeen<Doc[]>(`docs:${kind}`)); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
+    const keep = keeper();
     let r = supabase.from("documents").select("id,app_no,party_code,party_name,party_mobile,doc_date,status,total,created_at,busy_vch_no,busy_error").eq("kind", kind);
     for (const w of words(q)) r = r.or(`party_name.ilike.%${w}%,app_no.ilike.%${w}%`);
     const { data } = await r.order("created_at", { ascending: false }).limit(60);
+    if (!q && data) keep(`docs:${kind}`, data);
     setRows((data ?? []) as Doc[]);
   }, [q, kind]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
@@ -156,6 +159,7 @@ function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: La
   const [held, setHeld] = useState<{ purchases: number; tags: number } | null>(null); const [sure, setSure] = useState(false); const [sent, setSent] = useState<string | null>(null);
   const loadHeld = useCallback(async () => { if (kind !== "purchase") return; const { data } = await supabase.rpc("held_tags"); setHeld((data as { purchases: number; tags: number } | null) ?? null); }, [kind]);
   useEffect(() => { void loadHeld(); const t = setInterval(() => void loadHeld(), 15000); return () => clearInterval(t); }, [loadHeld]);
+  useReturn(() => { void load(); void loadHeld(); });
   async function printHeld() {
     const { data, error } = await supabase.rpc("print_held_tags"); setSure(false);
     const n = (data as { purchases?: number } | null)?.purchases ?? 0;
@@ -369,19 +373,23 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
     if (step !== "item") return;
     const ws = words(text);
     if (!ws.length) { setFound([]); return; }
+    let live = true;
     const t = setTimeout(async () => {
-      let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate,purchase_rate").not("retired", "is", true);
+      const cid = await companyId(); if (!cid) { if (live) setFound([]); return; }
+      let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate,purchase_rate").eq("company_id", cid).not("retired", "is", true);
       for (const w of ws) r = r.or(`name.ilike.%${w}%,alias.ilike.%${w}%,print_name.ilike.%${w}%`);
       const { data } = await r.order("name").limit(12);
       const its = (data ?? []) as Item[];
       if (its.length) {
-        const { data: st } = await supabase.from("busy_stock").select("item_code,qty").in("item_code", its.map((i) => i.code));
-        const m = new Map<number, number>(); (st ?? []).forEach((x) => m.set(x.item_code as number, (m.get(x.item_code as number) ?? 0) + Number(x.qty)));
+        const { data: st } = await supabase.from("busy_stock").select("item_code,godown_code,qty").eq("company_id", cid).in("item_code", its.map((i) => i.code));
+        // Busy keeps a godown-0 row = all godowns together; use it when present, else add the godowns up (as on the Stock page)
+        const m = new Map<number, number>(); const all = new Set((st ?? []).filter((x) => x.godown_code === 0).map((x) => x.item_code as number));
+        (st ?? []).forEach((x) => { const k = x.item_code as number; if (!all.has(k) || x.godown_code === 0) m.set(k, (m.get(k) ?? 0) + Number(x.qty)); });
         its.forEach((i) => { i.stock = m.get(i.code); });
       }
-      setFound(its);
+      if (live) setFound(its);
     }, 200);
-    return () => clearTimeout(t);
+    return () => { live = false; clearTimeout(t); };
   }, [text, step]);
 
   const focus = () => setTimeout(() => input.current?.focus(), 30);
@@ -681,7 +689,7 @@ function QuoteView({ kind, id, lang, shop, onBack, onNew, onEdit }: { kind: Kind
       if (a.data) setD({ ...(a.data as Doc), lines: ((b.data ?? []) as unknown as (Line & { line_no: number })[]).map(({ line_no: _n, ...l }) => ({ ...l, qty: Number(l.qty), rate: Number(l.rate), discount_pct: Number(l.discount_pct), tag_price: l.tag_price != null ? Number(l.tag_price) : null, labels: l.labels != null ? Number(l.labels) : null })) });
     })();
   }, [id]);
-  if (!d) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.view} title="" onBack={onBack} lang={lang} /><Loading /></View>;
+  if (!d) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.view} title=" " onBack={onBack} lang={lang} /><Loading /></View>;
   const total = totalOf(d.lines); const gst = gstOf(d.lines);
   const valid = plusDays(d.doc_date, d.valid_days ?? VALID_DAYS);
   async function print() {

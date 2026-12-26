@@ -10,8 +10,8 @@ import { supabase } from "../api";
 import { Card, CardHead, Chip, PageScroll, Row } from "../blocks";
 import { IconChat, IconChevron, IconPhone, IconX } from "../icons";
 import { Btn, Chips, Empty, Loading, SearchBox, Seg } from "../kit";
-import { Slide, useBack, useBarSpace } from "../nav";
-import { addDays, call, companyId, day, dayOf, lakh, phoneOf, rupees, todayIso, whatsapp, words, type Party } from "../shop";
+import { PageStack, useBack, useBarSpace } from "../nav";
+import { addDays, call, companyId, day, dayOf, keeper, lakh, lastSeen, phoneOf, rupees, todayIso, whatsapp, words, type Party } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { ErrorLine } from "../ui";
 import { BackHeader } from "./Team";
@@ -96,8 +96,9 @@ export function stateOf(i: FuItem, today = todayIso()) {
   return { doneToday, promise, promiseDate, resting, restTill, waiting, due, asked };
 }
 export async function fuCounts(meId: string | null): Promise<{ today: number; remarks: number }> {
-  const cid = await companyId(); if (!cid) return { today: 0, remarks: 0 };
+  const keep = keeper(); const cid = await companyId(); if (!cid) return { today: 0, remarks: 0 };
   const [a, b] = await Promise.all([supabase.rpc("fu_list", { p_company: cid }), supabase.rpc("fu_remarks", { p_company: cid, p_box: "todo" })]);
+  if (a.data) keep("fu", a.data);
   const items = (a.data ?? []) as FuItem[];
   const mine = items.some((i) => i.owner_id === meId);
   return { today: items.filter((i) => { const x = stateOf(i); return (!mine || i.owner_id === meId) && x.due && (x.promise || x.asked || i.o20 > 0.99); }).length, remarks: ((b.data ?? []) as unknown[]).length };
@@ -106,27 +107,29 @@ export async function fuCounts(meId: string | null): Promise<{ today: number; re
 export function FollowupsFlow({ lang, view, userName, meId, owner, open, onOpenCustomer, allowed }: {
   lang: Lang; view: FuView; userName: string; meId: string | null; owner: boolean; open?: { party: Party; n: number } | null; onOpenCustomer: (code: number) => void; allowed: boolean;
 }) {
-  const [sel, setSel] = useState<Party | null>(null);
+  const [sel, setSel] = useState<Party | null>(open?.party ?? null);
   const [tick, setTick] = useState(0);
   useEffect(() => { if (open) setSel(open.party); }, [open]);
   const s = T[lang];
   if (!allowed) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.label} title={s.all} lang={lang} /><Empty title={s.noPack} sub={s.noPackSub} lang={lang} /></View>;
-  if (sel) return <Slide key={sel.code}><OutcomeSheet party={sel} lang={lang} userName={userName} owner={owner} onBack={() => setSel(null)} onSaved={() => { setSel(null); setTick((x) => x + 1); }} onOpenCustomer={onOpenCustomer} /></Slide>;
-  if (view === "remarks") return <Remarks lang={lang} owner={owner} onOpen={onOpenCustomer} />;
-  if (view === "assign") return <Assign lang={lang} />;
-  return <FuList lang={lang} view={view} tick={tick} meId={meId} userName={userName} onPick={setSel} onOpenCustomer={onOpenCustomer} />;
+  const list = view === "remarks" ? <Remarks lang={lang} owner={owner} onOpen={onOpenCustomer} /> : view === "assign" ? <Assign lang={lang} />
+    : <FuList lang={lang} view={view} tick={tick} meId={meId} userName={userName} onPick={setSel} onOpenCustomer={onOpenCustomer} />;
+  const pages = [{ key: "list", el: list as React.ReactNode }];
+  if (sel) pages.push({ key: `o${sel.code}`, el: <OutcomeSheet party={sel} lang={lang} userName={userName} owner={owner} onBack={() => setSel(null)} onSaved={() => { setSel(null); setTick((x) => x + 1); }} onOpenCustomer={onOpenCustomer} /> });
+  return <PageStack pages={pages} />;
 }
 
 // ---------- Today's follow-ups / Payment follow-ups ----------
 function FuList({ lang, view, tick, meId, userName, onPick, onOpenCustomer }: { lang: Lang; view: "today" | "all"; tick: number; meId: string | null; userName: string; onPick: (p: Party) => void; onOpenCustomer: (code: number) => void }) {
   const s = T[lang]; const pb = useBarSpace(); const today = todayIso();
-  const [items, setItems] = useState<FuItem[] | null>(null); const [err, setErr] = useState(false);
+  const [items, setItems] = useState<FuItem[] | null>(() => lastSeen<FuItem[]>("fu")); const [err, setErr] = useState(false);
   const [tab, setTab] = useState<"due" | "promised" | "done">("due"); const [q, setQ] = useState(""); const [refreshing, setRefreshing] = useState(false);
   const [who, setWho] = useState<string>("auto"); const [age, setAge] = useState<Age>(view === "today" ? "20" : "0"); const [group, setGroup] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false); const [toast, setToast] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const cid = await companyId(); if (!cid) { setItems([]); return; }
+    const keep = keeper(); const cid = await companyId(); if (!cid) { setItems([]); return; }
     const { data, error } = await supabase.rpc("fu_list", { p_company: cid });
+    if (data) keep("fu", data);
     setErr(!!error); setItems((data ?? []) as FuItem[]);
   }, []);
   useEffect(() => { void load(); }, [load, tick]);
@@ -143,14 +146,13 @@ function FuList({ lang, view, tick, meId, userName, onPick, onOpenCustomer }: { 
     setToast(s.savedNoAns); void load(); setTimeout(() => setToast(null), 2500);
   }
 
-  if (items === null) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.label} title={view === "today" ? s.today : s.all} lang={lang} /><Loading /></View>;
   if (err) return <View style={{ flex: 1, backgroundColor: c.page }}><BackHeader label={s.label} title={s.today} lang={lang} /><Empty title={s.noPack} sub={s.noPackSub} lang={lang} /></View>;
 
   const ws = words(q.toLowerCase());
   const matchQ = (i: FuItem) => ws.every((w) => `${i.name} ${i.station ?? ""} ${i.mobile ?? ""} ${i.whatsapp ?? ""}`.toLowerCase().includes(w));
   const matchWho = (i: FuItem) => whoNow === "all" || (whoNow === "mine" ? i.owner_id === meId : i.owner_id === whoNow);
   const matchAge = (i: FuItem) => age === "0" || (age === "20" ? i.o20 : age === "40" ? i.o40 : i.o60) > 0.99;
-  const base = items.filter((i) => matchWho(i) && matchQ(i) && (!group || i.group_name === group));
+  const base = (items ?? []).filter((i) => matchWho(i) && matchQ(i) && (!group || i.group_name === group));
   const st = new Map(base.map((i) => [i.code, stateOf(i, today)]));
   const lists = {
     due: base.filter((i) => { const x = st.get(i.code)!; return x.due && (matchAge(i) || x.promise || x.asked); }),
@@ -191,9 +193,11 @@ function FuList({ lang, view, tick, meId, userName, onPick, onOpenCustomer }: { 
     </>
   );
   const filterSheet = <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} lang={lang} who={whoNow} setWho={setWho} age={age} setAge={setAge}
-    group={view === "today" ? group : undefined} setGroup={view === "today" ? setGroup : undefined} groups={[...new Set(items.map((i) => i.group_name ?? ""))].filter(Boolean).sort()}
+    group={view === "today" ? group : undefined} setGroup={view === "today" ? setGroup : undefined} groups={[...new Set((items ?? []).map((i) => i.group_name ?? ""))].filter(Boolean).sort()}
     people={people} meId={meId} onClear={() => { setWho("all"); setAge("0"); setGroup(null); }} />;
   const toastView = toast ? <View pointerEvents="none" style={{ position: "absolute", left: 24, right: 24, bottom: pb + 4, backgroundColor: c.ink, borderRadius: 12, padding: 12 }}><Text style={{ color: c.white, fontSize: 13, textAlign: "center", fontFamily: font(lang, 700) }}>{toast}</Text></View> : null;
+  // still loading the first time: the same header, so nothing below it moves when the list arrives
+  if (items === null) return <View style={{ flex: 1, backgroundColor: c.page }}>{header(view === "today" ? s.today : s.all, " ")}<Loading /></View>;
   const card = (i: FuItem) => <FuCard i={i} st={st.get(i.code)!} lang={lang} onOpen={() => onPick(i)} onName={() => onOpenCustomer(i.code)} onNoAns={() => void notPicked(i)} />;
   const refresh = <RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />;
 

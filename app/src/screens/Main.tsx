@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { supabase, type LastUser } from "../api";
-import { BarSheet, BottomBar, SheetItem, SheetLine, Slide, tabsFor, useExitBack, type Tab } from "../nav";
+import { BarFloor, BarSheet, BottomBar, PageStack, SheetItem, SheetLine, tabsFor, useExitBack, type Tab } from "../nav";
 import { forgetCompany, type Party } from "../shop";
 import { c, font, type Lang } from "../theme";
 import { VERSION } from "../changelog";
@@ -28,8 +28,9 @@ const W = {
     news: "नया क्या है", newsSub: (v: string) => `वर्ज़न ${v}`, lock: "अभी लॉक करें", signOut: "साइन आउट", owner: "मालिक", staff: "स्टाफ़", myRem: "मेरी टिप्पणियाँ", myRemSub: "आपकी टिप्पणियाँ और उन पर क्या हुआ" },
 };
 
-export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff }: { user: LastUser; lang: Lang; onLang: () => void; onLock: () => void; onShop: (s: string) => void; onSignOut: () => void; onLockOff: (off: boolean) => void }) {
+export function Main({ user, lang, onLang, onLock, onKeep, onSignOut, onLockOff }: { user: LastUser; lang: Lang; onLang: () => void; onLock: () => void; onKeep: (x: { shop?: string; packs?: string[] }) => void; onSignOut: () => void; onLockOff: (off: boolean) => void }) {
   const w = W[lang];
+  useState(forgetCompany);   // before the first page reads anything: nothing of the last person's shop is shown or kept
   const [tab, setTab] = useState<Tab>("home");
   const [homeSub, setHomeSub] = useState<HomeSub>(null);
   const [more, setMore] = useState<MorePage>(null);
@@ -38,18 +39,17 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
   const [sheet, setSheet] = useState<"followups" | "more" | null>(null);
   const [counts, setCounts] = useState<{ today: number; remarks: number }>({ today: 0, remarks: 0 });
   const [shop, setShop] = useState(user.shop ?? "");
-  const [packs, setPacks] = useState<string[] | null>(null);
+  const [packs, setPacks] = useState<string[] | null>(user.packs ?? null);
   const [meId, setMeId] = useState<string | null>(null);
   const [full, setFull] = useState(false);
   const [openCust, setOpenCust] = useState<{ code: number; n: number } | null>(null);
   const [openFollow, setOpenFollow] = useState<{ party: Party; n: number } | null>(null);
   const [startQuote, setStartQuote] = useState<{ party: Party; n: number } | null>(null);
   useEffect(() => {
-    forgetCompany();
     void supabase.from("clients").select("name").limit(2).then(({ data }) => {
-      if (data && data.length === 1) { setShop(data[0].name as string); onShop(data[0].name as string); }
+      if (data && data.length === 1) { setShop(data[0].name as string); onKeep({ shop: data[0].name as string }); }
     });
-    void supabase.rpc("my_packs").then(({ data, error }) => setPacks(error ? null : ((data as string[]) ?? [])));
+    void supabase.rpc("my_packs").then(({ data, error }) => { if (error) return; const p = (data as string[]) ?? []; setPacks(p); onKeep({ packs: p }); });
     void supabase.rpc("my_profile").then(({ data }) => { if (data) { setMeId(data.id as string); onLockOff(!!data.lock_off); } });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const owner = user.role === "owner";
@@ -72,15 +72,17 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
     else setTab(k);
   };
 
-  let body: React.ReactNode;
-  let key = tab;
+  // A tab is shown at once, with what it last held. Only a page opened from inside a tab slides in over it.
+  const billing = homeSub === "invoice" || homeSub === "purchase";
+  let body: React.ReactNode; let sub: React.ReactNode = null; let subKey = ""; let key: string = tab;
   if (tab === "home" && (homeSub === "invoice" || homeSub === "purchase"))
-    body = <QuotesFlow key={homeSub} kind={homeSub} lang={lang} shop={shop} allowed={has(homeSub === "invoice" ? "billing" : "barcode")} onFull={onFull} onBack={() => setHomeSub(null)} />;
-  else if (tab === "home" && homeSub === "garment") body = <GarmentFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
-  else if (tab === "home" && homeSub === "scan") body = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan startScan onBack={() => setHomeSub(null)} />
+    sub = <QuotesFlow key={homeSub} kind={homeSub} lang={lang} shop={shop} allowed={has(homeSub === "invoice" ? "billing" : "barcode")} onFull={onFull} onBack={() => setHomeSub(null)} />;
+  else if (tab === "home" && homeSub === "garment") sub = <GarmentFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
+  else if (tab === "home" && homeSub === "scan") sub = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan startScan onBack={() => setHomeSub(null)} />
     : <StockFlow lang={lang} owner={owner} canScan startScan onBack={() => setHomeSub(null)} />;
-  else if (tab === "home" && homeSub === "stock") body = <StockFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
-  else if (tab === "home") body = owner
+  else if (tab === "home" && homeSub === "stock") sub = <StockFlow lang={lang} owner={owner} canScan={has("barcode")} onBack={() => setHomeSub(null)} />;
+  if (homeSub) subKey = `home-${homeSub}`;
+  if (tab === "home") body = owner
     ? <OwnerHome shop={shop} name={user.name} lang={lang} onLang={onLang} onGo={go} garment={has("garment")} canFollow={has("collections")} canQuote={has("sales")} canBill={has("billing")} canBuy={has("barcode")}
         onCustomer={(code) => { setOpenCust({ code, n: Date.now() }); setTab("customers"); }} />
     : <StaffHome shop={shop} name={user.name} meId={meId} lang={lang} onLang={onLang} onGo={go} garment={has("garment")} canScan={has("barcode")} canFollow={has("collections")} canQuote={has("sales")} canBill={has("billing")} canBuy={has("barcode")}
@@ -88,19 +90,23 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
   else if (tab === "scan") body = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan startScan onBack={goHome} /> : <StockFlow lang={lang} owner={owner} canScan startScan />;
   else if (tab === "stock") body = has("garment") ? <GarmentFlow lang={lang} owner={owner} canScan={has("barcode")} /> : <StockFlow lang={lang} owner={owner} canScan={has("barcode")} />;
   else if (tab === "more") {
-    key = `more-${more}` as Tab;
+    const news = more === "whatsnew", over = news && newsFrom === "profile";
+    const newsPage = <WhatsNew lang={lang} onBack={() => (newsFrom === "profile" ? setMore("profile") : goHome())} />;
+    key = `more-${over ? "profile" : more}`;
+    if (over) { sub = newsPage; subKey = "whatsnew"; }
     body = more === "team" && owner ? <TeamFlow lang={lang} onBack={goHome} />
       : more === "packs" ? <PacksPage lang={lang} onBack={goHome} />
-      : more === "whatsnew" ? <WhatsNew lang={lang} onBack={() => (newsFrom === "profile" ? setMore("profile") : goHome())} />
+      : news && !over ? newsPage
       : <ProfilePage lang={lang} onBack={goHome} onWhatsNew={() => { setNewsFrom("profile"); setMore("whatsnew"); }} onSignOut={onSignOut} onLockOff={onLockOff} />;
   }
   else if (tab === "customers") body = <CustomersFlow lang={lang} owner={owner} open={openCust} canFollow={has("collections")} canQuote={has("sales")}
     onFollow={(party) => { setOpenFollow({ party, n: Date.now() }); setFuView("today"); setTab("followups"); }}
     onQuote={(party) => { setStartQuote({ party, n: Date.now() }); setTab("orders"); }} />;
-  else if (tab === "followups") { key = `fu-${fuView}` as Tab; body = <FollowupsFlow lang={lang} view={fuView} userName={user.name} meId={meId} owner={owner} open={openFollow} allowed={has("collections")}
+  else if (tab === "followups") { key = `fu-${fuView}`; body = <FollowupsFlow lang={lang} view={fuView} userName={user.name} meId={meId} owner={owner} open={openFollow} allowed={has("collections")}
     onOpenCustomer={(code) => { setOpenCust({ code, n: Date.now() }); setTab("customers"); }} />; }
   else body = <QuotesFlow lang={lang} shop={shop} allowed={has("sales")} start={startQuote} onFull={onFull} />;
-  if (tab === "home" && homeSub) key = `home-${homeSub}` as Tab;
+  const pages = [{ key, el: body }]; if (sub) pages.push({ key: subKey, el: sub });
+  const bar = !(full && (tab === "orders" || (tab === "home" && billing)));
 
   const shownTab: Tab = sheet ?? (tabs.includes(tab) ? tab : "home");
   const signOutAsk = () => Alert.alert(lang === "hi" ? "इस फ़ोन से साइन आउट करें?" : "Sign out of this phone?", lang === "hi" ? "फिर से साइन इन के लिए मोबाइल नंबर और PIN लगेगा।" : "You will need your mobile number and PIN to sign in again.",
@@ -108,15 +114,16 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
   const initials = user.name.split(" ").filter(Boolean).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Slide key={key} from={tab === "home" && !homeSub ? "fade" : "right"}>{body}</Slide>
-      <BarSheet open={sheet === "followups"} onClose={() => setSheet(null)} pointAt={tabs.indexOf("followups")} count={tabs.length}>
+      <PageStack key={key} pages={pages} />
+      {bar ? <BarFloor /> : null}
+      <BarSheet open={sheet === "followups"} onClose={() => setSheet(null)}>
         <SheetItem icon={<IconMenu color={c.teal} size={20} />} title={w.today} sub={w.todaySub} count={counts.today} onPress={() => openFu("today")} lang={lang} />
         <SheetItem icon={<IconPhone color={c.teal} size={20} />} title={w.all} sub={w.allSub} onPress={() => openFu("all")} lang={lang} />
         <SheetItem icon={<IconChat color={c.teal} size={20} />} title={owner ? w.rem : w.myRem} sub={owner ? w.remSub : w.myRemSub} count={owner ? counts.remarks : null} onPress={() => openFu("remarks")} lang={lang} />
         {owner ? <><SheetLine /><SheetItem icon={<IconTeam color={c.teal} size={20} />} title={w.assign} sub={w.assignSub} onPress={() => openFu("assign")} lang={lang} /></> : null}
       </BarSheet>
-      <BarSheet open={sheet === "more"} onClose={() => setSheet(null)} pointAt={tabs.indexOf("more")} count={tabs.length}>
-        <SheetItem icon={<View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.teal, alignItems: "center", justifyContent: "center" }}><Text style={{ color: c.white, fontSize: 14, fontFamily: font("en", 800) }}>{initials}</Text></View>} title={user.name} sub={`${owner ? w.owner : w.staff} · ${user.mobile.replace(/^(\d{5})(\d{5})$/, "$1 $2")}`}
+      <BarSheet open={sheet === "more"} onClose={() => setSheet(null)}>
+        <SheetItem bare icon={<View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.teal, alignItems: "center", justifyContent: "center" }}><Text style={{ color: c.white, fontSize: 14, fontFamily: font("en", 800) }}>{initials}</Text></View>} title={user.name} sub={`${owner ? w.owner : w.staff} · ${user.mobile.replace(/^(\d{5})(\d{5})$/, "$1 $2")}`}
           right={<Text style={{ fontSize: 13, color: c.teal, fontFamily: font(lang, 800) }}>{w.profile}</Text>} onPress={() => openMore("profile")} lang={lang} />
         <SheetLine />
         {owner ? <SheetItem icon={<IconTeam color={c.teal} size={20} />} title={w.team} sub={w.teamSub} onPress={() => openMore("team")} lang={lang} /> : null}
@@ -126,7 +133,7 @@ export function Main({ user, lang, onLang, onLock, onShop, onSignOut, onLockOff 
         <SheetItem icon={<IconLock color={c.teal} size={20} />} title={w.lock} onPress={() => { setSheet(null); onLock(); }} lang={lang}
           right={<Text onPress={() => { setSheet(null); signOutAsk(); }} suppressHighlighting style={{ fontSize: 14, color: c.warn, fontFamily: font(lang, 800), paddingVertical: 8, paddingLeft: 12 }}>{w.signOut}</Text>} />
       </BarSheet>
-      {full && (tab === "orders" || (tab === "home" && (homeSub === "invoice" || homeSub === "purchase"))) ? null : <BottomBar tabs={tabs} tab={shownTab} onTab={pressTab} lang={lang} />}
+      {bar ? <BottomBar tabs={tabs} tab={shownTab} onTab={pressTab} lang={lang} /> : null}
     </View>
   );
 }
