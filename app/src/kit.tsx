@@ -6,7 +6,7 @@ import { c, font, type Lang } from "./theme";
 
 export function SearchBox({ value, onChange, placeholder, lang, autoFocus, onSubmit }: { value: string; onChange: (s: string) => void; placeholder: string; lang: Lang; autoFocus?: boolean; onSubmit?: () => void }) {
   return (
-    <View style={{ marginTop: 14, height: 46, borderRadius: 12, backgroundColor: c.white, flexDirection: "row", alignItems: "center", paddingLeft: 12, gap: 8 }}>
+    <View style={{ height: 46, borderRadius: 12, backgroundColor: c.white, flexDirection: "row", alignItems: "center", paddingLeft: 12, gap: 8 }}>
       <IconSearch color={c.muted} size={18} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.muted} autoFocus={autoFocus} autoCorrect={false} autoCapitalize="none" returnKeyType="search" onSubmitEditing={onSubmit}
         style={{ flex: 1, height: 46, fontSize: 15, color: c.ink, fontFamily: font(lang, 700), outlineWidth: 0 }} />
@@ -18,13 +18,13 @@ export function SearchBox({ value, onChange, placeholder, lang, autoFocus, onSub
 // Segmented control on teal (header) or on page.
 export function Seg<K extends string>({ items, value, onChange, lang, onTeal = true }: { items: [K, string][]; value: K; onChange: (k: K) => void; lang: Lang; onTeal?: boolean }) {
   return (
-    <View style={{ flexDirection: "row", marginTop: 12, padding: 3, borderRadius: 12, backgroundColor: onTeal ? "rgba(255,255,255,0.12)" : c.hairline }}>
+    <View style={{ flexDirection: "row", padding: 3, borderRadius: 12, backgroundColor: onTeal ? "rgba(255,255,255,0.12)" : c.tealSoft }}>
       {items.map(([k, label]) => {
         const on = k === value;
         return (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(k)}
             style={{ flex: 1, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: on ? (onTeal ? c.white : c.teal) : "transparent" }}>
-            <Text numberOfLines={1} style={{ fontSize: 13, color: on ? (onTeal ? c.teal : c.white) : onTeal ? c.tealPale : c.muted, fontFamily: font(lang, 800) }}>{label}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 13, color: on ? (onTeal ? c.teal : c.white) : onTeal ? c.tealPale : "#4F5C58", fontFamily: font(lang, 800) }}>{label}</Text>
           </Pressable>
         );
       })}

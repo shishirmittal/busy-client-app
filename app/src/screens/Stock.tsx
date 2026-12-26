@@ -94,11 +94,10 @@ function StockList({ lang, onBack, onOpen, canScan, startScan }: { lang: Lang; o
   const typed = words(q).length > 0;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.label} title={s.title} lang={lang} onBack={onBack} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6, flexDirection: "row", gap: 10, alignItems: "flex-end" }}>
+      <BackHeader label={s.label} title={s.title} lang={lang} onBack={onBack}><View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}><SearchBox value={q} onChange={(v) => { setQ(v); setMiss(null); }} placeholder={s.search} lang={lang} autoFocus={!startScan} onSubmit={() => q.trim() && void scanned(q)} /></View>
         {canScan ? <Pressable accessibilityLabel={s.scan} onPress={() => setScan(true)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable> : null}
-      </View>
+      </View></BackHeader>
       {miss ? <Text style={{ marginHorizontal: 16, marginTop: 10, color: c.warn, fontSize: 13, fontFamily: font(lang, 700) }}>{s.notFoundCode(miss)}</Text> : null}
       <Scanner open={scan} lang={lang} onClose={() => setScan(false)} onCode={(code) => void scanned(code)} />
       {rows === null ? <Loading /> : !linked ? <Empty title={s.notLinked} sub={s.notLinkedSub} lang={lang} />
@@ -167,8 +166,7 @@ function ItemCard({ code, name, lang, owner, onBack }: { code: number; name?: st
   const margin = owner && cost && rate ? Math.round(((rate - cost) / rate) * 1000) / 10 : null;
   const val = (v: string) => <Text style={{ fontFamily: font("en", 800), color: c.ink, fontSize: 14 }}>{v}</Text>;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.item} title={it.name} sub={it.alias ?? undefined} lang={lang} onBack={onBack} />
+    <PageScroll top={<BackHeader label={s.item} title={it.name} sub={it.alias ?? undefined} lang={lang} onBack={onBack} />} style={{ flex: 1, backgroundColor: c.page }}>
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
         <View style={{ flex: 1, backgroundColor: c.white, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14 }}>
           <Text style={{ fontSize: 24, color: total != null && total <= 0 ? c.warn : c.teal, fontFamily: font("en", 900) }}>{total == null ? "—" : qtyText(total)}</Text>

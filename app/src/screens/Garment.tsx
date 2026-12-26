@@ -105,11 +105,10 @@ function GarmentHome({ lang, label, onLabels, onBack, go, owner, canScan, startS
   );
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.label} title={s.title} lang={lang} onBack={onBack} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6, flexDirection: "row", gap: 10, alignItems: "flex-end" }}>
+      <BackHeader label={s.label} title={s.title} lang={lang} onBack={onBack}><View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}><SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} onSubmit={() => void openCode(q)} /></View>
         {canScan ? <Pressable accessibilityLabel={s.scan} onPress={() => setScan(true)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable> : null}
-      </View>
+      </View></BackHeader>
       {q.trim().length >= 2 ? (
         hits === null ? <Loading /> : <PieceList lang={lang} rows={hits} label={label} onOpen={(bcn) => go({ k: "piece", bcn })}
           empty={<Empty title={miss ? s.notFound(miss) : s.none} sub={s.noneSub} lang={lang} />} />
@@ -252,8 +251,7 @@ function PieceCard({ lang, bcn, label, onBack }: { lang: Lang; bcn: string; labe
   const margin = p.cost && p.tag_price ? Math.round(((p.tag_price - p.cost) / p.tag_price) * 1000) / 10 : null;
   const val = (v: string, color: string = c.ink) => <Text style={{ fontFamily: font(lang, 800), color, fontSize: 14, maxWidth: 210, textAlign: "right" }}>{v}</Text>;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.barcode.toUpperCase()} title={p.bcn} sub={p.item_name ?? undefined} lang={lang} onBack={onBack} />
+    <PageScroll top={<BackHeader label={s.barcode.toUpperCase()} title={p.bcn} sub={p.item_name ?? undefined} lang={lang} onBack={onBack} />} style={{ flex: 1, backgroundColor: c.page }}>
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
         <View style={{ flex: 1, backgroundColor: c.white, borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14 }}>
           <Text style={{ fontSize: 26, color: c.teal, fontFamily: font("en", 900) }}>{p.tag_price ? rupees(p.tag_price) : "—"}</Text>
@@ -298,10 +296,9 @@ function OldStock({ lang, onBack, onOpen }: { lang: Lang; onBack: () => void; on
   const total = (rows ?? []).reduce((a, r) => a + r.pieces, 0); const value = (rows ?? []).reduce((a, r) => a + Number(r.tag_value), 0);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.label} title={s.old} sub={rows ? `${s.pcs(total)} · ${lakh(value)}` : undefined} lang={lang} onBack={onBack} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6 }}>
+      <BackHeader label={s.label} title={s.old} sub={rows ? `${s.pcs(total)} · ${lakh(value)}` : undefined} lang={lang} onBack={onBack}>
         <Seg items={[["90", s.over(90)], ["180", s.over(180)], ["365", s.over(365)]]} value={days} onChange={setDays} lang={lang} />
-      </View>
+      </BackHeader>
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(r) => `${r.party}|${r.name}`} contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           ListEmptyComponent={<Empty title={s.none} lang={lang} />}
@@ -335,10 +332,9 @@ function Suppliers({ lang, onBack }: { lang: Lang; onBack: () => void }) {
   })(); }, [from]);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.label} title={s.suppliers} sub={s.suppliersSub} lang={lang} onBack={onBack} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6 }}>
+      <BackHeader label={s.label} title={s.suppliers} sub={s.suppliersSub} lang={lang} onBack={onBack}>
         <Seg items={[["fy", s.since], ["90", s.last90]]} value={from} onChange={setFrom} lang={lang} />
-      </View>
+      </BackHeader>
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.party)} contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           ListEmptyComponent={<Empty title={s.none} lang={lang} />}

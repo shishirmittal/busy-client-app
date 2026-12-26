@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.6";
+export const VERSION = "0.2.7";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.7", date: "2026-12-26",
+    en: ["The teal top is now the same height on every page, so nothing shifts when you move between pages. It also stays in place while you scroll.",
+         "The top holds the page name and one line: search, tabs or the main amount. Buttons, tabs under a search box and the dues by age now sit just below it."],
+    hi: ["ऊपर का हरा हिस्सा अब हर पेज पर एक ही ऊँचाई का है, इसलिए पेज बदलने पर कुछ नहीं खिसकता। स्क्रॉल करने पर भी वह अपनी जगह रहता है।",
+         "ऊपर पेज का नाम और एक लाइन रहती है: खोज, टैब या मुख्य रकम। बटन, खोज के नीचे के टैब और उम्र के हिसाब से बकाया अब उसके ठीक नीचे हैं।"],
+  },
   {
     v: "0.2.6", date: "2026-12-26",
     en: ["The grey bars behind the bottom tabs are gone. An open Follow-ups or More card now dims the whole page evenly.",

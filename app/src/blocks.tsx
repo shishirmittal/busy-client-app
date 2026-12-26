@@ -1,24 +1,45 @@
 // Shared blocks from the rulebook: teal header, shop-work tile, white card, list row, chip.
 import React from "react";
 import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
-import { useBarSpace } from "./nav";
+import { IconBack } from "./icons";
+import { useBack, useBarSpace } from "./nav";
 import { c, font, type Lang } from "./theme";
 
-export function Header({ label, title, sub, lang, right, children }: { label: string; title: string; sub?: string; lang: Lang; right?: React.ReactNode; children?: React.ReactNode }) {
+// The teal top: ONE height on every page (Shishir, 26 Dec 2026), so moving between pages never shifts anything.
+// Two parts, always: the title (back arrow, small line, name) and one line under it: a search box, tabs, the main amount or a short text.
+// Anything more belongs below the teal. Text here does not grow with the phone's font size, or it would be cut.
+const LINE_H = 46;
+export function Header({ label, title, sub, lang, right, onBack, children }: { label: string; title: string; sub?: string; lang: Lang; right?: React.ReactNode; onBack?: () => void; children?: React.ReactNode }) {
+  useBack(!!onBack, () => onBack?.());   // the phone's back button does the same as the arrow
+  const small = children && sub && sub.trim() ? sub : null;
   return (
-    <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 20 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingTop: 14, height: 14 + 44 + 12 + LINE_H + 16, overflow: "hidden" }}>
+      <View style={{ height: 44, flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {onBack ? <Pressable accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 12, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><IconBack /></Pressable> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{label}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 16, color: c.white, fontFamily: font(lang, 800), marginTop: 2 }}>{title}</Text>
-          {sub ? <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 2, fontFamily: font(lang) }}>{sub}</Text> : null}
+          <Text allowFontScaling={false} numberOfLines={1} style={small ? { fontSize: 12, lineHeight: 17, color: c.tealPale, fontFamily: font(lang) } : { fontSize: 10, lineHeight: 17, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{small ?? label}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 19, lineHeight: 27, color: c.white, fontFamily: font(lang, 800) }}>{title}</Text>
         </View>
         {right}
       </View>
-      {children}
+      <View style={{ height: LINE_H, marginTop: 12, justifyContent: "center" }}>
+        {children ?? (sub ? <Text allowFontScaling={false} numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: c.tealPale, fontFamily: font(lang) }}>{sub}</Text> : null)}
+      </View>
     </View>
   );
 }
+// The main amount of a page, for the line in the teal top.
+export function TopAmount({ value, note, lang, right }: { value: string; note?: string; lang: Lang; right?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 32, lineHeight: 42, color: c.white, fontFamily: font("en", 900) }}>{value}</Text>
+      {note ? <Text allowFontScaling={false} numberOfLines={2} style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 17, color: c.tealPale, fontFamily: font(lang) }}>{note}</Text> : <View style={{ flex: 1 }} />}
+      {right}
+    </View>
+  );
+}
+// Tabs or buttons that sit just below the teal.
+export function UnderTop({ children }: { children: React.ReactNode }) { return <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2 }}>{children}</View>; }
 export function Tile({ title, sub, icon, tone, onPress, lang }: { title: string; sub: string; icon: React.ReactNode; tone: "teal" | "orange" | "white"; onPress?: () => void; lang: Lang }) {
   const bg = tone === "teal" ? c.teal : tone === "orange" ? c.deepOrange : c.white;
   const fg = tone === "white" ? c.ink : c.white;
@@ -75,7 +96,9 @@ export function Avatar({ name, tone = "orange" }: { name: string; tone?: "orange
 }
 
 // A scrolling page that always leaves room for the floating bar and the phone's own buttons.
-export function PageScroll({ children, contentStyle, ...rest }: React.ComponentProps<typeof ScrollView> & { contentStyle?: ViewStyle }) {
+// `top` (the teal top) stays in place while the page scrolls under it.
+export function PageScroll({ children, contentStyle, top, ...rest }: React.ComponentProps<typeof ScrollView> & { contentStyle?: ViewStyle; top?: React.ReactNode }) {
   const pb = useBarSpace();
-  return <ScrollView {...rest} contentContainerStyle={[{ paddingBottom: pb }, contentStyle]}>{children}</ScrollView>;
+  const page = <ScrollView {...rest} contentContainerStyle={[{ paddingBottom: pb }, contentStyle]}>{children}</ScrollView>;
+  return top ? <View style={{ flex: 1, backgroundColor: c.page }}>{top}{page}</View> : page;
 }

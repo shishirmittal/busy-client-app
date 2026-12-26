@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
-import { Card, CardHead, Chip, PageScroll, Row } from "../blocks";
+import { Card, CardHead, Chip, PageScroll, Row, TopAmount, UnderTop } from "../blocks";
 import { IconChat, IconChevron, IconPhone, IconX } from "../icons";
 import { Btn, Chips, Empty, Loading, SearchBox, Seg } from "../kit";
 import { PageStack, useBack, useBarSpace } from "../nav";
@@ -173,14 +173,13 @@ function FuList({ lang, view, tick, meId, userName, onPick, onOpenCustomer }: { 
   );
   const header = (title: string, sub?: string, onBack?: () => void) => (
     <>
-      <BackHeader label={s.label} title={title} sub={sub} lang={lang} onBack={onBack} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6 }}>
-        <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+      <BackHeader label={s.label} title={title} sub={sub} lang={lang} onBack={onBack}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}><SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} /></View>
           {filterBtn}
         </View>
-        {view === "today" || group ? <Seg items={[["due", view === "all" ? `${s.allN} ${base.filter(matchAge).length}` : `${s.due} ${lists.due.length}`], ["promised", `${s.promised} ${lists.promised.length}`], ["done", `${s.done} ${lists.done.length}`]]} value={tab} onChange={setTab} lang={lang} /> : null}
-      </View>
+      </BackHeader>
+      {view === "today" || group ? <UnderTop><Seg items={[["due", view === "all" ? `${s.allN} ${base.filter(matchAge).length}` : `${s.due} ${lists.due.length}`], ["promised", `${s.promised} ${lists.promised.length}`], ["done", `${s.done} ${lists.done.length}`]]} value={tab} onChange={setTab} lang={lang} onTeal={false} /></UnderTop> : null}
       {chips.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingTop: 10 }}>
           {chips.map(([t, off]) => (
@@ -373,20 +372,15 @@ function OutcomeSheet({ party, lang, userName, owner, onBack, onSaved, onOpenCus
   const whenItems = (keys: string[]) => keys.map((k) => [k, s.when[k]] as [string, string]);
   const label = (t: string) => <Text style={{ fontSize: 13, color: c.muted, marginTop: 16, marginBottom: 8, fontFamily: font(lang, 800) }}>{t}</Text>;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled">
-      <BackHeader label={s.sheet} title={party.name} sub={[party.group_name, party.station, phone].filter(Boolean).join(" · ") || undefined} onBack={onBack} lang={lang} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6 }}>
-        <Pressable onPress={() => onOpenCustomer(party.code)}>
-          <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.owes.toUpperCase()}</Text>
-          <Text style={{ fontSize: 30, color: c.white, fontFamily: font("en", 900) }}>{rupees(party.balance)}</Text>
-        </Pressable>
+    <PageScroll top={<BackHeader label={s.sheet} title={party.name} sub={[party.group_name, party.station, phone].filter(Boolean).join(" · ") || undefined} onBack={onBack} lang={lang}>
+        <Pressable onPress={() => onOpenCustomer(party.code)}><TopAmount lang={lang} value={rupees(party.balance)} note={s.owes} /></Pressable>
+      </BackHeader>} style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled">
         {phone ? (
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-            <Btn tone="onTeal" text={s.callBtn} icon={<IconPhone size={18} />} onPress={() => { setCh("call"); void call(phone); }} lang={lang} style={{ flex: 1 }} />
-            <Btn tone="onTeal" text={s.waBtn} icon={<IconChat size={18} />} onPress={() => { setCh("whatsapp"); void whatsapp(phone, s.waText(party.name, rupees(party.balance))); }} lang={lang} style={{ flex: 1 }} />
+          <View style={{ flexDirection: "row", gap: 8, marginHorizontal: 16, marginTop: 14 }}>
+            <Btn tone="line" text={s.callBtn} icon={<IconPhone color={c.teal} size={18} />} onPress={() => { setCh("call"); void call(phone); }} lang={lang} style={{ flex: 1 }} />
+            <Btn tone="line" text={s.waBtn} icon={<IconChat color={c.teal} size={18} />} onPress={() => { setCh("whatsapp"); void whatsapp(phone, s.waText(party.name, rupees(party.balance))); }} lang={lang} style={{ flex: 1 }} />
           </View>
         ) : null}
-      </View>
       <View style={{ marginHorizontal: 16 }}>
         {label(s.how)}
         <Chips items={(["call", "whatsapp", "visit"] as Channel[]).map((k) => [k, s.ch[k]])} value={ch} onChange={setCh} lang={lang} />
@@ -449,10 +443,9 @@ function Remarks({ lang, owner, onOpen }: { lang: Lang; owner: boolean; onOpen: 
   }
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.label} title={s.remarks} lang={lang} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 14, marginTop: -6 }}>
+      <BackHeader label={s.label} title={s.remarks} lang={lang}>
         <Seg items={[["todo", s.toAct], ["done", s.handled], ["all", s.allR]]} value={box} onChange={setBox} lang={lang} />
-      </View>
+      </BackHeader>
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(r) => r.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}
@@ -511,8 +504,7 @@ function Assign({ lang }: { lang: Lang }) {
     const g = i.group_name ?? "—"; m[g] = { n: (m[g]?.n ?? 0) + 1, total: (m[g]?.total ?? 0) + Number(i.balance) }; return m;
   }, {}))).entries()].sort((a, b) => b[1].total - a[1].total) : [];
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.label} title={s.assign} sub={s.assignHelp} lang={lang} />
+    <PageScroll top={<BackHeader label={s.label} title={s.assign} sub={s.assignHelp} lang={lang} />} style={{ flex: 1, backgroundColor: c.page }}>
       {err ? <View style={{ marginHorizontal: 16 }}><ErrorLine text={err} lang={lang} /></View> : null}
       {items === null ? <Loading /> : <>
         <Card>

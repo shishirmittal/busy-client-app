@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
 import { useReturn } from "../nav";
 import { companyId, day, keeper, lakh, lastSeen, rupees } from "../shop";
-import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile, PageScroll } from "../blocks";
+import { Avatar, Card, CardHead, Chip, Header, Row, SectionTitle, Tile, PageScroll, TopAmount } from "../blocks";
 import { IconBox, IconDoc, IconPhone, IconScan, IconSearch, IconSend, IconTag } from "../icons";
 import { stateOf, type FuItem } from "./Followups";
 import { clearRecent, recentList, type Recent } from "../recent";
@@ -13,8 +13,8 @@ import { c, font, type Lang } from "../theme";
 import { LangButton } from "../ui";
 
 function SampleBar({ lang }: { lang: Lang }) {
-  return <View style={{ marginTop: 12, alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.10)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-    <Text style={{ color: c.tealPale, fontSize: 11, fontFamily: font(lang, 700) }}>{t(lang).sample}</Text></View>;
+  return <View style={{ marginTop: 12, marginHorizontal: 16, alignSelf: "flex-start", backgroundColor: c.tealSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+    <Text style={{ color: c.teal, fontSize: 11, fontFamily: font(lang, 700) }}>{t(lang).sample}</Text></View>;
 }
 
 const H = {
@@ -65,26 +65,20 @@ export function OwnerHome({ shop, name, lang, onLang, onGo, onCustomer, garment,
   const pct = d && d.sales_last_week_day > 0 ? Math.round(((d.sales_today - d.sales_last_week_day) / d.sales_last_week_day) * 100) : null;
   const monthBar = d ? Math.max(d.month_so_far, d.last_month_same_days) : 0;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
-      <Header label={s.owner.toUpperCase()} title={shop} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
-        <Text style={{ marginTop: 18, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.salesToday}</Text>
-        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 4 }}>
-          <Text style={{ fontSize: 40, color: c.white, fontFamily: font("en", 900), lineHeight: 44 }}>{d ? rupees(d.sales_today) : "—"}</Text>
-          {pct != null ? <View style={{ borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6 }}><Text style={{ fontSize: 12, lineHeight: 16, color: c.white, fontFamily: font("en", 800) }}>{pct >= 0 ? "▲" : "▼"} {Math.abs(pct)}%</Text></View> : null}
-        </View>
-        <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 6, fontFamily: font(lang) }}>
-          {!d ? " " : d.invoices_today > 0 ? [h.vsWeek(d.invoices_today), d.sales_last_week_day > 0 ? h.lastWeek(rupees(d.sales_last_week_day)) : null].filter(Boolean).join(" · ")
-            : d.last_entry && d.last_entry < d.today ? h.lastInv(day(d.last_entry, true)) : h.noneToday}
-        </Text>
-        {linked && (!d || monthBar > 0) ? <>
-          <View style={{ height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", marginTop: 14 }}><View style={{ width: `${d ? Math.max(2, Math.round((d.month_so_far / monthBar) * 100)) : 0}%`, height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
+    <PageScroll top={<Header label={s.owner.toUpperCase()} title={shop} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
+        <TopAmount lang={lang} value={d ? rupees(d.sales_today) : "—"} note={s.salesToday} right={pct != null ? <View style={{ borderWidth: 1, borderColor: c.onTealBorder, backgroundColor: c.onTeal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}><Text style={{ fontSize: 12, lineHeight: 16, color: c.white, fontFamily: font("en", 800) }}>{pct >= 0 ? "▲" : "▼"} {Math.abs(pct)}%</Text></View> : null} />
+      </Header>} style={{ flex: 1, backgroundColor: c.page }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
+      {linked ? <Card style={{ padding: 14 }}>
+        <Text style={{ fontSize: 13, color: c.ink, fontFamily: font(lang, 700) }}>{!d ? " " : d.invoices_today > 0 ? [h.vsWeek(d.invoices_today), d.sales_last_week_day > 0 ? h.lastWeek(rupees(d.sales_last_week_day)) : null].filter(Boolean).join(" · ")
+            : d.last_entry && d.last_entry < d.today ? h.lastInv(day(d.last_entry, true)) : h.noneToday}</Text>
+        {!d || monthBar > 0 ? <>
+          <View style={{ height: 6, borderRadius: 999, backgroundColor: c.tealSoft, marginTop: 10 }}><View style={{ width: `${d ? Math.max(2, Math.round((d.month_so_far / monthBar) * 100)) : 0}%`, height: 6, borderRadius: 999, backgroundColor: c.orange }} /></View>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6, gap: 8 }}>
-            <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{d ? h.month(lakh(d.month_so_far)) : " "}</Text>
-            {d && d.last_month_same_days > 0 ? <Text style={{ fontSize: 12, color: c.tealTint, fontFamily: font(lang) }}>{h.lastMonth(lakh(d.last_month_same_days))}</Text> : null}
+            <Text style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{d ? h.month(lakh(d.month_so_far)) : " "}</Text>
+            {d && d.last_month_same_days > 0 ? <Text style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{h.lastMonth(lakh(d.last_month_same_days))}</Text> : null}
           </View>
         </> : null}
-        {!linked ? <SampleBar lang={lang} /> : null}
-      </Header>
+      </Card> : <SampleBar lang={lang} />}
       <SectionTitle text={s.shopWork} lang={lang} />
       <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 10 }}>
         {canFollow ? <Tile tone="teal" title={s.payCalls} sub={d ? h.payCallsSub(d.owing_count) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} /> : null}
@@ -150,17 +144,16 @@ export function StaffHome({ shop, name, meId, lang, onLang, onGo, onCustomer, ga
   const hello = lang === "hi" ? "नमस्ते" : hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : hr < 21 ? "Good evening" : "Good night";
   const promised = (calls ?? []).filter((i) => stateOf(i).promise).length;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
-      <Header label={`${s.staff.toUpperCase()} · ${shop.toUpperCase()}`} title={`${hello}, ${name.split(" ")[0]}`} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
+    <PageScroll top={<Header label={`${s.staff.toUpperCase()} · ${shop.toUpperCase()}`} title={`${hello}, ${name.split(" ")[0]}`} lang={lang} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LangButton lang={lang} onToggle={onLang} /><Avatar name={name} /></View>}>
         <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
-          <Pressable onPress={() => onGo(garment ? "garment" : "stock")} style={{ flex: 1, marginTop: 14, height: 46, borderRadius: 12, backgroundColor: c.white, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 8 }}>
+          <Pressable onPress={() => onGo(garment ? "garment" : "stock")} style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: c.white, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 8 }}>
             <IconSearch color={c.muted} size={18} />
             <Text style={{ fontSize: 15, color: c.muted, fontFamily: font(lang, 700) }}>{garment ? h.findTag : h.findItem}</Text>
           </Pressable>
           {canScan ? <Pressable accessibilityLabel={h.scan} onPress={() => onGo("scan")} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, backgroundColor: c.deepOrange, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><IconScan /></Pressable> : null}
         </View>
-      </Header>
+      </Header>} style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}>
       {canFollow || canQuote ? (
         <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
           {canFollow ? <Tile tone="teal" title={h.myCalls} sub={calls ? h.myCallsSub(calls.length, promised) : " "} icon={<IconPhone />} lang={lang} onPress={() => onGo("followups")} /> : null}

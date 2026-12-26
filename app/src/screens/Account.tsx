@@ -91,15 +91,15 @@ export function ProfilePage({ lang, onBack, onWhatsNew, onSignOut, onLockOff }: 
   );
   const initials = (p?.name ?? "").split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled">
-      <BackHeader label={s.more} title={s.profile} onBack={onBack} lang={lang} />
-      <View style={{ backgroundColor: c.teal, alignItems: "center", paddingBottom: 22, marginTop: -6 }}>
-        <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: "#F6EDD9", alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 26, color: c.teal, fontFamily: font("en", 900) }}>{initials}</Text>
+    <PageScroll top={<BackHeader label={s.more} title={s.profile} onBack={onBack} lang={lang}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#F6EDD9", alignItems: "center", justifyContent: "center" }}><Text allowFontScaling={false} style={{ fontSize: 17, color: c.teal, fontFamily: font("en", 900) }}>{initials}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 16, lineHeight: 23, color: c.white, fontFamily: font(lang, 800) }}>{p?.name ?? " "}</Text>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19, color: c.tealPale, fontFamily: font(lang) }}>{p ? `${s.role[p.role]} · ${p.shop}` : " "}</Text>
+          </View>
         </View>
-        <Text style={{ fontSize: 21, color: c.white, marginTop: 10, fontFamily: font(lang, 900) }}>{p?.name ?? " "}</Text>
-        <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 2, fontFamily: font(lang) }}>{p ? `${s.role[p.role]} · ${p.shop}` : " "}</Text>
-      </View>
+      </BackHeader>} style={{ flex: 1, backgroundColor: c.page }} keyboardShouldPersistTaps="handled">
       {!p ? <Loading /> : <>
         <Card style={{ paddingTop: 0 }}>
           <View style={{ marginTop: -1 }}>{field(s.mobile, p.mobile.replace(/^(\d{5})(\d{5})$/, "$1 $2"))}</View>
@@ -167,8 +167,7 @@ export function PacksPage({ lang, onBack }: { lang: Lang; onBack: () => void }) 
   }
   const sub = plan?.renews_on ? s.renews(day(plan.renews_on, true)) : plan?.status === "trial" && plan.trial_ends ? s.trial(day(plan.trial_ends, true)) : s.notSet;
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.more} title={s.packs} sub={`${sub} · ${s.gst}`} onBack={onBack} lang={lang} />
+    <PageScroll top={<BackHeader label={s.more} title={s.packs} sub={`${sub} · ${s.gst}`} onBack={onBack} lang={lang} />} style={{ flex: 1, backgroundColor: c.page }}>
       {note ? <View style={{ marginHorizontal: 16, marginTop: 12, backgroundColor: c.tealSoft, borderRadius: 12, padding: 12 }}><Text style={{ color: c.teal, fontSize: 14, fontFamily: font(lang, 700) }}>{note}</Text></View> : null}
       {err ? <View style={{ marginHorizontal: 16 }}><ErrorLine text={err} lang={lang} /></View> : null}
       {cat === null ? <Loading /> : cat.map((k, i) => (
@@ -194,8 +193,7 @@ export function PacksPage({ lang, onBack }: { lang: Lang; onBack: () => void }) 
 export function WhatsNew({ lang, onBack }: { lang: Lang; onBack: () => void }) {
   const s = T[lang];
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.more} title={s.whatsNew} sub={s.version(VERSION)} onBack={onBack} lang={lang} />
+    <PageScroll top={<BackHeader label={s.more} title={s.whatsNew} sub={s.version(VERSION)} onBack={onBack} lang={lang} />} style={{ flex: 1, backgroundColor: c.page }}>
       {CHANGES.map((ch) => (
         <Card key={ch.v}>
           <CardHead title={s.version(ch.v)} right={day(ch.date, true)} lang={lang} />

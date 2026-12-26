@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { supabase } from "../api";
-import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
+import { Card, CardHead, Chip, Header, PageScroll, Row, TopAmount, UnderTop } from "../blocks";
 import { IconBook, IconChat, IconDoc, IconPhone } from "../icons";
 import { Btn, Empty, Loading, RoundBtn, SearchBox, Seg } from "../kit";
 import { PageStack, useBarSpace, useReturn } from "../nav";
@@ -85,8 +85,8 @@ function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (p: Party) 
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <Header label={s.label} title={s.title} lang={lang} sub={!rows ? " " : mode === "owe" && !q && owner && rows.length ? `${lakh(total)} · ${s.count(rows.length)}` : s.count(rows.length)}>
         <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
-        <Seg items={[["owe", s.owe], ["all", s.all]]} value={mode} onChange={(m) => { if (m !== mode) { setMode(m); setRows(q ? null : lastSeen<Party[]>(`cust:${m}`)); } }} lang={lang} />
       </Header>
+      <UnderTop><Seg items={[["owe", s.owe], ["all", s.all]]} value={mode} onChange={(m) => { if (m !== mode) { setMode(m); setRows(q ? null : lastSeen<Party[]>(`cust:${m}`)); } }} lang={lang} onTeal={false} /></UnderTop>
       {rows === null ? <Loading /> : !linked ? <Empty title={s.notLinked} sub={s.notLinkedSub} lang={lang} /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.code)} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}
@@ -139,35 +139,31 @@ function CustomerCard({ code, seed, lang, onBack, onLedger, canFollow, canQuote,
   const waiting = !age && bal > 0.99;   // the ageing is on its way: keep its place so nothing below moves
   const bars: [string, number, string][] = waiting ? [[s.d0, 0, c.tealTint], [s.d31, 0, c.orangeOnTeal], [s.d61, 0, c.orange], [s.d91, 0, "#E8693A"]] : b ? [[s.d0, b.d0, c.tealTint], [s.d31, b.d31, c.orangeOnTeal], [s.d61, b.d61, c.orange], [s.d91, b.d91, "#E8693A"]] : [];
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={`${s.card}${acc.group_name ? " · " + acc.group_name.toUpperCase() : ""}`} title={acc.name} sub={[acc.station, phone].filter(Boolean).join(" · ") || undefined} onBack={onBack} lang={lang} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6 }}>
-        <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{(bal > 0.99 ? s.owes : bal < -0.99 ? s.advance : s.settled).toUpperCase()}</Text>
-        <Text style={{ fontSize: 34, color: c.white, fontFamily: font("en", 900), marginTop: 2 }}>{Math.abs(bal) < 1 ? "₹0" : rupees(Math.abs(bal))}</Text>
-        {due?.last_date ? <Text style={{ fontSize: 12, color: c.tealPale, fontFamily: font(lang) }}>{s.lastEntry} {day(due.last_date, true)}</Text> : null}
+    <PageScroll top={<BackHeader label={`${s.card}${acc.group_name ? " · " + acc.group_name.toUpperCase() : ""}`} title={acc.name} sub={[acc.station, phone].filter(Boolean).join(" · ") || undefined} onBack={onBack} lang={lang}>
+        <TopAmount lang={lang} value={Math.abs(bal) < 1 ? "₹0" : rupees(Math.abs(bal))} note={`${bal > 0.99 ? s.owes : bal < -0.99 ? s.advance : s.settled}${due?.last_date ? `\n${s.lastEntry} ${day(due.last_date, true)}` : ""}`} />
+      </BackHeader>} style={{ flex: 1, backgroundColor: c.page }}>
+        <View style={{ flexDirection: "row", gap: 8, marginHorizontal: 16, marginTop: 14 }}>
+          {phone ? <Btn tone="line" text={s.callBtn} icon={<IconPhone color={c.teal} size={18} />} onPress={() => call(phone)} lang={lang} style={{ flex: 1 }} /> : null}
+          {phone ? <Btn tone="line" text={s.waBtn} icon={<IconChat color={c.teal} size={18} />} onPress={() => whatsapp(phone, s.waDue(acc.name, rupees(Math.max(0, bal))))} lang={lang} style={{ flex: 1 }} /> : null}
+          <Btn tone="line" text={s.ledgerBtn} icon={<IconBook color={c.teal} size={18} />} onPress={() => onLedger(acc.name, phone)} lang={lang} style={{ flex: 1 }} />
+        </View>
         {total > 0 || waiting ? (
-          <View style={{ marginTop: 14 }}>
-            <View style={{ flexDirection: "row", height: 8, borderRadius: 999, overflow: "hidden", backgroundColor: c.onTeal }}>
+          <Card style={{ padding: 14 }}>
+            <View style={{ flexDirection: "row", height: 8, borderRadius: 999, overflow: "hidden", backgroundColor: c.hairline }}>
               {bars.map(([k, v, col]) => v > 0 ? <View key={k} style={{ flex: v / total, backgroundColor: col }} /> : null)}
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10, rowGap: 8 }}>
               {bars.map(([k, v, col]) => (
                 <View key={k} style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: col }} />
-                  <Text style={{ fontSize: 12, color: c.tealPale, fontFamily: font(lang) }}>{k}</Text>
-                  <Text style={{ fontSize: 12, color: c.white, fontFamily: font("en", 800) }}>{waiting ? "…" : lakh(v)}</Text>
+                  <Text style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{k}</Text>
+                  <Text style={{ fontSize: 12, color: c.ink, fontFamily: font("en", 800) }}>{waiting ? "…" : lakh(v)}</Text>
                 </View>
               ))}
             </View>
-            {age?.from_last_year ? <Text style={{ fontSize: 12, color: c.orangeOnTeal, marginTop: 8, fontFamily: font(lang, 700) }}>{s.lastYear}</Text> : null}
-          </View>
+            {age?.from_last_year ? <Text style={{ fontSize: 12, color: c.warn, marginTop: 8, fontFamily: font(lang, 700) }}>{s.lastYear}</Text> : null}
+          </Card>
         ) : null}
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
-          {phone ? <Btn tone="onTeal" text={s.callBtn} icon={<IconPhone size={18} />} onPress={() => call(phone)} lang={lang} style={{ flex: 1 }} /> : null}
-          {phone ? <Btn tone="onTeal" text={s.waBtn} icon={<IconChat size={18} />} onPress={() => whatsapp(phone, s.waDue(acc.name, rupees(Math.max(0, bal))))} lang={lang} style={{ flex: 1 }} /> : null}
-          <Btn tone="onTeal" text={s.ledgerBtn} icon={<IconBook size={18} />} onPress={() => onLedger(acc.name, phone)} lang={lang} style={{ flex: 1 }} />
-        </View>
-      </View>
       {canFollow || canQuote ? (
         <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginTop: 14 }}>
           {canFollow && bal > 0.99 ? <Btn text={s.followBtn} icon={<IconPhone size={18} />} onPress={() => onFollow(party)} lang={lang} style={{ flex: 1 }} /> : null}
@@ -181,6 +177,7 @@ function CustomerCard({ code, seed, lang, onBack, onLedger, canFollow, canQuote,
       </Card>
       <Card>
         <CardHead title={s.details} lang={lang} />
+        {acc.name.length > 20 ? <Row lang={lang} title={acc.name} sub={lang === "hi" ? "पूरा नाम" : "Full name"} /> : null}
         {([[s.mobile, [acc.mobile, acc.whatsapp && acc.whatsapp !== acc.mobile ? acc.whatsapp : null].filter(Boolean).join(", ")], [s.town, acc.station], [s.gst, acc.gstin], [s.group, acc.group_name]] as [string, string | null][])
           .filter(([, v]) => v).map(([k, v]) => <Row key={k} lang={lang} title={v as string} sub={k} />)}
         {acc.address ? <Row lang={lang} title={acc.address} sub="" /> : null}
@@ -224,11 +221,10 @@ function LedgerView({ code, name, phone, lang, onBack }: { code: number; name: s
     try { await sharePdf(html, s.pdfTitle(name)); } finally { setPdfBusy(false); }
   }
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.ledger} title={name} onBack={onBack} lang={lang} sub={led ? `${s.opening} ${rupees(led.opening, true)} · ${s.closing} ${rupees(led.closing, true)}` : undefined} />
-      {led ? <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6, flexDirection: "row", gap: 8 }}>
+    <PageScroll top={<BackHeader label={s.ledger} title={name} onBack={onBack} lang={lang} sub={led ? `${s.opening} ${rupees(led.opening, true)}\n${s.closing} ${rupees(led.closing, true)}` : undefined} />} style={{ flex: 1, backgroundColor: c.page }}>
+      {led ? <View style={{ marginHorizontal: 16, marginTop: 14, flexDirection: "row", gap: 8 }}>
         <Btn text={s.shareLedger} icon={<IconChat size={18} />} onPress={share} lang={lang} style={{ flex: 1.3 }} />
-        <Btn text={s.pdf} tone="onTeal" icon={<IconDoc size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
+        <Btn text={s.pdf} tone="line" icon={<IconDoc color={c.teal} size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
       </View> : null}
       {!led ? <Loading /> : led.rows.length === 0 ? <Empty title={s.noRows} lang={lang} /> : (
         <Card>

@@ -3,11 +3,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
 import { Avatar, Card, CardHead, Chip, Header, Row, PageScroll } from "../blocks";
-import { IconBack, IconChevron, IconLock, IconTeam } from "../icons";
+import { IconChevron, IconLock, IconTeam } from "../icons";
 import { t } from "../strings";
 import { c, font, type Lang } from "../theme";
 import { ErrorLine, MainButton } from "../ui";
-import { useBack } from "../nav";
 
 type Pack = { code: string; name: string; users: string[] };
 type User = { id: string; name: string; mobile: string; role: "owner" | "staff"; active: boolean; has_own_pin: boolean; pin_asked: boolean; packs: string[] };
@@ -17,21 +16,7 @@ const PACK_HI: Record<string, string> = { base: "Essentials", garment: "गा�
 const packName = (p: { code: string; name: string }, lang: Lang) => (lang === "hi" ? PACK_HI[p.code] ?? p.name : p.name);
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—");
 
-// Every screen with a back arrow also answers the phone's back button the same way (one step back).
-export function BackHeader({ label, title, sub, onBack, lang, right }: { label: string; title: string; sub?: string; onBack?: () => void; lang: Lang; right?: React.ReactNode }) {
-  useBack(!!onBack, () => onBack?.());
-  return (
-    <View style={{ backgroundColor: c.teal, padding: 16, paddingBottom: 18 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        {onBack ? <Pressable accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}><IconBack /></Pressable> : null}
-        <Text style={{ flex: 1, fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{label}</Text>
-        {right}
-      </View>
-      <Text style={{ fontSize: 22, color: c.white, marginTop: 10, fontFamily: font(lang, 900) }}>{title}</Text>
-      {sub ? <Text style={{ fontSize: 13, color: c.tealPale, marginTop: 4, fontFamily: font(lang) }}>{sub}</Text> : null}
-    </View>
-  );
-}
+export { Header as BackHeader } from "../blocks";
 
 function PinCard({ name, pin, lang, onDone }: { name: string; pin: string; lang: Lang; onDone: () => void }) {
   const s = t(lang);
@@ -73,7 +58,8 @@ export function TeamFlow({ lang, onBack }: { lang: Lang; onBack: () => void }) {
   }, [s.network]);
   useEffect(() => { void load(); }, [load]);
 
-  if (!ov) return <View style={{ flex: 1, backgroundColor: c.page, alignItems: "center", justifyContent: "center" }}>{err ? <ErrorLine text={err} lang={lang} /> : <ActivityIndicator color={c.teal} />}</View>;
+  const head = `${s.more.toUpperCase()} · ${s.team.toUpperCase()}`;
+  if (!ov) return <View style={{ flex: 1, backgroundColor: c.page }}><Header label={head} title={s.yourPlan} sub=" " onBack={onBack} lang={lang} />{err ? <ErrorLine text={err} lang={lang} /> : <View style={{ padding: 40 }}><ActivityIndicator color={c.teal} /></View>}</View>;
   if (v.k === "pin") return <PinCard name={v.name} pin={v.pin} lang={lang} onDone={() => { setV({ k: "team" }); void load(); }} />;
   if (v.k === "add") return <AddUser ov={ov} lang={lang} onBack={() => setV({ k: "team" })} onAdded={(name, pin) => setV({ k: "pin", name, pin })} />;
   if (v.k === "person") {
@@ -96,16 +82,7 @@ export function TeamFlow({ lang, onBack }: { lang: Lang; onBack: () => void }) {
     setV({ k: "pin", name: u.name, pin: data.starting_pin });
   }
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={`${s.more.toUpperCase()} · ${s.team.toUpperCase()}`} title={s.yourPlan} onBack={onBack} lang={lang} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, flexDirection: "row", gap: 8, marginTop: -6 }}>
-        {[[String(ov.packs.length), s.packsInPlan], [`${active} / ${ov.plan?.user_limit ?? "—"}`, s.users], [ov.plan?.renews_on ? fmtDate(ov.plan.renews_on) : ov.plan?.trial_ends ? fmtDate(ov.plan.trial_ends) : lang === "hi" ? "तय नहीं" : "Not set", ov.plan?.renews_on || !ov.plan?.trial_ends ? s.renews : lang === "hi" ? "ट्रायल तक" : "trial till"]].map(([a, b]) => (
-          <View key={b} style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 12, padding: 10 }}>
-            <Text style={{ fontSize: 20, color: c.white, fontFamily: font("en", 900) }}>{a}</Text>
-            <Text style={{ fontSize: 11, color: c.tealPale, fontFamily: font(lang) }}>{b}</Text>
-          </View>
-        ))}
-      </View>
+    <PageScroll top={<Header label={head} title={s.yourPlan} sub={[[String(ov.packs.length), s.packsInPlan], [`${active} / ${ov.plan?.user_limit ?? "—"}`, s.users], [ov.plan?.renews_on ? fmtDate(ov.plan.renews_on) : ov.plan?.trial_ends ? fmtDate(ov.plan.trial_ends) : lang === "hi" ? "तय नहीं" : "Not set", ov.plan?.renews_on || !ov.plan?.trial_ends ? s.renews : lang === "hi" ? "ट्रायल तक" : "trial till"]].map(([a, b]) => `${a} ${b}`).join(" · ")} onBack={onBack} lang={lang} />} style={{ flex: 1, backgroundColor: c.page }}>
       <ErrorLine text={err} lang={lang} />
       {asking.map((u) => (
         <View key={u.id} style={{ marginHorizontal: 16, marginTop: 12, backgroundColor: c.orangeSoft, borderRadius: 14, padding: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -157,8 +134,7 @@ function AddUser({ ov, lang, onBack, onAdded }: { ov: Overview; lang: Lang; onBa
   const box = (on: boolean) => ({ height: 48, borderRadius: 12, borderWidth: on ? 1.5 : 1, borderColor: on ? c.teal : c.borderTeal, backgroundColor: c.white, paddingHorizontal: 14, fontSize: 15, color: c.ink, fontFamily: font(lang, 700), outlineWidth: 0 });
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: c.page }}>
-      <PageScroll keyboardShouldPersistTaps="handled">
-        <BackHeader label={`${s.teamTitle.toUpperCase()} · NEW`} title={s.addUserTitle} sub={s.addUserHelp} onBack={onBack} lang={lang} />
+      <PageScroll top={<Header label={`${s.teamTitle.toUpperCase()} · NEW`} title={s.addUserTitle} sub={s.addUserHelp} onBack={onBack} lang={lang} />} keyboardShouldPersistTaps="handled">
         <View style={{ padding: 16 }}>
           <Text style={{ fontSize: 13, color: c.ink, marginBottom: 6, fontFamily: font(lang, 700) }}>{s.name}</Text>
           <TextInput value={name} onChangeText={setName} autoFocus onFocus={() => setFocus("n")} returnKeyType="next" style={box(focus === "n")} />
@@ -203,8 +179,7 @@ function Person({ u, ov, lang, onBack, onPin }: { u: User; ov: Overview; lang: L
     if (error) setErr(s.network); else onBack();
   }
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.teamTitle.toUpperCase()} title={u.name} sub={u.mobile} onBack={onBack} lang={lang} />
+    <PageScroll top={<Header label={s.teamTitle.toUpperCase()} title={u.name} sub={u.mobile} onBack={onBack} lang={lang} />} style={{ flex: 1, backgroundColor: c.page }}>
       <Card>
         <CardHead title={s.packsFor(u.name.split(" ")[0])} lang={lang} />
         <Check on locked label="Essentials" sub={s.always} lang={lang} />
@@ -228,8 +203,7 @@ function Person({ u, ov, lang, onBack, onPin }: { u: User; ov: Overview; lang: L
 export function MoreMenu({ isOwner, lang, onTeam, onLock }: { isOwner: boolean; lang: Lang; onTeam: () => void; onLock: () => void }) {
   const s = t(lang);
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={s.more.toUpperCase()} title={s.more} lang={lang} />
+    <PageScroll top={<Header label={s.more.toUpperCase()} title={s.more} lang={lang} />} style={{ flex: 1, backgroundColor: c.page }}>
       <Card>
         {isOwner ? <Row lang={lang} title={s.team} onPress={onTeam} left={<IconTeam color={c.teal} size={20} />} right={<IconChevron color={c.muted} size={18} />} /> : null}
         <Row lang={lang} title={s.lockApp} onPress={onLock} left={<IconLock color={c.teal} size={20} />} />

@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
-import { Card, CardHead, Chip, Header, PageScroll, Row } from "../blocks";
-import { IconBack, IconChat, IconDoc, IconPlus, IconScan, IconX } from "../icons";
+import { Card, CardHead, Chip, Header, PageScroll, Row, TopAmount, UnderTop } from "../blocks";
+import { IconChat, IconDoc, IconPlus, IconScan, IconX } from "../icons";
 import { Btn, Empty, Loading, SearchBox } from "../kit";
 import { PageStack, useBack, useBarSpace, useReturn } from "../nav";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -182,16 +182,8 @@ function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: La
     : d.status === "queued" && s.queued ? <Chip text={s.queued} tone="teal" lang={lang} /> : <Chip text={d.busy_vch_no ? `${s.inBusy} · ${d.busy_vch_no}` : s.inBusy} tone="teal" lang={lang} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      {onBack ? <>
-        <BackHeader label={s.label} title={s.title} onBack={onBack} lang={lang} />
-        <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 16, marginTop: -6 }}>
-          <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
-          <Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} style={{ marginTop: 12 }} />
-        </View>
-      </> : <Header label={s.label} title={s.title} lang={lang}>
-        <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
-        <Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} style={{ marginTop: 12 }} />
-      </Header>}
+      <Header label={s.label} title={s.title} onBack={onBack} lang={lang}><SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} /></Header>
+      <UnderTop><Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} /></UnderTop>
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(d) => d.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}
@@ -240,7 +232,9 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
   }
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={s.s1} title={cust ? cust.name : s.pickCust} sub={`${s.date}: ${day(edit?.doc_date || todayIso(), true)}`} onBack={onBack} lang={lang} />
+      <BackHeader label={s.s1} title={cust ? cust.name : s.pickCust} sub={`${s.date}: ${day(edit?.doc_date || todayIso(), true)}`} onBack={onBack} lang={lang}>
+        {cust ? undefined : <SearchBox value={q} onChange={setQ} placeholder={s.findCust} lang={lang} autoFocus />}
+      </BackHeader>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         {cust ? (
           <View style={{ margin: 16, gap: 12 }}>
@@ -256,9 +250,6 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
           </View>
         ) : (
           <View style={{ marginHorizontal: 16 }}>
-            <View style={{ backgroundColor: c.teal, marginHorizontal: -16, paddingHorizontal: 16, paddingBottom: 16, marginTop: -6 }}>
-              <SearchBox value={q} onChange={setQ} placeholder={s.findCust} lang={lang} autoFocus />
-            </View>
             {q.trim().length >= 2 ? (
               <Pressable onPress={() => { setCust({ code: null, name: q.trim(), mobile: null }); setMobile(""); }}
                 style={{ marginTop: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderTeal, backgroundColor: c.white, flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -518,15 +509,10 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }} onLayout={(e) => onLayout(e.nativeEvent.layout.height)}>
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Pressable accessibilityLabel={s.back} onPress={onBack} style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: c.onTeal, alignItems: "center", justifyContent: "center" }}><IconBack /></Pressable>
-        <Pressable onPress={() => onParty(lines, notes.trim() || null)} style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{(init.id ? s.editing : s.entry)}{init.no ? " · " + init.no : ""}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 17, color: c.white, fontFamily: font(lang, 800) }}>{init.cust.name}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 12, color: c.tealPale, marginTop: 1, fontFamily: font(lang) }}>{(buy ? [init.cust.mobile ? `Bill ${init.cust.mobile}` : null, day(init.date)] : [init.cust.mobile, day(init.date), kind === "quotation" ? s.validTill(day(plusDays(init.date, VALID_DAYS))) : null]).filter(Boolean).join(" · ")}</Text>
-        </Pressable>
-        <Pressable onPress={() => onParty(lines, notes.trim() || null)} hitSlop={8}><Text style={{ fontSize: 12, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{s.change}</Text></Pressable>
-      </View>
+      <Header label={`${init.id ? s.editing : s.entry}${init.no ? " · " + init.no : ""}`} title={init.cust.name} sub={(buy ? [init.cust.mobile ? `Bill ${init.cust.mobile}` : null, day(init.date)] : [init.cust.mobile, day(init.date), kind === "quotation" ? s.validTill(day(plusDays(init.date, VALID_DAYS))) : null]).filter(Boolean).join(" · ")} onBack={onBack} lang={lang}
+        right={<Pressable onPress={() => onParty(lines, notes.trim() || null)} hitSlop={12}><Text allowFontScaling={false} style={{ fontSize: 13, color: c.orangeOnTeal, fontFamily: font(lang, 800) }}>{s.change}</Text></Pressable>}>
+        <TopAmount lang={lang} value={rupees(total)} note={`${init.id ? s.editing : s.entry}${init.no ? " · " + init.no : ""}\n${s.items(lines.length)}`} />
+      </Header>
 
       <ScrollView ref={listRef} style={{ flex: 1 }} keyboardShouldPersistTaps="always" contentContainerStyle={{ paddingVertical: 10 }}>
         {lines.length === 0 ? <Text style={{ margin: 16, fontSize: 13, color: c.muted, textAlign: "center", fontFamily: font(lang) }}>{s.noLines}</Text> : (
@@ -729,17 +715,14 @@ function QuoteView({ kind, id, lang, shop, onBack, onNew, onEdit }: { kind: Kind
     try { await sharePdf(html, s.pdfTitle(d.app_no ?? "")); } finally { setPdfBusy(false); }
   }
   return (
-    <PageScroll style={{ flex: 1, backgroundColor: c.page }}>
-      <BackHeader label={`${s.view} · ${d.app_no ?? ""}`} title={d.party_name} sub={[d.party_mobile, extra.supplier_bill_no ? `Bill ${extra.supplier_bill_no}` : null, day(d.doc_date, true), quote ? s.validTill(day(valid, true)) : null, extra.pay_mode ? PAY_L[extra.pay_mode]?.[lang] : null].filter(Boolean).join(" · ")} onBack={onBack} lang={lang} />
-      <View style={{ backgroundColor: c.teal, paddingHorizontal: 16, paddingBottom: 18, marginTop: -6 }}>
-        <Text style={{ fontSize: 10, letterSpacing: lang === "hi" ? 0 : 1.2, color: c.tealTint, fontFamily: font(lang, 800) }}>{s.total.toUpperCase()} · {s.items(d.lines.length).toUpperCase()}</Text>
-        <Text style={{ fontSize: 32, color: c.white, fontFamily: font("en", 900) }}>{rupees(total)}</Text>
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+    <PageScroll top={<BackHeader label={s.view} title={d.party_name} sub={[d.app_no, d.party_mobile, day(d.doc_date, true)].filter(Boolean).join(" · ")} onBack={onBack} lang={lang}>
+        <TopAmount lang={lang} value={rupees(total)} note={[s.items(d.lines.length), [extra.supplier_bill_no ? `Bill ${extra.supplier_bill_no}` : null, quote ? s.validTill(day(valid, true)) : null, extra.pay_mode ? PAY_L[extra.pay_mode]?.[lang] : null].filter(Boolean).join(" · ")].filter(Boolean).join("\n")} />
+      </BackHeader>} style={{ flex: 1, backgroundColor: c.page }}>
+        <View style={{ flexDirection: "row", gap: 8, marginHorizontal: 16, marginTop: 14 }}>
           {!buy ? <Btn text={s.share} icon={<IconChat size={18} />} onPress={share} lang={lang} style={d.status === "draft" ? { flex: 1.6, paddingHorizontal: 8 } : { flex: 1.2 }} /> : null}
-          <Btn tone="onTeal" text={s.pdf} icon={<IconDoc size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
-          {d.status === "draft" ? <Btn tone="onTeal" text={s.edit} onPress={() => onEdit(d)} lang={lang} style={{ flex: 1 }} /> : null}
+          <Btn tone="line" text={s.pdf} icon={<IconDoc color={c.teal} size={18} />} onPress={() => void pdf()} busy={pdfBusy} lang={lang} style={{ flex: 1 }} />
+          {d.status === "draft" ? <Btn tone="line" text={s.edit} onPress={() => onEdit(d)} lang={lang} style={{ flex: 1 }} /> : null}
         </View>
-      </View>
       {!quote ? (
         <View style={{ marginHorizontal: 16, marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: c.white, borderWidth: 1, borderColor: ps?.status === "failed" ? c.warn : c.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ps?.status === "done" ? "#1D9E75" : ps?.status === "failed" ? c.warn : c.orange }} />
