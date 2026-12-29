@@ -1,6 +1,11 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.3.2", date: "2026-12-30",
+    en: ["Bill entry: a tagged piece shows its full details (brand, style, design) on two lines, and its rate now says \"from the tag\" instead of \"typed by you\"."],
+    hi: ["बिल एंट्री: टैग वाले पीस की पूरी जानकारी (ब्रांड, स्टाइल, डिज़ाइन) दो लाइन में दिखती है, और उसके रेट पर अब \"टैग का रेट\" लिखा आता है।"],
+  },
   {
     v: "0.3.1", date: "2026-12-30",
     en: ["Item search in invoices, quotations and purchases was not working at all: it said nothing was found, or blamed the internet. Fixed.",

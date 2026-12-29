@@ -566,8 +566,8 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{l.item_name}</Text>
                   <Text style={{ fontSize: 12, color: c.muted, fontFamily: font("en", 400) }}>{fmtQty(l.qty)}{l.unit ? " " + l.unit : ""} × {rupees(l.rate)}{l.discount_pct ? ` · ${l.discount_pct}% off` : ""}{buy && l.tag_price ? ` · tag ${rupees(l.tag_price)}` : ""}{!buy && l.gst_rate ? ` · ${s.incl(String(Number(l.gst_rate)))}` : ""}</Text>
-                  {!buy && l.bcn ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[`Tag ${l.bcn}`, l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
-                  {buy && (l.p1 || l.p2 || l.p3) ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
+                  {!buy && l.bcn ? <Text numberOfLines={2} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[`Tag ${l.bcn}`, l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
+                  {buy && (l.p1 || l.p2 || l.p3) ? <Text numberOfLines={2} style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{[l.p1, l.p2, l.p3].filter(Boolean).join(" · ")}</Text> : null}
                 </View>
                 <Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{rupees(amountOf(l))}</Text>
                 {editAt === i ? <Pressable accessibilityLabel={s.removeLine} onPress={() => { setLines((ls) => ls.filter((_, j) => j !== i)); reset(); }} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><IconX color={c.warn} size={18} /></Pressable> : null}
@@ -581,7 +581,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
               <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ flex: 1, fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.beforeGst}</Text><Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(total - gstOf(lines))}</Text></View>
               <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ flex: 1, fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.gst("")}</Text><Text style={{ fontSize: 13, color: c.ink, fontFamily: font("en", 700) }}>{paise(gstOf(lines))}</Text></View>
             </> : null}
-            <View style={{ flexDirection: "row", paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: gstOf(lines) > 0 ? 1 : 0, borderTopColor: c.hairline }}>
+            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: gstOf(lines) > 0 ? 1 : 0, borderTopColor: c.hairline }}>
               <Text style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: font(lang, 800) }}>{s.total} · {s.items(lines.length)}</Text>
               <Text style={{ fontSize: 17, color: c.ink, fontFamily: font("en", 900) }}>{rupees(total)}</Text>
             </View>
@@ -661,7 +661,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
         {boxErr ? <Text style={{ marginTop: 6, fontSize: 12, color: c.warn, fontFamily: font(lang, 700) }}>{boxErr}</Text>
           : hint && step !== "item" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{hint}</Text>
           : isP ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{{ p1: s.brand, p2: s.style, p3: s.design }[step as "p1"]} · {lang === "hi" ? "खाली छोड़ सकते हैं" : "can be left empty"}</Text>
-          : step === "rate" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{rate && rateFrom ? rateFrom : s.rateTyped}{busyRate && rateFrom !== s.rateBusy ? ` · ${s.busyRate} ${rupees(busyRate)}` : ""}</Text> : null}
+          : step === "rate" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{rate && rateFrom ? rateFrom : busyRate && num(rate) === Number(busyRate) ? (editAt != null && lines[editAt]?.bcn ? (lang === "hi" ? "रेट: टैग का रेट" : "Rate: from the tag") : s.rateBusy) : s.rateTyped}{busyRate && rateFrom !== s.rateBusy && num(rate) !== Number(busyRate) ? ` · ${s.busyRate} ${rupees(busyRate)}` : ""}</Text> : null}
         <View style={{ flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center" }}>
           <TextInput ref={input} value={val} onChangeText={(x0) => { const x = overtype(x0); setVal(x); setErr(null); setBoxErr(null); if (step === "rate") setRateFrom(null); }} autoFocus={!init.lines.length}
             placeholder={tagFor ? (lang === "hi" ? "टैग नंबर" : "Tag number") : step === "item" ? s.typeItem : isP ? { p1: s.brand, p2: s.style, p3: s.design }[step as "p1"] : { qty: s.stepQty, rate: s.stepRate, disc: buy ? "₹" : "0" }[step as "qty"]} placeholderTextColor={c.muted}
