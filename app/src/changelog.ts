@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.9";
+export const VERSION = "0.3.0";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.3.0", date: "2026-12-29",
+    en: ["Invoice: an item that Busy keeps by tag numbers now asks for its tag. Scan it, or type the tag number if the sticker is torn. Items without tags are billed as before, by name, alias or code.",
+         "You can also type a tag number straight into the item box."],
+    hi: ["बिल: जिस आइटम को Busy टैग नंबर से रखता है, वह अब अपना टैग माँगता है। स्कैन करें, या स्टिकर फटा हो तो टैग नंबर लिखें। बिना टैग वाले आइटम पहले की तरह नाम, उपनाम या कोड से।",
+         "आइटम वाले डिब्बे में सीधे टैग नंबर भी लिख सकते हैं।"],
+  },
   {
     v: "0.2.9", date: "2026-12-29",
     en: ["Invoices, quotations and purchases now take only items that are in Busy. A name that Busy does not have can no longer be typed in as an item.",

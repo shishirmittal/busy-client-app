@@ -286,7 +286,7 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
   );
 }
 
-type Item = { code: number; name: string; alias: string | null; unit: string | null; sale_rate: number | null; mrp: number | null; gst_rate: number | null; purchase_rate?: number | null; stock?: number };
+type Item = { code: number; name: string; alias: string | null; unit: string | null; sale_rate: number | null; mrp: number | null; gst_rate: number | null; purchase_rate?: number | null; stock?: number; tagged?: boolean };
 type Step = "item" | "qty" | "rate" | "disc" | "p1" | "p2" | "p3";
 
 // What the shop printer gets. Built the same way for the first print and for "Print again".
@@ -344,6 +344,10 @@ function useKeyboardPad() {
   return { pad, onLayout };
 }
 
+const TAG_SAY: Record<Lang, Record<Found["state"], (d: string) => string>> = {
+  en: { ok: () => "Tap to add this piece", sold: (d) => `Already sold${d ? " on " + d : ""}`, twice: () => "Already on this invoice", none: () => "No such tag in Busy", net: () => "Couldn't check. See the internet and try again.", needtag: () => "This is the item's barcode, not a tag" },
+  hi: { ok: () => "जोड़ने के लिए दबाएँ", sold: (d) => `पहले ही बिक चुका${d ? " (" + d + ")" : ""}`, twice: () => "इस बिल में पहले से है", none: () => "Busy में ऐसा टैग नहीं", net: () => "जाँच नहीं हो पाई। इंटरनेट देखें, फिर कोशिश करें।", needtag: () => "यह आइटम का बारकोड है, टैग नहीं" },
+};
 function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { kind: Kind; shop: string; lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[], notes: string | null) => void }) {
   const s = words_(kind, lang); const { bottom } = useSafeAreaInsets();
   const buy = kind === "purchase"; const sale = kind === "invoice";
@@ -368,6 +372,8 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
   const [qty, setQty] = useState(""); const [rate, setRate] = useState(""); const [disc, setDisc] = useState("");
   const [hint, setHint] = useState<string | null>(null); const [busyRate, setBusyRate] = useState<number | null>(null);
   const [found, setFound] = useState<Item[]>([]); const [foundFor, setFoundFor] = useState(""); const [findErr, setFindErr] = useState(false); /* foundFor = the typed text these results belong to */ const [editAt, setEditAt] = useState<number | null>(null);
+  // an item with tags was picked: the box now takes a tag number (or the scan button) until the piece is added
+  const [tagFor, setTagFor] = useState<Item | null>(null); const [tagHit, setTagHit] = useState<Found | null>(null);
   const [saving, setSaving] = useState(false); const [err, setErr] = useState<string | null>(null); const [boxErr, setBoxErr] = useState<string | null>(null);
   const input = useRef<TextInput>(null); const listRef = useRef<ScrollView>(null);
   const { pad, onLayout } = useKeyboardPad();
@@ -378,9 +384,10 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
   useEffect(() => {
     if (step !== "item") return;
     const ws = words(text);
-    if (!ws.length) { setFound([]); return; }
+    if (!ws.length) { setFound([]); setTagHit(null); return; }
     let live = true;
     const t = setTimeout(async () => {
+      if (tagFor) { const hit = await findTag(text.trim()); if (live) { setFound([]); setTagHit(hit); setFindErr(false); setFoundFor(text); } return; }
       const cid = await companyId(); if (!cid) { if (live) setFound([]); return; }
       let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate,purchase_rate").eq("company_id", cid).not("retired", "is", true);
       for (const w of ws) r = r.or(`name.ilike.%${w}%,alias.ilike.%${w}%,print_name.ilike.%${w}%`);
@@ -392,14 +399,19 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
         const m = new Map<number, number>(); const all = new Set((st ?? []).filter((x) => x.godown_code === 0).map((x) => x.item_code as number));
         (st ?? []).forEach((x) => { const k = x.item_code as number; if (!all.has(k) || x.godown_code === 0) m.set(k, (m.get(k) ?? 0) + Number(x.qty)); });
         its.forEach((i) => { i.stock = m.get(i.code); });
+        if (sale) { const { data: tg } = await supabase.rpc("tagged_items", { p_company: cid, p_codes: its.map((i) => i.code) }); its.forEach((i) => { i.tagged = ((tg ?? []) as number[]).includes(i.code); }); }
       }
-      if (live) { setFound(its); setFoundFor(text); setFindErr(!!error); }
+      // no such item: maybe a tag number typed by hand
+      let hit: Found | null = null;
+      if (sale && !its.length && !error && ws.length === 1 && text.trim().length >= 4) { const h = await findTag(text.trim()); if (h.state !== "none" && h.state !== "net") hit = h; }
+      if (live) { setTagHit(hit); setFound(its); setFoundFor(text); setFindErr(!!error); }
     }, 200);
     return () => { live = false; clearTimeout(t); };
-  }, [text, step]);
+  }, [text, step, tagFor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const focus = () => setTimeout(() => input.current?.focus(), 30);
   async function pickItem(it: Item) {
+    if (sale && it.tagged) { setTagFor(it); setFound([]); setTagHit(null); setText(""); setBoxErr(null); focus(); return; }
     setItem(it); setFound([]); setStep("qty"); setText(""); setQty(""); setHint(null);
     if (buy) {
       // purchase: cost from Busy's purchase rate, tag price from its sale rate / MRP
@@ -426,6 +438,14 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     setLines((l) => [...l, { item_code: pc.item_code, item_name: pc.item_name ?? String(pc.bcn), unit: pc.unit, qty: 1, rate,
       rate_from_busy: rate || null, discount_pct: 0, gst_rate: pc.gst_rate, bcn: pc.bcn, p1: pc.p1 ?? null, p2: pc.p2 ?? null, p3: pc.p3 ?? null }]);
   }
+  const tagOther = (h: Found | null) => !!(tagFor && h?.piece && h.piece.item_code !== tagFor.code);
+  function addTag() {
+    const h = tagHit; if (!h) return;
+    if (h.state !== "ok" || tagOther(h) || !h.piece) return;
+    if (!(pieceRate(h.piece) > 0)) { setBoxErr(lang === "hi" ? "इस टैग पर रेट नहीं है।" : "This tag has no price in Busy."); return; }
+    addPiece(h.piece); setText(""); setTagHit(null); setFound([]); setBoxErr(null); focus();
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
+  }
   // looks one scanned tag up; adding it is the person's choice on the scan screen
   async function findTag(code: string): Promise<Found> {
     if (linesRef.current.some((l) => l.bcn && l.bcn.toUpperCase() === code.toUpperCase())) return { state: "twice", code };
@@ -438,14 +458,17 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     // not a tagged piece: maybe the item's own barcode (alias)
     const icode = await itemByCode(code);
     if (icode == null) return { state: "none", code };
-    const { data: it } = await supabase.from("busy_items").select("code,name,unit,sale_rate,mrp,gst_rate").eq("company_id", cid).eq("code", icode).maybeSingle();
+    const [{ data: it }, tg] = await Promise.all([supabase.from("busy_items").select("code,name,unit,sale_rate,mrp,gst_rate").eq("company_id", cid).eq("code", icode).maybeSingle(),
+      supabase.rpc("tagged_items", { p_company: cid, p_codes: [icode] })]);
+    if (tg.error) return { state: "net", code };
+    if (((tg.data ?? []) as number[]).includes(icode)) return { state: "needtag", code };
     return it ? { state: "ok", code, piece: { bcn: null, item_code: it.code, item_name: it.name, unit: it.unit, gst_rate: it.gst_rate, tag_price: null, sale_rate: it.sale_rate, mrp: it.mrp } } : { state: "none", code };
   }
-  function reset() { setBoxErr(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setP1(""); setP2(""); setP3(""); setHint(null); setEditAt(null); setFound([]); typedOn.current = ""; focus(); }
+  function reset() { setBoxErr(null); setTagFor(null); setTagHit(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setP1(""); setP2(""); setP3(""); setHint(null); setEditAt(null); setFound([]); typedOn.current = ""; focus(); }
   function commit() {
     if (!item) return;
     if (!(num(rate) > 0)) { setStep("rate"); setBoxErr(s.needRate); focus(); return; }
-    const q = num(qty) || 1; const r = num(rate); const d = buy ? 0 : Math.min(100, num(disc));
+    const q = !buy && editAt != null && lines[editAt]?.bcn ? 1 : num(qty) || 1; const r = num(rate); /* one tag is one piece */ const d = buy ? 0 : Math.min(100, num(disc));
     const ln: Line = { item_code: item.code || null, item_name: item.name, unit: item.unit, qty: q, rate: r, rate_from_busy: busyRate, discount_pct: d, gst_rate: item.gst_rate,
       ...(buy ? { tag_price: num(disc) || null, p1: p1.trim() || null, p2: p2.trim() || null, p3: p3.trim() || null, labels: Math.max(1, Math.round(q)) } : {}),
       // a scanned piece keeps its tag number and details when its line is changed
@@ -455,7 +478,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
   }
   function submit() {
-    if (step === "item") { if (foundFor !== text) return; if (found[0]) void pickItem(found[0]); else if (text.trim()) setBoxErr(findErr ? s.net : s.noItem); return; }
+    if (step === "item") { if (foundFor !== text) return; if (tagHit && text.trim()) { addTag(); return; } if (tagFor) return; if (found[0]) void pickItem(found[0]); else if (text.trim()) setBoxErr(findErr ? s.net : s.noItem); return; }
     if (step === "qty") { if (!num(qty)) setQty("1"); setStep("rate"); return; }
     if (step === "rate") { if (!(num(rate) > 0)) { setBoxErr(s.needRate); return; } setStep("disc"); return; }
     if (buy && step === "disc") { setStep("p1"); return; }
@@ -468,7 +491,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     setItem({ code: l.item_code ?? 0, name: l.item_name, alias: null, unit: l.unit, sale_rate: l.rate_from_busy, mrp: null, gst_rate: l.gst_rate });
     setBusyRate(l.rate_from_busy); setQty(fmtQty(l.qty)); setRate(String(l.rate));
     if (buy) { setDisc(l.tag_price ? String(l.tag_price) : ""); setP1(l.p1 ?? ""); setP2(l.p2 ?? ""); setP3(l.p3 ?? ""); } else setDisc(l.discount_pct ? String(l.discount_pct) : "");
-    setEditAt(i); setStep("qty"); setHint(null); focus();
+    setTagFor(null); setEditAt(i); setStep(sale && l.bcn ? "rate" : "qty"); setHint(null); focus();
   }
   // The keyboard stays open between steps, so the number already in the box is never "selected":
   // the first digit typed on a fresh step replaces it (Busy's rate 1450 + typing 100 = 100, not 1450100). Backspace edits it as usual.
@@ -501,6 +524,8 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     if (kind !== "quotation") {
       const x = await supabase.rpc("save_doc_extra", { p_id: saved.id, p_doc: { pay_mode: payMode, supplier_bill_no: buy ? init.cust.mobile : null }, p_lines: lines });
       const fin = x.error ? x : await supabase.rpc("finish_document", { p_id: saved.id, p_print: null });
+      const nt = fin.error && /needs_tag: (.*)/.exec(fin.error.message);
+      if (nt) { setSaving(false); setErr(lang === "hi" ? `“${nt[1]}” पर टैग है। इसे हटाएँ और इसका टैग स्कैन करें।` : `“${nt[1]}” has tags. Take it off and scan its tag instead.`); return; }
       if (fin.error) { setSaving(false); setErr(s.net); return; }
       // a purchase that goes into Busy gets its tags from Busy: they are printed later, all together, from the purchase list
       if (!(fin.data as { busy_tags?: boolean } | null)?.busy_tags) askPrint.add(saved.id);
@@ -573,9 +598,22 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
       {step === "item" && text.trim() ? (
         <View style={{ maxHeight: 260, marginHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.white, overflow: "hidden", elevation: 4 }}>
           <ScrollView keyboardShouldPersistTaps="always">
-            {found.length === 0 ? (
+            {tagHit && foundFor === text ? (() => {
+              const h = tagHit, pc = h.piece, other = tagOther(h), can = h.state === "ok" && !other;
+              const why = other ? (lang === "hi" ? `यह टैग ${pc?.item_name} का है, ${tagFor?.name} का नहीं।` : `This tag is ${pc?.item_name}, not ${tagFor?.name}.`) : TAG_SAY[lang][h.state](h.sold ?? "");
+              return (
+                <Pressable disabled={!can} onPress={addTag} style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: can ? c.tealSoft : c.white, opacity: pressed ? 0.85 : 1 })}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{pc?.item_name ?? h.code}</Text>
+                    {pc ? <Text style={{ fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{[pc.bcn ? `${lang === "hi" ? "टैग" : "Tag"} ${pc.bcn}` : null, pc.p1, pc.p2, pc.p3].filter((x) => x && x !== "--").join(" · ")}</Text> : null}
+                    <Text style={{ fontSize: 12, color: can ? c.teal : c.warn, fontFamily: font(lang, 700) }}>{why}</Text>
+                  </View>
+                  {pc ? <Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{pieceRate(pc) ? rupees(pieceRate(pc)) : "–"}</Text> : null}
+                </Pressable>
+              );
+            })() : tagFor || found.length === 0 ? (
               <View style={{ padding: 12, gap: 4 }}>
-                {foundFor !== text ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>…</Text> : findErr ? <Text style={{ fontSize: 13, color: c.warn, fontFamily: font(lang, 700) }}>{s.net}</Text> : <>
+                {tagFor || foundFor !== text ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>…</Text> : findErr ? <Text style={{ fontSize: 13, color: c.warn, fontFamily: font(lang, 700) }}>{s.net}</Text> : <>
                   <Text style={{ fontSize: 14, color: c.warn, fontFamily: font(lang, 800) }}>{s.noItem}</Text>
                   <Text style={{ fontSize: 13, lineHeight: 19, color: c.muted, fontFamily: font(lang) }}>{lang === "hi" ? "स्पेलिंग जाँचें। नया आइटम हो तो पहले Busy में बनाएँ, Busy Link चालू हो तो करीब 15 मिनट में यहाँ आ जाएगा।" : "Check the spelling. If it is a new item, add it in Busy first: it comes here in about 15 minutes while Busy Link is running."}</Text>
                 </>}
@@ -584,7 +622,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
               <Pressable key={it.code} onPress={() => void pickItem(it)} style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.hairline, backgroundColor: pressed || i === 0 ? c.tealSoft : c.white, flexDirection: "row", alignItems: "center", gap: 10 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={2} style={{ fontSize: 14, color: c.ink, fontFamily: font(lang, 700) }}>{it.name}</Text>
-                  <Text style={{ fontSize: 12, color: it.stock != null && it.stock <= 0 ? c.warn : c.muted, fontFamily: font(lang) }}>{s.stock} {it.stock != null ? fmtQty(it.stock) : "—"}{it.unit ? " " + it.unit : ""}</Text>
+                  <Text style={{ fontSize: 12, color: it.stock != null && it.stock <= 0 ? c.warn : c.muted, fontFamily: font(lang) }}>{s.stock} {it.stock != null ? fmtQty(it.stock) : "—"}{it.unit ? " " + it.unit : ""}{it.tagged ? <Text style={{ color: c.teal, fontFamily: font(lang, 700) }}>{lang === "hi" ? " · टैग वाला" : " · has tags"}</Text> : null}</Text>
                 </View>
                 <Text style={{ fontSize: 14, color: c.ink, fontFamily: font("en", 800) }}>{it.sale_rate || it.mrp ? rupees(it.sale_rate ?? it.mrp ?? 0) : ""}</Text>
               </Pressable>
@@ -595,7 +633,15 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
 
       {/* the one fixed entry box, pinned above the keyboard */}
       <View style={{ backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.border, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 + (pad || bottom), elevation: 12 }}>
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        {tagFor ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderRadius: 10, backgroundColor: c.tealSoft, paddingLeft: 12 }}>
+            <View style={{ flex: 1, minWidth: 0, paddingVertical: 6 }}>
+              <Text numberOfLines={1} style={{ fontSize: 13, color: c.ink, fontFamily: font(lang, 800) }}>{tagFor.name}</Text>
+              <Text style={{ fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{lang === "hi" ? "इस पर टैग है। स्कैन करें या टैग नंबर लिखें।" : "This item has tags. Scan one, or type its number."}</Text>
+            </View>
+            <Pressable accessibilityLabel="Cancel" onPress={reset} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={18} /></Pressable>
+          </View>
+        ) : <View style={{ flexDirection: "row", gap: 6 }}>
           {steps.map(([k, label, v, ph]) => {
             const on = k === step || (k === "p1" && isP); const ok = k === "item" || !!item;
             return (
@@ -606,14 +652,14 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
               </Pressable>
             );
           })}
-        </View>
+        </View>}
         {boxErr ? <Text style={{ marginTop: 6, fontSize: 12, color: c.warn, fontFamily: font(lang, 700) }}>{boxErr}</Text>
           : hint && step !== "item" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.teal, fontFamily: font(lang, 700) }}>{hint}</Text>
           : isP ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{{ p1: s.brand, p2: s.style, p3: s.design }[step as "p1"]} · {lang === "hi" ? "खाली छोड़ सकते हैं" : "can be left empty"}</Text>
           : step === "rate" ? <Text style={{ marginTop: 6, fontSize: 12, color: c.muted, fontFamily: font(lang) }}>{rate && rateFrom ? rateFrom : s.rateTyped}{busyRate && rateFrom !== s.rateBusy ? ` · ${s.busyRate} ${rupees(busyRate)}` : ""}</Text> : null}
         <View style={{ flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center" }}>
           <TextInput ref={input} value={val} onChangeText={(x0) => { const x = overtype(x0); setVal(x); setErr(null); setBoxErr(null); if (step === "rate") setRateFrom(null); }} autoFocus={!init.lines.length}
-            placeholder={step === "item" ? s.typeItem : isP ? { p1: s.brand, p2: s.style, p3: s.design }[step as "p1"] : { qty: s.stepQty, rate: s.stepRate, disc: buy ? "₹" : "0" }[step as "qty"]} placeholderTextColor={c.muted}
+            placeholder={tagFor ? (lang === "hi" ? "टैग नंबर" : "Tag number") : step === "item" ? s.typeItem : isP ? { p1: s.brand, p2: s.style, p3: s.design }[step as "p1"] : { qty: s.stepQty, rate: s.stepRate, disc: buy ? "₹" : "0" }[step as "qty"]} placeholderTextColor={c.muted}
             keyboardType={step === "item" || isP ? "default" : "decimal-pad"} returnKeyType={lastStep ? "done" : "next"}
             blurOnSubmit={false} submitBehavior="submit" onSubmitEditing={submit} autoCorrect={false} selectTextOnFocus={step !== "item" && !isP}
             style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 12, borderWidth: 2, borderColor: c.orange, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 0, fontSize: val ? 17 : 15, color: c.ink, fontFamily: font(step === "item" || isP ? lang : "en", val ? 700 : 400), outlineWidth: 0 }} />
@@ -639,7 +685,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
           ) : null}
         </View>
       </View>
-      {sale ? <ScanPage open={scanOpen} lang={lang} rows={lines} total={total} find={findTag} onAdd={addPiece} onRemove={(i) => setLines((l) => l.filter((_, j) => j !== i))} onClose={() => { setScanOpen(false); setEditAt(null); }} /> : null}
+      {sale ? <ScanPage open={scanOpen} lang={lang} rows={lines} total={total} find={findTag} onAdd={addPiece} onRemove={(i) => setLines((l) => l.filter((_, j) => j !== i))} onClose={() => { setScanOpen(false); setEditAt(null); setTagFor(null); setTagHit(null); setText(""); }} /> : null}
       <Ask open={asking} lang={lang} title={Q[lang].save[kind]} sub={Q[lang].sub(init.cust.name, lines.length, rupees(total))} yes={saving ? s.saving : Q[lang].yes} no={Q[lang].back}
         busy={saving} error={err} onNo={() => { setErr(null); setAsking(false); }} onYes={() => void save()}>
         {sale ? <View style={{ gap: 8 }}>

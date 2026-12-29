@@ -10,15 +10,15 @@ import { rupees } from "../shop";
 import { c, font, type Lang } from "../theme";
 
 export type Piece = { bcn: string | null; item_code: number | null; item_name: string | null; unit: string | null; gst_rate: number | null; tag_price: number | null; sale_rate: number | null; mrp: number | null; p1?: string | null; p2?: string | null; p3?: string | null };
-export type Found = { state: "ok" | "sold" | "twice" | "none" | "net"; code: string; piece?: Piece; sold?: string };
+export type Found = { state: "ok" | "sold" | "twice" | "none" | "net" | "needtag"; code: string; piece?: Piece; sold?: string };
 export const pieceRate = (p: Piece) => Number(p.tag_price ?? p.sale_rate ?? p.mrp ?? 0);
 
 const T = {
   en: { title: "Scan tags", hint: "Bring one tag inside the window", look: "Checking…", next: "Scan next", start: "Scan a tag", add: "Add to invoice", anyway: "Add anyway", skip: "Skip",
-    tag: "Tag", stock: "In stock", sold: (d: string) => `Already sold${d ? " on " + d : ""}`, twice: "Already on this invoice", none: "This tag is not in Busy", net: "Couldn't check. See the internet and scan again.",
+    tag: "Tag", stock: "In stock", sold: (d: string) => `Already sold${d ? " on " + d : ""}`, twice: "Already on this invoice", needtag: "This is the item's own barcode. Its pieces have tags: scan the tag.", none: "This tag is not in Busy", net: "Couldn't check. See the internet and scan again.",
     noRate: "No price on the tag. You can type it on the invoice.", list: (n: number) => `On this invoice · ${n}`, empty: "Pieces you add show here.", done: "Done, back to invoice", remove: "Remove" },
   hi: { title: "टैग स्कैन करें", hint: "एक टैग खिड़की के अंदर लाएँ", look: "देख रहे हैं…", next: "अगला स्कैन", start: "टैग स्कैन करें", add: "बिल में जोड़ें", anyway: "फिर भी जोड़ें", skip: "छोड़ें",
-    tag: "टैग", stock: "स्टॉक में है", sold: (d: string) => `पहले ही बिक चुका${d ? " (" + d + ")" : ""}`, twice: "इस बिल में पहले से है", none: "यह टैग Busy में नहीं है", net: "जाँच नहीं हो पाई। इंटरनेट देखें और फिर स्कैन करें।",
+    tag: "टैग", stock: "स्टॉक में है", sold: (d: string) => `पहले ही बिक चुका${d ? " (" + d + ")" : ""}`, twice: "इस बिल में पहले से है", needtag: "यह आइटम का अपना बारकोड है। इसके पीस पर टैग हैं: टैग स्कैन करें।", none: "यह टैग Busy में नहीं है", net: "जाँच नहीं हो पाई। इंटरनेट देखें और फिर स्कैन करें।",
     noRate: "टैग पर रेट नहीं। बिल में लिख सकते हैं।", list: (n: number) => `इस बिल में · ${n}`, empty: "जो पीस जोड़ेंगे, यहाँ दिखेंगे।", done: "हो गया, बिल पर वापस", remove: "हटाएँ" },
 };
 
