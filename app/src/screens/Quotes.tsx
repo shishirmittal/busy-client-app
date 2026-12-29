@@ -25,7 +25,7 @@ const T = {
     s1: "NEW QUOTATION · CUSTOMER", pickCust: "Who is it for?", findCust: "Search customer, mobile or town", orNew: "Not in Busy? Type the name",
     newCust: (n: string) => `New customer “${n}”`, newTag: "New customer, not in Busy", mobile: "Mobile (for WhatsApp)", date: "Date", today: "Today", next: "Next: add items",
     entry: "NEW QUOTATION", editing: "EDIT QUOTATION", items: (n: number) => `${n} ${n === 1 ? "item" : "items"}`, total: "Total",
-    stepItem: "Item", stepQty: "Qty", stepRate: "Rate", stepDisc: "Disc %", typeItem: "Type item name or code", noItem: "No item found. Keep typing or check spelling.",
+    stepItem: "Item", stepQty: "Qty", stepRate: "Rate", stepDisc: "Disc %", typeItem: "Type item name or code", noItem: "Not in Busy",
     stock: "Stock", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "Their last rate" : "Last sold at"} ${r}${d}`, busyRate: "Busy rate",
     needRate: "Enter the rate for this item.", nextStep: "Next ›", addLine: "Add", update: "Update", save: "Save quotation", saving: "Saving…", needLine: "Add at least one item.", net: "Couldn't save. Check the internet and try again.",
     tapToEdit: "Tap an item to change it", removeLine: "Remove", noLines: "Items you add show here.",
@@ -44,7 +44,7 @@ const T = {
     s1: "नया कोटेशन · ग्राहक", pickCust: "किसके लिए है?", findCust: "ग्राहक, मोबाइल या शहर खोजें", orNew: "Busy में नहीं? नाम लिखें",
     newCust: (n: string) => `नया ग्राहक “${n}”`, newTag: "नया ग्राहक, Busy में नहीं", mobile: "मोबाइल (WhatsApp के लिए)", date: "तारीख", today: "आज", next: "आगे: आइटम जोड़ें",
     entry: "नया कोटेशन", editing: "कोटेशन बदलें", items: (n: number) => `${n} आइटम`, total: "कुल",
-    stepItem: "आइटम", stepQty: "मात्रा", stepRate: "रेट", stepDisc: "छूट %", typeItem: "आइटम का नाम या कोड लिखें", noItem: "कोई आइटम नहीं मिला। लिखते रहें या स्पेलिंग देखें।",
+    stepItem: "आइटम", stepQty: "मात्रा", stepRate: "रेट", stepDisc: "छूट %", typeItem: "आइटम का नाम या कोड लिखें", noItem: "Busy में नहीं है",
     stock: "स्टॉक", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "इनका पिछला रेट" : "पिछली बिक्री"} ${r}${d}`, busyRate: "Busy रेट",
     needRate: "इस आइटम का रेट डालें।", nextStep: "आगे ›", addLine: "जोड़ें", update: "बदलें", save: "कोटेशन सेव करें", saving: "सेव हो रहा…", needLine: "कम से कम एक आइटम जोड़ें।", net: "सेव नहीं हुआ। इंटरनेट देखें और फिर कोशिश करें।",
     tapToEdit: "बदलने के लिए आइटम पर टैप करें", removeLine: "हटाएँ", noLines: "जोड़े गए आइटम यहाँ दिखेंगे।",
@@ -86,7 +86,7 @@ const O: Record<Exclude<Kind, "quotation">, Record<Lang, Partial<Words> & Record
   purchase: {
     en: { label: "PURCHASE", title: "Purchase entry", search: "Search supplier or number", newQ: "New purchase", none: "No purchases yet",
       noneSub: "Pick the supplier, type each item with brand, style and tag price, save, then print the tags.", noPack: "Purchase entry is not in your packs", noPackSub: "Ask your owner to give you the Barcode pack.",
-      s1: "NEW PURCHASE · SUPPLIER", pickCust: "Which supplier?", findCust: "Search supplier name or town", orNew: "Not in Busy? Type the name", newCust: (n: string) => `New supplier “${n}”`, newTag: "New supplier, not in Busy",
+      s1: "NEW PURCHASE · SUPPLIER", pickCust: "Which supplier?", findCust: "Search supplier name or town", orNew: "Type the supplier's name", newCust: (n: string) => `“${n}” is not in Busy. Add this supplier in Busy first.`, newTag: "New supplier, not in Busy",
       mobile: "Supplier bill no. (optional)", note: "Note", notePh: "e.g. Lot from Surat", entry: "NEW PURCHASE", editing: "EDIT PURCHASE", view: "PURCHASE", another: "New purchase",
       stepRate: "Cost", stepDisc: "Tag ₹", hintRate: "₹ cost", hintDisc: "₹ tag", needRate: "Enter the cost price.", rateBusy: "Cost: Busy purchase rate", rateTyped: "Cost: typed by you",
       saveQ: (t: string) => `Save ${t}`, pdfTitle: (n: string) => `Purchase ${n}`, draft: "Not saved", queued: "Saved · not in Busy yet",
@@ -95,7 +95,7 @@ const O: Record<Exclude<Kind, "quotation">, Record<Lang, Partial<Words> & Record
       printAgain: "Print tags again", saving: "Saving and printing tags…", testTags: "Test tags: the barcode number will match Busy once purchases are written into Busy." },
     hi: { label: "ख़रीद", title: "ख़रीद एंट्री", search: "सप्लायर या नंबर खोजें", newQ: "नई ख़रीद", none: "अभी कोई ख़रीद नहीं",
       noneSub: "सप्लायर चुनें, हर आइटम ब्रांड, स्टाइल और टैग रेट के साथ लिखें, सेव करें, फिर टैग प्रिंट करें।", noPack: "ख़रीद एंट्री आपके पैक में नहीं", noPackSub: "मालिक से बारकोड पैक माँगें।",
-      s1: "नई ख़रीद · सप्लायर", pickCust: "कौन सा सप्लायर?", findCust: "सप्लायर का नाम या शहर खोजें", orNew: "Busy में नहीं? नाम लिखें", newCust: (n: string) => `नया सप्लायर “${n}”`, newTag: "नया सप्लायर, Busy में नहीं",
+      s1: "नई ख़रीद · सप्लायर", pickCust: "कौन सा सप्लायर?", findCust: "सप्लायर का नाम या शहर खोजें", orNew: "सप्लायर का नाम लिखें", newCust: (n: string) => `“${n}” Busy में नहीं है। पहले Busy में यह सप्लायर बनाएँ।`, newTag: "नया सप्लायर, Busy में नहीं",
       mobile: "सप्लायर बिल नंबर (चाहें तो)", note: "नोट", notePh: "जैसे सूरत से आया लॉट", entry: "नई ख़रीद", editing: "ख़रीद बदलें", view: "ख़रीद", another: "नई ख़रीद",
       stepRate: "लागत", stepDisc: "टैग ₹", hintRate: "₹ लागत", hintDisc: "₹ टैग", needRate: "लागत रेट डालें।", rateBusy: "लागत: Busy ख़रीद रेट", rateTyped: "लागत: आपने लिखा",
       saveQ: (t: string) => `सेव ${t}`, pdfTitle: (n: string) => `ख़रीद ${n}`, draft: "सेव नहीं", queued: "सेव · अभी Busy में नहीं",
@@ -212,7 +212,7 @@ function QuoteList({ kind, kinds, onKind, lang, onNew, onOpen, onBack }: { kind:
 
 function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lang; edit?: Doc & { lines: Line[] }; onBack: () => void; onNext: (cust: Cust, date: string) => void }) {
   const s = words_(kind, lang); const buy = kind === "purchase";
-  const [q, setQ] = useState(""); const [rows, setRows] = useState<Party[]>([]);
+  const [q, setQ] = useState(""); const [rows, setRows] = useState<Party[]>([]); const [none, setNone] = useState("");   // the typed supplier Busy does not have
   const [cust, setCust] = useState<Cust | null>(edit ? { code: edit.party_code, name: edit.party_name, mobile: edit.party_mobile } : null);
   const [mobile, setMobile] = useState(edit?.party_mobile ?? ""); const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -227,6 +227,7 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
       const [a, b] = await Promise.all([find(main).order("name").limit(25),
         buy ? Promise.resolve({ data: [] as unknown[] }) : find(supabase.from("busy_accounts").select("code,name,group_name,mobile,whatsapp,station").eq("company_id", cid ?? "").not("retired", "is", true).not("group_name", "in", inList)).order("name").limit(10)]);
       setRows([...((a.data ?? []) as Party[]), ...((b.data ?? []) as Party[]).map((x) => ({ ...x, balance: 0, last_date: null, other: true }))] as Party[]);
+      setNone(!a.error && !(a.data ?? []).length ? q : "");
     }, 220);
     return () => clearTimeout(t);
   }, [q]);
@@ -257,7 +258,8 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
           </View>
         ) : (
           <View style={{ marginHorizontal: 16 }}>
-            {q.trim().length >= 2 ? (
+            {buy ? <Text style={{ marginTop: 14, fontSize: 13, lineHeight: 19, color: q.trim() && none === q ? c.warn : c.muted, fontFamily: font(lang, q.trim() && none === q ? 700 : 400) }}>{q.trim() && none === q ? s.newCust(q.trim()) : s.orNew}</Text>
+            : q.trim().length >= 2 ? (
               <Pressable onPress={() => { setCust({ code: null, name: q.trim(), mobile: null }); setMobile(""); }}
                 style={{ marginTop: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderTeal, backgroundColor: c.white, flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <IconPlus color={c.teal} size={18} /><Text style={{ flex: 1, fontSize: 14, color: c.teal, fontFamily: font(lang, 800) }}>{s.newCust(q.trim())}</Text>
@@ -365,7 +367,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
   const [item, setItem] = useState<Item | null>(null);
   const [qty, setQty] = useState(""); const [rate, setRate] = useState(""); const [disc, setDisc] = useState("");
   const [hint, setHint] = useState<string | null>(null); const [busyRate, setBusyRate] = useState<number | null>(null);
-  const [found, setFound] = useState<Item[]>([]); const [editAt, setEditAt] = useState<number | null>(null);
+  const [found, setFound] = useState<Item[]>([]); const [foundFor, setFoundFor] = useState(""); const [findErr, setFindErr] = useState(false); /* foundFor = the typed text these results belong to */ const [editAt, setEditAt] = useState<number | null>(null);
   const [saving, setSaving] = useState(false); const [err, setErr] = useState<string | null>(null); const [boxErr, setBoxErr] = useState<string | null>(null);
   const input = useRef<TextInput>(null); const listRef = useRef<ScrollView>(null);
   const { pad, onLayout } = useKeyboardPad();
@@ -382,7 +384,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
       const cid = await companyId(); if (!cid) { if (live) setFound([]); return; }
       let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate,purchase_rate").eq("company_id", cid).not("retired", "is", true);
       for (const w of ws) r = r.or(`name.ilike.%${w}%,alias.ilike.%${w}%,print_name.ilike.%${w}%`);
-      const { data } = await r.order("name").limit(12);
+      const { data, error } = await r.order("name").limit(12);
       const its = (data ?? []) as Item[];
       if (its.length) {
         const { data: st } = await supabase.from("busy_stock").select("item_code,godown_code,qty").eq("company_id", cid).in("item_code", its.map((i) => i.code));
@@ -391,7 +393,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
         (st ?? []).forEach((x) => { const k = x.item_code as number; if (!all.has(k) || x.godown_code === 0) m.set(k, (m.get(k) ?? 0) + Number(x.qty)); });
         its.forEach((i) => { i.stock = m.get(i.code); });
       }
-      if (live) setFound(its);
+      if (live) { setFound(its); setFoundFor(text); setFindErr(!!error); }
     }, 200);
     return () => { live = false; clearTimeout(t); };
   }, [text, step]);
@@ -417,10 +419,6 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
         setHint(s.lastRate(rupees(lr.rate), lr.disc ? ` − ${lr.disc}%` : "", !!lr.mine) + ` · ${day(lr.date)}`);
       }
     }
-  }
-  function freeItem() {
-    const n = text.trim(); if (!n) return;
-    pickItem({ code: 0, name: n, alias: null, unit: null, sale_rate: null, mrp: null, gst_rate: null });
   }
   linesRef.current = lines;
   function addPiece(pc: Piece) {
@@ -457,7 +455,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
   }
   function submit() {
-    if (step === "item") { if (found[0]) void pickItem(found[0]); else freeItem(); return; }
+    if (step === "item") { if (foundFor !== text) return; if (found[0]) void pickItem(found[0]); else if (text.trim()) setBoxErr(findErr ? s.net : s.noItem); return; }
     if (step === "qty") { if (!num(qty)) setQty("1"); setStep("rate"); return; }
     if (step === "rate") { if (!(num(rate) > 0)) { setBoxErr(s.needRate); return; } setStep("disc"); return; }
     if (buy && step === "disc") { setStep("p1"); return; }
@@ -496,6 +494,8 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     const doc = { id: savedId.current, company_id: cidRef.current, kind, party_code: init.cust.code, party_name: init.cust.name,
       party_mobile: buy ? null : init.cust.mobile, doc_date: init.date, notes: notes.trim() || null, valid_days: VALID_DAYS };
     const { data, error } = await supabase.rpc("save_document", { p_doc: doc, p_lines: lines });
+    const miss = error && /(item|supplier|party)_not_in_busy: (.*)/.exec(error.message);
+    if (miss) { setSaving(false); setErr(lang === "hi" ? `“${miss[2]}” Busy में नहीं है। पहले Busy में बनाएँ, या यहाँ से हटाएँ।` : `“${miss[2]}” is not in Busy. Add it in Busy first, or take it off this bill.`); return; }
     if (error || !data) { setSaving(false); setErr(s.net); return; }
     const saved = data as { id: string; app_no: string }; savedId.current = saved.id;
     if (kind !== "quotation") {
@@ -574,8 +574,12 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
         <View style={{ maxHeight: 260, marginHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.white, overflow: "hidden", elevation: 4 }}>
           <ScrollView keyboardShouldPersistTaps="always">
             {found.length === 0 ? (
-              <Pressable onPress={freeItem} style={{ padding: 12 }}><Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>{s.noItem}</Text>
-                <Text style={{ marginTop: 4, fontSize: 14, color: c.teal, fontFamily: font(lang, 800) }}>+ “{text.trim()}”</Text></Pressable>
+              <View style={{ padding: 12, gap: 4 }}>
+                {foundFor !== text ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>…</Text> : findErr ? <Text style={{ fontSize: 13, color: c.warn, fontFamily: font(lang, 700) }}>{s.net}</Text> : <>
+                  <Text style={{ fontSize: 14, color: c.warn, fontFamily: font(lang, 800) }}>{s.noItem}</Text>
+                  <Text style={{ fontSize: 13, lineHeight: 19, color: c.muted, fontFamily: font(lang) }}>{lang === "hi" ? "स्पेलिंग जाँचें। नया आइटम हो तो पहले Busy में बनाएँ, Busy Link चालू हो तो करीब 15 मिनट में यहाँ आ जाएगा।" : "Check the spelling. If it is a new item, add it in Busy first: it comes here in about 15 minutes while Busy Link is running."}</Text>
+                </>}
+              </View>
             ) : found.map((it, i) => (
               <Pressable key={it.code} onPress={() => void pickItem(it)} style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.hairline, backgroundColor: pressed || i === 0 ? c.tealSoft : c.white, flexDirection: "row", alignItems: "center", gap: 10 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>

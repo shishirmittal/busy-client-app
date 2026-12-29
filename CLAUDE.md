@@ -10,6 +10,7 @@ Shishir (J.C. Mittal & Sons, Ratlam) is not a developer. Plain language, one ste
 - Three locks per feature, checked on the server: client has the pack → owner gave it to the user → user signed in.
 - PINs are stored scrambled only. Starting PINs are made up by the app, work once, expire in 48 h.
 - Writing into Busy: only the app's own voucher series, vouchers only (never masters), full log, pause when Busy's version changes, client consent on file.
+- No voucher without its masters in Busy (Shishir, 29 Dec 2026): every line of a quotation, invoice or purchase must be a Busy item, and a purchase needs a Busy supplier. Locked in the database (0021_only_busy_masters.sql). Only a customer name may be typed: the bill goes on the cash / UPI / card account with the name in billing details.
 - This product is separate from JCM HQ and from the SaaS ERP. Never change JCM HQ's repos, Supabase projects or JCM-Server for this product.
 - Database: its own Supabase project (Mumbai) in the existing paid account for now; to move to its own account before the first paying client.
 - App: React Native (Expo), Android only, mobile only. Design follows the locked rulebook on the design canvas (Saarthi Elite language: teal #0B4A43, deep orange #B85A0C for buttons with white text, bright orange #E0801F never behind text; Inter + Mukta; floating teal bar).

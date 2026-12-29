@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.8";
+export const VERSION = "0.2.9";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.9", date: "2026-12-29",
+    en: ["Invoices, quotations and purchases now take only items that are in Busy. A name that Busy does not have can no longer be typed in as an item.",
+         "A purchase needs a supplier from Busy. A customer can still be a typed name: the bill goes on the cash, UPI or card account, with the name in billing details."],
+    hi: ["बिल, कोटेशन और ख़रीद में अब सिर्फ़ वही आइटम आते हैं जो Busy में हैं। जो नाम Busy में नहीं है, उसे आइटम की तरह नहीं लिखा जा सकता।",
+         "ख़रीद के लिए सप्लायर Busy का होना ज़रूरी है। ग्राहक का नाम अब भी लिख सकते हैं: बिल नकद, UPI या कार्ड खाते में जाता है और नाम बिलिंग जानकारी में।"],
+  },
   {
     v: "0.2.8", date: "2026-12-29",
     en: ["New bottom tabs: Home, Create, Follow-ups, View and More. Every tab except Home opens a card with its choices.",

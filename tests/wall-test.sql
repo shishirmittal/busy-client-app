@@ -1,6 +1,6 @@
 -- "Client A reads Client B" test. Run in the Supabase SQL Editor of the busy-client-app project.
 -- It makes test rows, tries to cross the wall, then throws them all away (the final error undoes everything).
--- Pass = every "sees" is 0, every "writes"/"reads PIN"/"gives" is "refused", every "on B company" is 0 or {"off":true}. Result on 20 Dec 2026 (follow-ups, owners, remarks, profile, pack request): PASS. 22 Dec 2026 (invoices, printing, tag scan, company money): PASS.
+-- Pass = every "sees" is 0, every "writes"/"reads PIN"/"gives" is "refused", every "on B company" is 0 or {"off":true}. Result on 20 Dec 2026 (follow-ups, owners, remarks, profile, pack request): PASS. 22 Dec 2026 (invoices, printing, tag scan, company money): PASS. 29 Dec 2026 (only Busy masters): PASS.
 do $$
 declare a uuid; b uuid; ua uuid; ub uuid; ca uuid; cb uuid; r jsonb := '{}'; n int; da uuid; db uuid; jb bigint;
 begin
@@ -13,7 +13,7 @@ begin
   insert into client_busy_companies(client_id,engine,company_code) values (a,'sqlserver','A1') returning id into ca;
   insert into client_busy_companies(client_id,engine,company_code) values (b,'access','B1') returning id into cb;
   insert into busy_accounts(client_id,company_id,code,name) values (a,ca,1,'A party'),(b,cb,1,'B party');
-  insert into busy_items(client_id,company_id,code,name,purchase_rate) values (a,ca,1,'A item',40),(b,cb,1,'B item',50);
+  insert into busy_items(client_id,company_id,code,name,purchase_rate) values (a,ca,1,'A item',40),(b,cb,1,'B item',50),(b,cb,2,'B only item',50);
   insert into documents(client_id,kind,party_name) values (a,'quotation','A doc'),(b,'quotation','B doc');
   insert into user_pins(user_id,client_id,pin_hash) values (ua,a,'x'),(ub,b,'y');
   insert into client_payments(client_id,amount,months,paid_on,mode) values (b,100,1,current_date,'upi');
@@ -29,7 +29,7 @@ begin
   select count(*) into n from busy_items where client_id = b; r := r || jsonb_build_object('A sees B items', n);
   select count(*) into n from busy_dues where client_id = b; r := r || jsonb_build_object('A sees B dues', n);
   select jsonb_array_length(coalesce(public.party_ledger(cb, 1)->'rows', '[]')) into n; r := r || jsonb_build_object('A reads B ledger rows', n);
-  begin perform public.save_document(jsonb_build_object('company_id', cb, 'party_name', 'sneak via save'), '[{"item_name":"x","qty":1,"rate":1}]'::jsonb);
+  begin perform public.save_document(jsonb_build_object('company_id', cb, 'party_name', 'sneak via save'), '[{"item_code":1,"item_name":"x","qty":1,"rate":1}]'::jsonb);
     r := r || jsonb_build_object('save_document ran', 'yes');
   exception when others then r := r || jsonb_build_object('save_document ran', 'refused: ' || sqlerrm); end;
   begin select count(*) into n from (select purchase_rate from busy_items) x; r := r || jsonb_build_object('Signed-in reads purchase rate directly','ALLOWED');
@@ -60,9 +60,9 @@ begin
   execute 'reset role';
   insert into client_packs(client_id,pack) values (a,'billing'),(a,'barcode'),(b,'billing'),(b,'barcode') on conflict do nothing;
   insert into pack_access(user_id,client_id,pack) values (ua,a,'billing'),(ua,a,'barcode'),(ub,b,'billing'),(ub,b,'barcode') on conflict do nothing;
-  insert into documents(client_id,kind,party_name) values (b,'invoice','B invoice') returning id into db;
-  insert into documents(client_id,kind,party_name) values (a,'invoice','A invoice') returning id into da;
-  insert into document_lines(client_id,document_id,line_no,item_name,qty,rate) values (b,db,1,'B line',1,1);
+  insert into documents(client_id,company_id,kind,party_name) values (b,cb,'invoice','B invoice') returning id into db;
+  insert into documents(client_id,company_id,kind,party_name) values (a,ca,'invoice','A invoice') returning id into da;
+  insert into document_lines(client_id,document_id,line_no,item_code,item_name,qty,rate) values (b,db,1,1,'B line',1,1);
   insert into print_jobs(client_id,document_id,kind,payload,made_by) values (b,db,'receipt','{}',ub) returning id into jb;
   insert into voucher_recordings(client_id,company_id,label) values (b,cb,'B rec');
   insert into busy_pieces(client_id,company_id,bcn,item_code) values (b,cb,'BTAG1',1),(a,ca,'ATAG1',1);
@@ -79,6 +79,12 @@ begin
   begin select count(*) into n from voucher_recordings; r := r || jsonb_build_object('A sees recordings', n); exception when others then r := r || jsonb_build_object('A sees recordings','refused'); end;
   begin select (select count(*) from company_bills) + (select count(*) from company_expenses) into n; r := r || jsonb_build_object('A sees our company money', n); exception when others then r := r || jsonb_build_object('A sees our company money','refused'); end;
   begin perform public.ctl_money(current_date, current_date); r := r || jsonb_build_object('A opens Money page','ALLOWED'); exception when others then r := r || jsonb_build_object('A opens Money page','refused'); end;
+  -- only Busy's own masters (29 Dec 2026)
+  begin perform public.save_document(jsonb_build_object('company_id', ca, 'party_name', 'typed item', 'kind', 'invoice'), '[{"item_name":"typed","qty":1,"rate":1}]'::jsonb); r := r || jsonb_build_object('Typed item is saved','ALLOWED'); exception when others then r := r || jsonb_build_object('Typed item is saved','refused: ' || sqlerrm); end;
+  begin perform public.save_document(jsonb_build_object('company_id', ca, 'party_name', 'B item', 'kind', 'invoice'), '[{"item_code":2,"item_name":"B only item","qty":1,"rate":1}]'::jsonb); r := r || jsonb_build_object('Item of B is saved by A','ALLOWED'); exception when others then r := r || jsonb_build_object('Item of B is saved by A','refused: ' || sqlerrm); end;
+  begin perform public.save_document(jsonb_build_object('company_id', cb, 'party_name', 'B company', 'kind', 'invoice'), '[{"item_code":2,"item_name":"B only item","qty":1,"rate":1}]'::jsonb); r := r || jsonb_build_object('A saves on B company','ALLOWED'); exception when others then r := r || jsonb_build_object('A saves on B company','refused: ' || sqlerrm); end;
+  begin perform public.save_document(jsonb_build_object('company_id', ca, 'party_name', 'typed supplier', 'kind', 'purchase'), '[{"item_code":1,"item_name":"A item","qty":1,"rate":1}]'::jsonb); r := r || jsonb_build_object('Typed supplier is saved','ALLOWED'); exception when others then r := r || jsonb_build_object('Typed supplier is saved','refused: ' || sqlerrm); end;
+  begin perform public.save_document(jsonb_build_object('company_id', ca, 'party_name', 'Walk-in', 'kind', 'invoice'), '[{"item_code":1,"item_name":"A item","qty":1,"rate":1}]'::jsonb); r := r || jsonb_build_object('Typed customer with a Busy item (should be ok)','ok'); exception when others then r := r || jsonb_build_object('Typed customer with a Busy item (should be ok)', sqlerrm); end;
   begin perform public.finish_document(da, null); r := r || jsonb_build_object('A finishes own invoice', 'ok'); exception when others then r := r || jsonb_build_object('A finishes own invoice', sqlerrm); end;
   select count(*) into n from print_jobs where client_id = a; r := r || jsonb_build_object('Saving queued a print (should be 0)', n);
   execute 'reset role'; update pack_access set pack = 'garment' where user_id = ua and pack = 'billing'; update users set role = 'staff' where id = ua; execute 'set local role authenticated';
