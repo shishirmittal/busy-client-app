@@ -6,25 +6,21 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { Animated, BackHandler, Easing, Keyboard, Pressable, Text, ToastAndroid, useWindowDimensions, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { IconDoc, IconHome, IconMenu, IconPhone, IconScan, IconBox, IconUser } from "./icons";
+import { IconCreate, IconHome, IconMenu, IconPhone, IconSearch } from "./icons";
 import { c, font, type Lang } from "./theme";
 
-export type Tab = "home" | "customers" | "followups" | "orders" | "stock" | "scan" | "more";
+export type Tab = "home" | "create" | "followups" | "view" | "more";
 const LABELS: Record<Lang, Record<Tab, string>> = {
-  en: { home: "Home", customers: "Customers", followups: "Follow-ups", orders: "Quotes", stock: "Stock", scan: "Scan", more: "More" },
-  hi: { home: "होम", customers: "ग्राहक", followups: "फॉलो-अप", orders: "कोटेशन", stock: "स्टॉक", scan: "स्कैन", more: "और" },
+  en: { home: "Home", create: "Create", followups: "Follow-ups", view: "View", more: "More" },
+  hi: { home: "होम", create: "बनाएँ", followups: "फॉलो-अप", view: "देखें", more: "और" },
 };
-const ICON = { home: IconHome, customers: IconUser, followups: IconPhone, orders: IconDoc, stock: IconBox, scan: IconScan, more: IconMenu };
+const ICON = { home: IconHome, create: IconCreate, followups: IconPhone, view: IconSearch, more: IconMenu };
 const BAR_H = 64, GAP = 10, PAD = 4, SIDE = 10;
 
-// Which tabs this person gets: Home and Customers always, then what their packs allow, More last. Five at most.
+// The tabs (Shishir, 29 Dec 2026): Home opens at once, every other one opens a card with its choices.
+// Create shows only when the person's packs let them make something, Follow-ups only with its pack.
 export function tabsFor(has: (p: string) => boolean): Tab[] {
-  const middle: Tab[] = [];
-  if (has("collections")) middle.push("followups");
-  if (has("sales")) middle.push("orders");
-  middle.push("stock");
-  if (has("barcode")) middle.push("scan");
-  return ["home", "customers", ...middle.slice(0, 2), "more"];
+  return ["home", ...(has("billing") || has("sales") || has("barcode") ? ["create" as const] : []), ...(has("collections") ? ["followups" as const] : []), "view", "more"];
 }
 
 // Space a scrolling page must leave at its end so nothing hides behind the bar.
@@ -159,10 +155,10 @@ export function BarSheet({ open, onClose, children }: { open: boolean; onClose: 
   );
 }
 // One line in a slide-up card.
-export function SheetItem({ icon, title, sub, count, right, onPress, lang, tone, bare }: { icon: React.ReactNode; title: string; sub?: string; count?: number | null; right?: React.ReactNode; onPress: () => void; lang: Lang; tone?: "warn"; bare?: boolean }) {
+export function SheetItem({ icon, title, sub, count, right, onPress, lang, tone, bare }: { icon: React.ReactNode; title: string; sub?: string; count?: number | null; right?: React.ReactNode; onPress: () => void; lang: Lang; tone?: "warn" | "orange"; bare?: boolean }) {
   return (
     <Pressable onPress={onPress} android_ripple={{ color: c.hairline }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: pressed ? c.page : "transparent" })}>
-      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: bare ? "transparent" : tone === "warn" ? c.warnSoft : c.tealSoft, alignItems: "center", justifyContent: "center" }}>{icon}</View>
+      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: bare ? "transparent" : tone === "warn" ? c.warnSoft : tone === "orange" ? c.orangeSoft : c.tealSoft, alignItems: "center", justifyContent: "center" }}>{icon}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontSize: 15, color: tone === "warn" ? c.warn : c.ink, fontFamily: font(lang, 700) }}>{title}</Text>
         {sub ? <Text numberOfLines={1} style={{ fontSize: 12, color: c.muted, marginTop: 1, fontFamily: font(lang) }}>{sub}</Text> : null}

@@ -44,19 +44,19 @@ type Acc = { code: number; name: string; mobile: string | null; whatsapp: string
 type Inv = { vch_code: number; vch_no: string | null; vch_date: string; amount: number };
 type V = { k: "list" } | { k: "card"; code: number; seed?: Party } | { k: "ledger"; code: number; seed?: Party; name: string; phone: string | null };
 
-export function CustomersFlow({ lang, canFollow, canQuote, onFollow, onQuote, open, owner = true }: {
-  lang: Lang; owner?: boolean; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void; open?: { code: number; n: number } | null;
+export function CustomersFlow({ lang, canFollow, canQuote, onFollow, onQuote, open, onBack, owner = true }: {
+  lang: Lang; owner?: boolean; onBack?: () => void; canFollow: boolean; canQuote: boolean; onFollow: (p: Party) => void; onQuote: (p: Party) => void; open?: { code: number; n: number } | null;
 }) {
   const [v, setV] = useState<V>(open ? { k: "card", code: open.code } : { k: "list" });
   useEffect(() => { if (open) setV((x) => (x.k === "card" && x.code === open.code ? x : { k: "card", code: open.code })); }, [open]);
-  const pages = [{ key: "list", el: <CustomerList lang={lang} owner={owner} onOpen={(p) => setV({ k: "card", code: p.code, seed: p })} /> as React.ReactNode }];
+  const pages = [{ key: "list", el: <CustomerList lang={lang} onBack={onBack} owner={owner} onOpen={(p) => setV({ k: "card", code: p.code, seed: p })} /> as React.ReactNode }];
   if (v.k !== "list") pages.push({ key: `c${v.code}`, el: <CustomerCard code={v.code} seed={v.seed} lang={lang} onBack={() => setV({ k: "list" })} canFollow={canFollow} canQuote={canQuote} onFollow={onFollow} onQuote={onQuote}
     onLedger={(name, phone) => setV({ k: "ledger", code: v.code, seed: v.seed, name, phone })} /> });
   if (v.k === "ledger") pages.push({ key: `l${v.code}`, el: <LedgerView code={v.code} name={v.name} phone={v.phone} lang={lang} onBack={() => setV({ k: "card", code: v.code, seed: v.seed })} /> });
   return <PageStack pages={pages} />;
 }
 
-function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (p: Party) => void; owner: boolean }) {
+function CustomerList({ lang, onOpen, onBack, owner }: { lang: Lang; onBack?: () => void; onOpen: (p: Party) => void; owner: boolean }) {
   const s = T[lang]; const pb = useBarSpace();
   const [q, setQ] = useState(""); const [mode, setMode] = useState<"all" | "owe">("owe");
   const [rows, setRows] = useState<Party[] | null>(() => lastSeen<Party[]>("cust:owe")); const [linked, setLinked] = useState(true); const [refreshing, setRefreshing] = useState(false);
@@ -83,7 +83,7 @@ function CustomerList({ lang, onOpen, owner }: { lang: Lang; onOpen: (p: Party) 
   const total = (rows ?? []).reduce((a, r) => a + Math.max(0, Number(r.balance)), 0);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={s.label} title={s.title} lang={lang} sub={!rows ? " " : mode === "owe" && !q && owner && rows.length ? `${lakh(total)} · ${s.count(rows.length)}` : s.count(rows.length)}>
+      <Header label={s.label} title={s.title} onBack={onBack} lang={lang} sub={!rows ? " " : mode === "owe" && !q && owner && rows.length ? `${lakh(total)} · ${s.count(rows.length)}` : s.count(rows.length)}>
         <SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} />
       </Header>
       <UnderTop><Seg items={[["owe", s.owe], ["all", s.all]]} value={mode} onChange={(m) => { if (m !== mode) { setMode(m); setRows(q ? null : lastSeen<Party[]>(`cust:${m}`)); } }} lang={lang} onTeal={false} /></UnderTop>

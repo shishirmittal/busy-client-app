@@ -1,6 +1,17 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.2.7";
+export const VERSION = "0.2.8";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.2.8", date: "2026-12-29",
+    en: ["New bottom tabs: Home, Create, Follow-ups, View and More. Every tab except Home opens a card with its choices.",
+         "Create: New invoice, New quotation and Purchase entry, each opening straight on the customer or supplier.",
+         "View: Customers and ledger, Stock, Tagged stock, Scan a tag and Saved bills. Saved bills has tabs for invoices, quotations and purchases.",
+         "Going back from a bill with items you have not saved now asks first, so they are not lost by mistake."],
+    hi: ["नीचे के नए टैब: होम, बनाएँ, फॉलो-अप, देखें और और। होम के अलावा हर टैब अपने विकल्पों का कार्ड खोलता है।",
+         "बनाएँ: नया बिल, नया कोटेशन और ख़रीद एंट्री, हर एक सीधे ग्राहक या सप्लायर पर खुलता है।",
+         "देखें: ग्राहक और खाता, स्टॉक, टैग वाला स्टॉक, टैग स्कैन और सेव किए बिल। सेव किए बिल में बिल, कोटेशन और ख़रीद के टैब हैं।",
+         "बिना सेव किए आइटम वाले बिल से वापस जाने पर अब पहले पूछा जाता है, ताकि वे गलती से न हटें।"],
+  },
   {
     v: "0.2.7", date: "2026-12-26",
     en: ["The teal top is now the same height on every page, so nothing shifts when you move between pages. It also stays in place while you scroll.",

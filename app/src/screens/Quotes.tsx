@@ -1,11 +1,11 @@
 // Quotations (Sales pack): list → S1 customer + date → S2–S5 one fixed entry box above the keyboard
 // stepping Item → Qty → Rate → Disc % (the keyboard never closes between steps) → saved quotation → share.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Dimensions, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Dimensions, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "../api";
 import { Card, CardHead, Chip, Header, PageScroll, Row, TopAmount, UnderTop } from "../blocks";
 import { IconChat, IconDoc, IconPlus, IconScan, IconX } from "../icons";
-import { Btn, Empty, Loading, SearchBox } from "../kit";
+import { Btn, Empty, Loading, SearchBox, Seg } from "../kit";
 import { PageStack, useBack, useBarSpace, useReturn } from "../nav";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { esc, PDF_CSS, sharePdf } from "../pdf";
@@ -113,7 +113,7 @@ export type Line = { item_code: number | null; item_name: string; unit: string |
   p1?: string | null; p2?: string | null; p3?: string | null; tag_price?: number | null; labels?: number | null; bcn?: string | null };
 type Doc = { id: string; app_no: string | null; party_code: number | null; party_name: string; party_mobile: string | null; doc_date: string; status: string; total: number | null; created_at: string; notes?: string | null; valid_days?: number | null; busy_vch_no?: string | null; busy_error?: string | null };
 type Cust = { code: number | null; name: string; mobile: string | null };
-type V = { k: "list" } | { k: "party"; edit?: Doc & { lines: Line[] } } | { k: "entry"; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null } | { k: "view"; id: string };
+type V = { k: "list" } | { k: "party"; first?: boolean; edit?: Doc & { lines: Line[] } } | { k: "entry"; first?: boolean; cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null } | { k: "view"; id: string };
 
 // Each line is rounded to whole rupees and the total is the sum of the lines, so they always agree (the server does the same).
 const amountOf = (l: Line) => Math.round(l.qty * l.rate * (1 - l.discount_pct / 100));
@@ -126,24 +126,28 @@ const paise = (n: number) => "₹" + n.toLocaleString("en-IN", { minimumFraction
 const num = (s: string) => { const n = Number(s.replace(/[^\d.]/g, "")); return Number.isFinite(n) ? n : 0; };
 const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, ""));
 
-export function QuotesFlow({ lang, shop, allowed, start, onFull, kind = "quotation", onBack }: { lang: Lang; shop: string; allowed: boolean; start?: { party: Party; n: number } | null; onFull: (on: boolean) => void; kind?: Kind; onBack?: () => void }) {
-  const [v, setV] = useState<V>({ k: "list" });
-  useEffect(() => { if (start) setV({ k: "entry", cust: { code: start.party.code, name: start.party.name, mobile: phoneOf(start.party) }, date: todayIso(), lines: [] }); }, [start]);
+// Three ways in: Saved bills (a list with tabs for the kinds this person has), Create (startNew: straight to "who is it for?"),
+// and a quotation for a customer already open (start). `first` marks the page it opened on: back from there leaves (onBack).
+export function QuotesFlow({ lang, shop, allowed, start, startNew, onFull, kinds, kind: kind0 = kinds?.[0] ?? "quotation", onBack }: { lang: Lang; shop: string; allowed: boolean; start?: Party | null; startNew?: boolean; onFull: (on: boolean) => void; kinds?: Kind[]; kind?: Kind; onBack?: () => void }) {
+  const [kind, setKind] = useState<Kind>(kind0);
+  const [v, setV] = useState<V>(start ? { k: "entry", first: true, cust: { code: start.code, name: start.name, mobile: phoneOf(start) }, date: todayIso(), lines: [] } : startNew ? { k: "party", first: true } : { k: "list" });
   useEffect(() => { onFull(v.k === "entry" || v.k === "party"); return () => onFull(false); }, [v.k, onFull]);
+  const leave = (first?: boolean) => (first && onBack ? onBack() : setV({ k: "list" }));
   const s = words_(kind, lang);
   if (!allowed) return <View style={{ flex: 1, backgroundColor: c.page }}><Header label={s.label} title={s.title} lang={lang} /><Empty title={s.noPack} sub={s.noPackSub} lang={lang} /></View>;
-  if (v.k === "party") return <PartyStep kind={kind} lang={lang} edit={v.edit} onBack={() => setV(v.edit ? { k: "view", id: v.edit.id } : { k: "list" })}
-    onNext={(cust, date) => setV({ k: "entry", cust, date, lines: v.edit?.lines ?? [], id: v.edit?.id || undefined, no: v.edit?.app_no, notes: v.edit?.notes })} />;
-  if (v.k === "entry") return <Entry kind={kind} shop={shop} lang={lang} init={v} onBack={() => setV(v.id ? { k: "view", id: v.id } : { k: "list" })}
-    onParty={(lines, notes) => setV({ k: "party", edit: { id: v.id ?? "", app_no: v.no ?? null, party_code: v.cust.code, party_name: v.cust.name, party_mobile: v.cust.mobile, doc_date: v.date, status: "draft", total: null, created_at: "", notes, lines } })}
+  if (v.k === "party") return <PartyStep kind={kind} lang={lang} edit={v.edit} onBack={() => (v.edit ? setV({ k: "entry", first: v.first, cust: { code: v.edit.party_code, name: v.edit.party_name, mobile: v.edit.party_mobile }, date: v.edit.doc_date, lines: v.edit.lines, id: v.edit.id || undefined, no: v.edit.app_no, notes: v.edit.notes }) : leave(v.first))}
+    onNext={(cust, date) => setV({ k: "entry", first: v.first, cust, date, lines: v.edit?.lines ?? [], id: v.edit?.id || undefined, no: v.edit?.app_no, notes: v.edit?.notes })} />;
+  if (v.k === "entry") return <Entry kind={kind} shop={shop} lang={lang} init={v} onBack={() => (v.id ? setV({ k: "view", id: v.id }) : leave(v.first))}
+    onParty={(lines, notes) => setV({ k: "party", first: v.first, edit: { id: v.id ?? "", app_no: v.no ?? null, party_code: v.cust.code, party_name: v.cust.name, party_mobile: v.cust.mobile, doc_date: v.date, status: "draft", total: null, created_at: "", notes, lines } })}
     onSaved={(id) => setV({ k: "view", id })} />;
-  const pages = [{ key: "list", el: <QuoteList kind={kind} lang={lang} onBack={onBack} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} /> as React.ReactNode }];
+  const pages = [{ key: "list", el: <QuoteList key={kind} kind={kind} kinds={kinds} onKind={setKind} lang={lang} onBack={onBack} onNew={() => setV({ k: "party" })} onOpen={(id) => setV({ k: "view", id })} /> as React.ReactNode }];
   if (v.k === "view") pages.push({ key: v.id, el: <QuoteView kind={kind} id={v.id} lang={lang} shop={shop} onBack={() => setV({ k: "list" })} onNew={() => setV({ k: "party" })}
     onEdit={(d) => setV({ k: "entry", cust: { code: d.party_code, name: d.party_name, mobile: d.party_mobile }, date: d.doc_date, lines: d.lines, id: d.id, no: d.app_no, notes: d.notes })} /> });
   return <PageStack pages={pages} />;
 }
 
-function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: Lang; onNew: () => void; onOpen: (id: string) => void; onBack?: () => void }) {
+export const KIND_TAB: Record<Lang, Record<Kind, string>> = { en: { invoice: "Invoices", quotation: "Quotations", purchase: "Purchases" }, hi: { invoice: "बिल", quotation: "कोटेशन", purchase: "ख़रीद" } };
+function QuoteList({ kind, kinds, onKind, lang, onNew, onOpen, onBack }: { kind: Kind; kinds?: Kind[]; onKind: (k: Kind) => void; lang: Lang; onNew: () => void; onOpen: (id: string) => void; onBack?: () => void }) {
   const s = words_(kind, lang); const pb = useBarSpace();
   const [q, setQ] = useState(""); const [rows, setRows] = useState<Doc[] | null>(() => lastSeen<Doc[]>(`docs:${kind}`)); const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
@@ -182,8 +186,11 @@ function QuoteList({ kind, lang, onNew, onOpen, onBack }: { kind: Kind; lang: La
     : d.status === "queued" && s.queued ? <Chip text={s.queued} tone="teal" lang={lang} /> : <Chip text={d.busy_vch_no ? `${s.inBusy} · ${d.busy_vch_no}` : s.inBusy} tone="teal" lang={lang} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Header label={s.label} title={s.title} onBack={onBack} lang={lang}><SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} /></Header>
-      <UnderTop><Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} /></UnderTop>
+      <Header label={s.label} title={kinds ? (lang === "hi" ? "सेव किए बिल" : "Saved bills") : s.title} onBack={onBack} lang={lang}><SearchBox value={q} onChange={setQ} placeholder={s.search} lang={lang} /></Header>
+      <UnderTop>
+        {kinds && kinds.length > 1 ? <View style={{ marginBottom: 10 }}><Seg items={kinds.map((k) => [k, KIND_TAB[lang][k]] as [Kind, string])} value={kind} onChange={onKind} lang={lang} onTeal={false} /></View> : null}
+        <Btn text={s.newQ} icon={<IconPlus size={18} />} onPress={onNew} lang={lang} />
+      </UnderTop>
       {rows === null ? <Loading /> : (
         <FlatList data={rows} keyExtractor={(d) => d.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: pb, paddingTop: 8 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[c.teal]} />}
@@ -335,7 +342,7 @@ function useKeyboardPad() {
   return { pad, onLayout };
 }
 
-function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kind; shop: string; lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[], notes: string | null) => void }) {
+function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { kind: Kind; shop: string; lang: Lang; init: { cust: Cust; date: string; lines: Line[]; id?: string; no?: string | null; notes?: string | null }; onBack: () => void; onSaved: (id: string) => void; onParty: (lines: Line[], notes: string | null) => void }) {
   const s = words_(kind, lang); const { bottom } = useSafeAreaInsets();
   const buy = kind === "purchase"; const sale = kind === "invoice";
   const [p1, setP1] = useState(""); const [p2, setP2] = useState(""); const [p3, setP3] = useState("");
@@ -345,6 +352,12 @@ function Entry({ kind, shop, lang, init, onBack, onSaved, onParty }: { kind: Kin
   const linesRef = useRef<Line[]>([]);
   const [notes, setNotes] = useState(init.notes ?? ""); const [noteOpen, setNoteOpen] = useState(!!init.notes);
   const [rateFrom, setRateFrom] = useState<string | null>(null);
+  // leaving with typed items asks first: they are not saved anywhere yet
+  const onBack = () => {
+    if (init.id ? lines === init.lines : !lines.length) { goBack(); return; }
+    Alert.alert(lang === "hi" ? "बिना सेव किए बाहर जाएँ?" : "Leave without saving?", lang === "hi" ? "जो आइटम आपने डाले हैं वे हट जाएँगे।" : "The items you added will be lost.",
+      [{ text: lang === "hi" ? "यहीं रहें" : "Stay here", style: "cancel" }, { text: lang === "hi" ? "बाहर जाएँ" : "Leave", style: "destructive", onPress: goBack }]);
+  };
   useBack(true, onBack);
   const [lines, setLines] = useState<Line[]>(init.lines);
   const [step, setStep] = useState<Step>("item");

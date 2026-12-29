@@ -15,5 +15,6 @@ Shishir (J.C. Mittal & Sons, Ratlam) is not a developer. Plain language, one ste
 - App: React Native (Expo), Android only, mobile only. Design follows the locked rulebook on the design canvas (Saarthi Elite language: teal #0B4A43, deep orange #B85A0C for buttons with white text, bright orange #E0801F never behind text; Inter + Mukta; floating teal bar).
 - Teal top: ONE height on every page (Shishir, 26 Dec 2026, option B) = `Header` in app/src/blocks.tsx: title plus one line (search, tabs, main amount or short text). Never add height to it or draw another teal block under it; anything more goes below. It stays fixed while the page scrolls (`PageScroll top={...}`).
 - Changing a tab is instant with the last seen data (`lastSeen` / `keeper` in shop.ts); only a page opened inside a tab slides (`PageStack` in nav.tsx). Every busy_ table read must filter by company_id.
+- Bottom tabs (Shishir, 29 Dec 2026): Home · Create · Follow-ups · View · More; every tab but Home opens a slide-up card. A new "make" page goes in Create, a new "look up" page in View, never a new tab. Saved documents = one Saved bills page with tabs.
 - Entry screens (quotation / sales order): one fixed entry box pinned above the keyboard, stepping Item → Qty → Rate → Disc %, keyboard never closes between steps.
 - No secrets in the repo. Never commit .env files.

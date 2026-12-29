@@ -24,3 +24,6 @@ export const IconPlus = ({ color = "#fff", size }: P) => <S size={size}><Path d=
 export const IconX = ({ color = "#fff", size }: P) => <S size={size}><Path d="M6 6l12 12M18 6 6 18" {...st(color)} /></S>;
 export const IconScan = ({ color = "#fff", size }: P) => <S size={size}><Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 9v6M10 9v6M13 9v6M16.5 9v6" {...st(color)} /></S>;
 export const IconTag = ({ color = "#fff", size }: P) => <S size={size}><Path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" {...st(color)} /><Circle cx={7.5} cy={7.5} r={1.5} {...st(color)} /></S>;
+export const IconCreate = ({ color = "#fff", size }: P) => <S size={size}><Circle cx={12} cy={12} r={9} {...st(color)} /><Path d="M12 8v8M8 12h8" {...st(color)} /></S>;
+export const IconBill = ({ color = "#fff", size }: P) => <S size={size}><Path d="M5 3v18l2.3-1.5L9.7 21l2.3-1.5 2.3 1.5 2.4-1.5L19 21V3z" {...st(color)} /><Path d="M9 8h6M9 12h6" {...st(color)} /></S>;
+export const IconTruck = ({ color = "#fff", size }: P) => <S size={size}><Path d="M14 17V5H2v12h3M9 17h6M14 9h4l4 4v4h-3" {...st(color)} /><Circle cx={7} cy={17.5} r={2} {...st(color)} /><Circle cx={17} cy={17.5} r={2} {...st(color)} /></S>;
