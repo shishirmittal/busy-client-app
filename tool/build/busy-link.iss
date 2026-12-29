@@ -34,8 +34,10 @@ Name: "{commonstartup}\Busy Link"; Filename: "{app}\BusyLink.exe"
 [InstallDelete]
 Type: files; Name: "{autoprograms}\Busy Link setup.lnk"
 [Run]
-; the background task: starts with Windows, runs as SYSTEM (no window), copies every 15 minutes
-Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN ""Busy Link"" /TR ""\""{app}\busy-link.exe\"" --run"" /SC ONSTART /RU SYSTEM /RL HIGHEST /DELAY 0001:00"; Flags: runhidden; StatusMsg: "Setting Busy Link to start with Windows…"
+; the background task: starts with Windows, runs as SYSTEM (no window), copies every 15 minutes.
+; Made from a file (WriteTask below) because plain "schtasks /SC ONSTART" gets Windows' 3-day limit: it stopped Busy Link
+; on JCM-Server exactly 72 hours after it started (23 -> 26 Dec 2026) and nothing started it again.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN ""Busy Link"" /XML ""{tmp}\busy-link-task.xml"""; BeforeInstall: WriteTask; Flags: runhidden; StatusMsg: "Setting Busy Link to start with Windows…"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Run /TN ""Busy Link"""; Flags: runhidden
 Filename: "{app}\BusyLink.exe"; Parameters: "--open"; Description: "Open Busy Link"; Flags: postinstall nowait skipifsilent runasoriginaluser
 [UninstallRun]
@@ -44,12 +46,41 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""Busy Link"""; Flag
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM busy-link.exe"; Flags: runhidden; RunOnceId: "Kill"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM BusyLink.exe"; Flags: runhidden; RunOnceId: "KillTray"
 [Code]
-// close the old copies first, so their files can be replaced
+// the Windows task: no time limit, also on battery, and looked at every 5 minutes (started again if it is not running)
+procedure WriteTask;
+var Exe: String;
+begin
+  Exe := ExpandConstant('{app}\busy-link.exe');
+  StringChangeEx(Exe, '&', '&amp;', True);
+  SaveStringToFile(ExpandConstant('{tmp}\busy-link-task.xml'),
+    '<?xml version="1.0"?>' + #13#10 +
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">' +
+    '<Triggers>' +
+    '<BootTrigger><Enabled>true</Enabled><Delay>PT1M</Delay></BootTrigger>' +
+    '<TimeTrigger><Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition><StartBoundary>2026-01-01T00:00:00</StartBoundary><Enabled>true</Enabled></TimeTrigger>' +
+    '</Triggers>' +
+    '<Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>' +
+    '<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>' +
+    '<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>' +
+    '<StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Enabled>true</Enabled></Settings>' +
+    '<Actions Context="Author"><Exec><Command>' + Exe + '</Command><Arguments>--run</Arguments></Exec></Actions>' +
+    '</Task>', False);
+end;
+
+// close the old copies first, so their files can be replaced (switched off, so the 5-minute look does not start it half-way)
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var R: Integer;
 begin
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/Change /TN "Busy Link" /DISABLE', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Busy Link"', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM busy-link.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM BusyLink.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
   Result := '';
+end;
+
+// whatever happened (also a cancelled setup), the task is never left switched off
+procedure DeinitializeSetup;
+var R: Integer;
+begin
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/Change /TN "Busy Link" /ENABLE', '', SW_HIDE, ewWaitUntilTerminated, R);
 end;

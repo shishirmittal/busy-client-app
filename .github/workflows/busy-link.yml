@@ -51,6 +51,26 @@ jobs:
           Copy-Item "dist/BusyLinkSetup-$env:BL_VERSION.exe" dist/BusyLinkSetup.exe
           "BL_VERSION=$env:BL_VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Get-Item dist/BusyLinkSetup*.exe
+      - name: Install it here and prove the Windows task (no time limit, comes back after it is stopped)
+        shell: pwsh
+        run: |
+          function Up { [bool](Get-CimInstance Win32_Process -Filter "Name='busy-link.exe'") }
+          function WaitUp($sec) { for ($i = 0; $i -lt $sec; $i += 5) { if (Up) { return $true }; Start-Sleep 5 }; return $false }
+          # twice: a fresh install, then an update over a running one
+          foreach ($n in 1, 2) {
+            $p = Start-Process "dist/BusyLinkSetup-$env:BL_VERSION.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "setup $n failed: $($p.ExitCode)" }
+            $t = Get-ScheduledTask -TaskName "Busy Link"
+            "install ${n}: state $($t.State), limit $($t.Settings.ExecutionTimeLimit), triggers $($t.Triggers.Count)"
+            if ($t.Settings.ExecutionTimeLimit -ne "PT0S") { throw "the task has a time limit" }
+            if ($t.State -eq "Disabled") { throw "the task is switched off" }
+            if (-not (WaitUp 60)) { throw "Busy Link did not start after install $n" }
+          }
+          Stop-Process -Name busy-link -Force; Start-Sleep 3
+          if (Up) { throw "could not stop it for the test" }
+          if (-not (WaitUp 400)) { throw "Windows did not start it again" }
+          "came back by itself"
+          schtasks /Change /TN "Busy Link" /DISABLE; schtasks /End /TN "Busy Link"
       - uses: actions/upload-artifact@v4
         with:
           name: BusyLinkSetup-${{ env.BL_VERSION }}

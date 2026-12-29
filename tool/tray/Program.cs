@@ -132,7 +132,7 @@ namespace BusyLink
                 bool early = (DateTime.Now - started).TotalMinutes < 3;   // Windows starts the copy a minute after start-up
                 s.Look = early ? Look.Starting : Look.Red;
                 s.Head = early ? "Starting…" : "Busy Link is not running";
-                s.Detail = early ? "" : "Restart the computer. If it stays red, call your Busy client app contact.";
+                s.Detail = early ? "" : "Windows starts it again within 5 minutes. If it stays red, restart the computer.";
             }
             Show(s);
         }
@@ -191,7 +191,7 @@ namespace BusyLink
             if (s.Look == Look.Red && !wasRed)
                 icon.ShowBalloonTip(15000, "Busy Link: " + s.Head, string.IsNullOrEmpty(s.Detail) ? "Busy data is not reaching the app." : s.Detail, ToolTipIcon.Warning);
             if (s.Look == Look.Red) wasRed = true; else if (s.Look == Look.Green) wasRed = false;
-            if (window != null && !window.IsDisposed) window.EngineUp(s.Up);
+            if (window != null && !window.IsDisposed) window.EngineUp(s.Up, s.Look == Look.Red);
         }
 
         // The app icon with a coloured dot in the bottom-right corner.
@@ -229,7 +229,7 @@ namespace BusyLink
         void OpenWindow()
         {
             if (window == null || window.IsDisposed) window = new MainWindow(api);
-            window.EngineUp(last.Up);
+            window.EngineUp(last.Up, last.Look == Look.Red);
             window.Show();
             if (window.WindowState == FormWindowState.Minimized) window.WindowState = FormWindowState.Normal;
             window.Activate();
@@ -391,9 +391,11 @@ namespace BusyLink
         }
 
         // the tray tells the window whether the background copy answers
-        public void EngineUp(bool up)
+        public void EngineUp(bool up, bool stopped = false)
         {
-            if (!up) { down.Visible = true; down.BringToFront(); downText.Text = "Starting Busy Link…\r\n\r\nWindows starts it a minute after the computer starts."; return; }
+            if (!up) { down.Visible = true; down.BringToFront(); downText.Text = stopped
+                ? "Busy Link has stopped.\r\n\r\nWindows starts it again within 5 minutes.\r\nIf this screen stays, restart the computer."
+                : "Starting Busy Link…\r\n\r\nWindows starts it a minute after the computer starts."; return; }
             if (down.Visible && ready) { down.Visible = false; if (!loaded) Go(); }
         }
 
