@@ -286,7 +286,7 @@ function PartyStep({ kind, lang, edit, onBack, onNext }: { kind: Kind; lang: Lan
   );
 }
 
-type Item = { code: number; name: string; alias: string | null; unit: string | null; sale_rate: number | null; mrp: number | null; gst_rate: number | null; purchase_rate?: number | null; stock?: number; tagged?: boolean };
+type Item = { code: number; name: string; alias: string | null; unit: string | null; sale_rate: number | null; mrp: number | null; gst_rate: number | null; stock?: number; tagged?: boolean };
 type Step = "item" | "qty" | "rate" | "disc" | "p1" | "p2" | "p3";
 
 // What the shop printer gets. Built the same way for the first print and for "Print again".
@@ -344,6 +344,7 @@ function useKeyboardPad() {
   return { pad, onLayout };
 }
 
+const NO_SEARCH: Record<Lang, string> = { en: "Could not search Busy's items. Check the internet and type again.", hi: "Busy के आइटम नहीं खोज पाए। इंटरनेट देखें और फिर लिखें।" };
 const TAG_SAY: Record<Lang, Record<Found["state"], (d: string) => string>> = {
   en: { ok: () => "Tap to add this piece", sold: (d) => `Already sold${d ? " on " + d : ""}`, twice: () => "Already on this invoice", none: () => "No such tag in Busy", net: () => "Couldn't check. See the internet and try again.", needtag: () => "This is the item's barcode, not a tag" },
   hi: { ok: () => "जोड़ने के लिए दबाएँ", sold: (d) => `पहले ही बिक चुका${d ? " (" + d + ")" : ""}`, twice: () => "इस बिल में पहले से है", none: () => "Busy में ऐसा टैग नहीं", net: () => "जाँच नहीं हो पाई। इंटरनेट देखें, फिर कोशिश करें।", needtag: () => "यह आइटम का बारकोड है, टैग नहीं" },
@@ -389,7 +390,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     const t = setTimeout(async () => {
       if (tagFor) { const hit = await findTag(text.trim()); if (live) { setFound([]); setTagHit(hit); setFindErr(false); setFoundFor(text); } return; }
       const cid = await companyId(); if (!cid) { if (live) setFound([]); return; }
-      let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate,purchase_rate").eq("company_id", cid).not("retired", "is", true);
+      let r = supabase.from("busy_items").select("code,name,alias,unit,sale_rate,mrp,gst_rate").eq("company_id", cid).not("retired", "is", true);
       for (const w of ws) r = r.or(`name.ilike.%${w}%,alias.ilike.%${w}%,print_name.ilike.%${w}%`);
       const { data, error } = await r.order("name").limit(12);
       const its = (data ?? []) as Item[];
@@ -414,11 +415,15 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     if (sale && it.tagged) { setTagFor(it); setFound([]); setTagHit(null); setText(""); setBoxErr(null); focus(); return; }
     setItem(it); setFound([]); setStep("qty"); setText(""); setQty(""); setHint(null);
     if (buy) {
-      // purchase: cost from Busy's purchase rate, tag price from its sale rate / MRP
-      const cost = it.purchase_rate ?? null; setBusyRate(cost);
-      setRate(cost ? String(cost) : ""); setRateFrom(cost ? s.rateBusy : null);
+      // purchase: tag price from Busy's sale rate / MRP. The cost is locked in the database: only the owner gets it, through item_costs; staff type it.
+      setBusyRate(null); setRate(""); setRateFrom(null);
       const tag = it.sale_rate ?? it.mrp ?? null; setDisc(tag ? String(tag) : "");
-      setP1(""); setP2(""); setP3(""); focus(); return;
+      setP1(""); setP2(""); setP3(""); focus();
+      const cid = cidRef.current; if (!cid) return;
+      const { data } = await supabase.rpc("item_costs", { p_company: cid, p_codes: [it.code] });
+      const cost = Number((data as Record<string, number> | null)?.[String(it.code)] ?? 0);
+      if (cost > 0) { setBusyRate(cost); setRate((x) => x || String(cost)); setRateFrom(s.rateBusy); }
+      return;
     }
     const base = it.sale_rate ?? it.mrp ?? null; setBusyRate(base);
     setRate(base ? String(base) : ""); setDisc(""); setRateFrom(base ? s.rateBusy : null);
@@ -478,7 +483,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
   }
   function submit() {
-    if (step === "item") { if (foundFor !== text) return; if (tagHit && text.trim()) { addTag(); return; } if (tagFor) return; if (found[0]) void pickItem(found[0]); else if (text.trim()) setBoxErr(findErr ? s.net : s.noItem); return; }
+    if (step === "item") { if (foundFor !== text) return; if (tagHit && text.trim()) { addTag(); return; } if (tagFor) return; if (found[0]) void pickItem(found[0]); else if (text.trim()) setBoxErr(findErr ? NO_SEARCH[lang] : s.noItem); return; }
     if (step === "qty") { if (!num(qty)) setQty("1"); setStep("rate"); return; }
     if (step === "rate") { if (!(num(rate) > 0)) { setBoxErr(s.needRate); return; } setStep("disc"); return; }
     if (buy && step === "disc") { setStep("p1"); return; }
@@ -613,7 +618,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
               );
             })() : tagFor || found.length === 0 ? (
               <View style={{ padding: 12, gap: 4 }}>
-                {tagFor || foundFor !== text ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>…</Text> : findErr ? <Text style={{ fontSize: 13, color: c.warn, fontFamily: font(lang, 700) }}>{s.net}</Text> : <>
+                {tagFor || foundFor !== text ? <Text style={{ fontSize: 13, color: c.muted, fontFamily: font(lang) }}>…</Text> : findErr ? <Text style={{ fontSize: 13, color: c.warn, fontFamily: font(lang, 700) }}>{NO_SEARCH[lang]}</Text> : <>
                   <Text style={{ fontSize: 14, color: c.warn, fontFamily: font(lang, 800) }}>{s.noItem}</Text>
                   <Text style={{ fontSize: 13, lineHeight: 19, color: c.muted, fontFamily: font(lang) }}>{lang === "hi" ? "स्पेलिंग जाँचें। नया आइटम हो तो पहले Busy में बनाएँ, Busy Link चालू हो तो करीब 15 मिनट में यहाँ आ जाएगा।" : "Check the spelling. If it is a new item, add it in Busy first: it comes here in about 15 minutes while Busy Link is running."}</Text>
                 </>}

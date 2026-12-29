@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.3.1", date: "2026-12-30",
+    en: ["Item search in invoices, quotations and purchases was not working at all: it said nothing was found, or blamed the internet. Fixed.",
+         "Purchase entry: the owner sees Busy's last cost filled in; staff type the cost."],
+    hi: ["बिल, कोटेशन और ख़रीद में आइटम खोज काम नहीं कर रही थी: कुछ नहीं मिला या इंटरनेट की गलती दिखाती थी। ठीक कर दिया।",
+         "ख़रीद एंट्री: मालिक को Busy की पिछली लागत भरी मिलती है; स्टाफ़ लागत लिखता है।"],
+  },
   {
     v: "0.3.0", date: "2026-12-29",
     en: ["Invoice: an item that Busy keeps by tag numbers now asks for its tag. Scan it, or type the tag number if the sticker is torn. Items without tags are billed as before, by name, alias or code.",
