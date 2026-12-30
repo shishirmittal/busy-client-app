@@ -25,8 +25,8 @@ const T = {
     s1: "NEW QUOTATION · CUSTOMER", pickCust: "Who is it for?", findCust: "Search customer, mobile or town", orNew: "Not in Busy? Type the name",
     newCust: (n: string) => `New customer “${n}”`, newTag: "New customer, not in Busy", mobile: "Mobile (for WhatsApp)", date: "Date", today: "Today", next: "Next: add items",
     entry: "NEW QUOTATION", editing: "EDIT QUOTATION", items: (n: number) => `${n} ${n === 1 ? "item" : "items"}`, total: "Total",
-    stepItem: "Item", stepQty: "Qty", stepRate: "Rate", stepDisc: "Disc %", typeItem: "Type item name or code", noItem: "Not in Busy",
-    stock: "Stock", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "Their last rate" : "Last sold at"} ${r}${d}`, busyRate: "Busy rate",
+    stepItem: "Item", stepQty: "Qty", stepRate: "Rate", stepDisc: "Disc %", typeItem: "Item or code", noItem: "Not in Busy",
+    stock: "Stock", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "Their last rate" : "Last sold to another customer at"} ${r}${d}`, busyRate: "Busy rate",
     needRate: "Enter the rate for this item.", nextStep: "Next ›", addLine: "Add", update: "Update", save: "Save quotation", saving: "Saving…", needLine: "Add at least one item.", net: "Couldn't save. Check the internet and try again.",
     tapToEdit: "Tap an item to change it", removeLine: "Remove", noLines: "Items you add show here.",
     view: "QUOTATION", share: "WhatsApp", pdf: "PDF", edit: "Edit", another: "New quotation", gstNote: "Rates include GST.",
@@ -45,7 +45,7 @@ const T = {
     newCust: (n: string) => `नया ग्राहक “${n}”`, newTag: "नया ग्राहक, Busy में नहीं", mobile: "मोबाइल (WhatsApp के लिए)", date: "तारीख", today: "आज", next: "आगे: आइटम जोड़ें",
     entry: "नया कोटेशन", editing: "कोटेशन बदलें", items: (n: number) => `${n} आइटम`, total: "कुल",
     stepItem: "आइटम", stepQty: "मात्रा", stepRate: "रेट", stepDisc: "छूट %", typeItem: "आइटम का नाम या कोड लिखें", noItem: "Busy में नहीं है",
-    stock: "स्टॉक", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "इनका पिछला रेट" : "पिछली बिक्री"} ${r}${d}`, busyRate: "Busy रेट",
+    stock: "स्टॉक", lastRate: (r: string, d: string, mine: boolean) => `${mine ? "इनका पिछला रेट" : "किसी और को पिछली बिक्री"} ${r}${d}`, busyRate: "Busy रेट",
     needRate: "इस आइटम का रेट डालें।", nextStep: "आगे ›", addLine: "जोड़ें", update: "बदलें", save: "कोटेशन सेव करें", saving: "सेव हो रहा…", needLine: "कम से कम एक आइटम जोड़ें।", net: "सेव नहीं हुआ। इंटरनेट देखें और फिर कोशिश करें।",
     tapToEdit: "बदलने के लिए आइटम पर टैप करें", removeLine: "हटाएँ", noLines: "जोड़े गए आइटम यहाँ दिखेंगे।",
     view: "कोटेशन", share: "WhatsApp", pdf: "PDF", edit: "बदलें", another: "नया कोटेशन", gstNote: "रेट में GST शामिल है।",
@@ -380,6 +380,8 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
   const { pad, onLayout } = useKeyboardPad();
   const cidRef = useRef<string | null>(null);
   useEffect(() => { void companyId().then((x) => { cidRef.current = x; }); }, []);
+  // a slow answer about one item must never change the rate of the next one, nor a rate already typed
+  const pickNo = useRef(0); const rateNow = useRef(""); rateNow.current = rate;
 
   // item search while typing
   useEffect(() => {
@@ -413,6 +415,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
   const focus = () => setTimeout(() => input.current?.focus(), 30);
   async function pickItem(it: Item) {
     if (sale && it.tagged) { setTagFor(it); setFound([]); setTagHit(null); setText(""); setBoxErr(null); focus(); return; }
+    const me = ++pickNo.current;
     setItem(it); setFound([]); setStep("qty"); setText(""); setQty(""); setHint(null);
     if (buy) {
       // purchase: tag price from Busy's sale rate / MRP. The cost is locked in the database: only the owner gets it, through item_costs; staff type it.
@@ -422,19 +425,23 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
       const cid = cidRef.current; if (!cid) return;
       const { data } = await supabase.rpc("item_costs", { p_company: cid, p_codes: [it.code] });
       const cost = Number((data as Record<string, number> | null)?.[String(it.code)] ?? 0);
+      if (me !== pickNo.current) return;
       if (cost > 0) { setBusyRate(cost); setRate((x) => x || String(cost)); setRateFrom(s.rateBusy); }
       return;
     }
-    const base = it.sale_rate ?? it.mrp ?? null; setBusyRate(base);
+    const base = it.sale_rate || it.mrp || null; setBusyRate(base);
     setRate(base ? String(base) : ""); setDisc(""); setRateFrom(base ? s.rateBusy : null);
     focus();
     if (cidRef.current) {
       const { data } = await supabase.rpc("last_sale_rate", { p_company: cidRef.current, p_item: it.code, p_party: init.cust.code });
       const lr = data as { rate?: number; disc?: number; date?: string; mine?: boolean } | null;
-      if (lr && lr.rate) {
+      if (me !== pickNo.current) return;
+      // Only this customer's own last rate is filled in. Another customer's rate is shown, never used
+      // (a fan billed by mistake at 357 came up as the price for everyone, 30 Dec 2026) unless Busy has no price at all.
+      if (lr && lr.rate && (lr.mine || !base) && rateNow.current === (base ? String(base) : "")) {
         setRate(String(lr.rate)); setDisc(lr.disc ? String(lr.disc) : ""); setRateFrom(lr.mine ? s.rateTheirs : s.rateLast);
-        setHint(s.lastRate(rupees(lr.rate), lr.disc ? ` − ${lr.disc}%` : "", !!lr.mine) + ` · ${day(lr.date)}`);
       }
+      if (lr && lr.rate) setHint(s.lastRate(rupees(lr.rate), lr.disc ? ` − ${lr.disc}%` : "", !!lr.mine) + ` · ${day(lr.date)}`);
     }
   }
   linesRef.current = lines;
@@ -469,7 +476,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     if (((tg.data ?? []) as number[]).includes(icode)) return { state: "needtag", code };
     return it ? { state: "ok", code, piece: { bcn: null, item_code: it.code, item_name: it.name, unit: it.unit, gst_rate: it.gst_rate, tag_price: null, sale_rate: it.sale_rate, mrp: it.mrp } } : { state: "none", code };
   }
-  function reset() { setBoxErr(null); setTagFor(null); setTagHit(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setP1(""); setP2(""); setP3(""); setHint(null); setEditAt(null); setFound([]); typedOn.current = ""; focus(); }
+  function reset() { pickNo.current++; setBoxErr(null); setTagFor(null); setTagHit(null); setItem(null); setStep("item"); setText(""); setQty(""); setRate(""); setDisc(""); setP1(""); setP2(""); setP3(""); setHint(null); setEditAt(null); setFound([]); typedOn.current = ""; focus(); }
   function commit() {
     if (!item) return;
     if (!(num(rate) > 0)) { setStep("rate"); setBoxErr(s.needRate); focus(); return; }
@@ -492,7 +499,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
     commit();
   }
   function editLine(i: number) {
-    const l = lines[i];
+    const l = lines[i]; pickNo.current++;
     setItem({ code: l.item_code ?? 0, name: l.item_name, alias: null, unit: l.unit, sale_rate: l.rate_from_busy, mrp: null, gst_rate: l.gst_rate });
     setBusyRate(l.rate_from_busy); setQty(fmtQty(l.qty)); setRate(String(l.rate));
     if (buy) { setDisc(l.tag_price ? String(l.tag_price) : ""); setP1(l.p1 ?? ""); setP2(l.p2 ?? ""); setP3(l.p3 ?? ""); } else setDisc(l.discount_pct ? String(l.discount_pct) : "");
@@ -601,7 +608,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
 
       {/* item suggestions sit just above the entry box */}
       {step === "item" && text.trim() ? (
-        <View style={{ maxHeight: 260, marginHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.white, overflow: "hidden", elevation: 4 }}>
+        <View style={{ maxHeight: 260, flexShrink: 1, marginHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.white, overflow: "hidden", elevation: 4 }}>
           <ScrollView keyboardShouldPersistTaps="always">
             {tagHit && foundFor === text ? (() => {
               const h = tagHit, pc = h.piece, other = tagOther(h), can = h.state === "ok" && !other;
@@ -646,7 +653,7 @@ function Entry({ kind, shop, lang, init, onBack: goBack, onSaved, onParty }: { k
             </View>
             <Pressable accessibilityLabel="Cancel" onPress={reset} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><IconX color={c.muted} size={18} /></Pressable>
           </View>
-        ) : <View style={{ flexDirection: "row", gap: 6 }}>
+        ) : step === "item" && text.trim() ? null /* while typing a name the list needs the room; Qty / Rate / Disc come back once an item is picked */ : <View style={{ flexDirection: "row", gap: 6 }}>
           {steps.map(([k, label, v, ph]) => {
             const on = k === step || (k === "p1" && isP); const ok = k === "item" || !!item;
             return (

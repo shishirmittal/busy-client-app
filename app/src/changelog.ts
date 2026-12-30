@@ -1,6 +1,13 @@
 // What's new — newest first. Shown in More → What's new (visible to everyone for now; hide from shops later).
-export const VERSION = "0.3.2";
+export const VERSION = "0.3.3";
 export const CHANGES: { v: string; date: string; en: string[]; hi: string[] }[] = [
+  {
+    v: "0.3.3", date: "2026-12-30",
+    en: ["Bill entry: the box you type in always stays above the keyboard. The item list fits in the space that is left.",
+         "Rate: Busy's sale price is filled in. Another customer's last rate is only shown, never used. This customer's own last rate is still filled in."],
+    hi: ["बिल एंट्री: टाइप करने वाला बॉक्स हमेशा कीबोर्ड के ऊपर दिखता है। आइटम की लिस्ट बची जगह में आती है।",
+         "रेट: Busy का बिक्री रेट भरता है। किसी और ग्राहक का पिछला रेट सिर्फ़ दिखता है, भरता नहीं। इसी ग्राहक का पिछला रेट पहले की तरह भरता है।"],
+  },
   {
     v: "0.3.2", date: "2026-12-30",
     en: ["Bill entry: a tagged piece shows its full details (brand, style, design) on two lines, and its rate now says \"from the tag\" instead of \"typed by you\"."],
